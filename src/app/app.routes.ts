@@ -42,6 +42,11 @@ export const routes: Routes = [
       import('@features/health/ui/health.routes').then((m) => m.default),
   },
   {
+    path: 'nutrition',
+    loadChildren: () =>
+      import('@features/nutrition/ui/nutrition.routes').then((m) => m.default),
+  },
+  {
     path: '**',
     redirectTo: '/training',
   },
