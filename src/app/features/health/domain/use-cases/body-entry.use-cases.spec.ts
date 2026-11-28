@@ -19,7 +19,7 @@ const input = (change: Partial<BodyEntryInput> = {}): BodyEntryInput => ({
 });
 
 describe('body entry use cases', () => {
-  const repo = { save: jest.fn(), get: jest.fn(), latest: jest.fn(), delete: jest.fn(), listRange: jest.fn() };
+  const repo = { save: jest.fn(), move: jest.fn(), get: jest.fn(), latest: jest.fn(), delete: jest.fn(), listRange: jest.fn() };
   const NOW = 1793813400000;
 
   beforeEach(() => {
@@ -52,21 +52,28 @@ describe('body entry use cases', () => {
     expect(repo.delete).not.toHaveBeenCalled();
   });
 
-  it('SaveBodyEntry moves an edited entry to its new day', async () => {
+  it('SaveBodyEntry moves an edited entry to its new day in one repository step', async () => {
     await TestBed.inject(SaveBodyEntryUseCase).execute(input({ id: '2026-11-27' }), '2026-11-28');
-    expect(repo.save).toHaveBeenCalledWith({ ...input({ id: '2026-11-27' }), updatedAt: NOW });
-    expect(repo.delete).toHaveBeenCalledWith('2026-11-28');
+    expect(repo.move).toHaveBeenCalledWith({ ...input({ id: '2026-11-27' }), updatedAt: NOW }, '2026-11-28');
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(repo.delete).not.toHaveBeenCalled();
   });
 
   it('SaveBodyEntry keeps the day when the edited entry did not move', async () => {
     await TestBed.inject(SaveBodyEntryUseCase).execute(input(), '2026-11-28');
+    expect(repo.save).toHaveBeenCalledWith({ ...input(), updatedAt: NOW });
+    expect(repo.move).not.toHaveBeenCalled();
     expect(repo.delete).not.toHaveBeenCalled();
   });
 
-  it('SaveBodyEntry does not delete the old day when saving the new one fails', async () => {
-    repo.save.mockRejectedValue(new Error('disco lleno'));
+  it('SaveBodyEntry rejects when the move fails', async () => {
+    repo.move.mockRejectedValue(new Error('disco lleno'));
     await expect(TestBed.inject(SaveBodyEntryUseCase).execute(input({ id: '2026-11-27' }), '2026-11-28')).rejects.toThrow('disco lleno');
-    expect(repo.delete).not.toHaveBeenCalled();
+  });
+
+  it('SaveBodyEntry does not move an invalid entry', async () => {
+    await expect(TestBed.inject(SaveBodyEntryUseCase).execute(input({ id: '2026-11-27', weightKg: 0 }), '2026-11-28')).rejects.toThrow(InvalidBodyEntryInputError);
+    expect(repo.move).not.toHaveBeenCalled();
   });
 
   it('DeleteBodyEntry deletes the day', async () => {

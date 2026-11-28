@@ -66,6 +66,12 @@ describe('createBodyEntry', () => {
     );
   });
 
+  it('keeps only the entry fields, dropping any extra property', () => {
+    const withExtra = { ...entry(), note: 'de más' } as BodyEntry;
+    expect(createBodyEntry(withExtra)).toEqual(entry());
+    expect(Object.keys(createBodyEntry(withExtra))).not.toContain('note');
+  });
+
   it('reports errors with a user-facing message', () => {
     expect(() => createBodyEntry(entry({ weightKg: null }))).toThrow('Registro corporal no válido: cargá el peso o al menos una medida');
   });

@@ -60,6 +60,28 @@ describe('DexieBodyEntryRepository', () => {
     expect((await repo.latest())?.id).toBe('2026-11-28');
   });
 
+  it('moves an entry to another day: the new day is stored and the old one is gone', async () => {
+    await repo.save(entry('2026-11-27'));
+    await repo.save(entry('2026-11-28'));
+    await repo.move(entry('2026-11-25', { weightKg: 80 }), '2026-11-28');
+    expect(await db.table('bodyEntries').toArray()).toEqual([entry('2026-11-25', { weightKg: 80 }), entry('2026-11-27')]);
+  });
+
+  it('moving onto a day that has an entry replaces it', async () => {
+    await repo.save(entry('2026-11-27'));
+    await repo.save(entry('2026-11-28'));
+    await repo.move(entry('2026-11-27', { weightKg: 79 }), '2026-11-28');
+    expect(await db.table('bodyEntries').toArray()).toEqual([entry('2026-11-27', { weightKg: 79 })]);
+  });
+
+  it('a move that cannot delete the old day saves nothing', async () => {
+    await repo.save(entry('2026-11-28'));
+    jest.spyOn(db.bodyEntries, 'delete').mockRejectedValue(new Error('disco lleno'));
+    await expect(repo.move(entry('2026-11-25'), '2026-11-28')).rejects.toThrow('disco lleno');
+    jest.restoreAllMocks();
+    expect(await db.table('bodyEntries').toArray()).toEqual([entry('2026-11-28')]);
+  });
+
   it('deletes one day and leaves the others', async () => {
     await repo.save(entry('2026-11-27'));
     await repo.save(entry('2026-11-28'));

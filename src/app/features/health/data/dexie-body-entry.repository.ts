@@ -12,6 +12,13 @@ export class DexieBodyEntryRepository extends BodyEntryRepository {
     await this.db.bodyEntries.put(entry);
   }
 
+  async move(entry: BodyEntry, previousId: string): Promise<void> {
+    const table = this.db.bodyEntries;
+    // Promesas de Dexie encadenadas, no awaits seguidos: un await nativo puede perder la zona de la
+    // transacción (zone.js) y cerrarla antes de tiempo (ver dexie-backup-store.ts).
+    await this.db.transaction('rw', table, () => table.put(entry).then(() => table.delete(previousId)));
+  }
+
   async get(id: string): Promise<BodyEntry | null> {
     return (await this.db.bodyEntries.get(id)) ?? null;
   }

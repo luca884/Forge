@@ -1,5 +1,11 @@
 import type { Routes } from '@angular/router';
 import { CapacitorHealthSource } from '../data/capacitor-health.source';
+import { DexieBodyEntryRepository } from '../data/dexie-body-entry.repository';
+import { BodyEntryRepository } from '../domain/body-entry.repository';
+import { DeleteBodyEntryUseCase } from '../domain/use-cases/delete-body-entry.use-case';
+import { GetBodyEntryUseCase } from '../domain/use-cases/get-body-entry.use-case';
+import { ListBodyEntriesUseCase } from '../domain/use-cases/list-body-entries.use-case';
+import { SaveBodyEntryUseCase } from '../domain/use-cases/save-body-entry.use-case';
 import { DexieHealthDayRepository } from '../data/dexie-health-day.repository';
 import { HealthDayRepository } from '../domain/health-day.repository';
 import { HealthSource } from '../domain/health-source';
@@ -18,12 +24,25 @@ export default [
       GetHealthDayUseCase,
       GetHealthTrendUseCase,
       SyncHealthUseCase,
+      { provide: BodyEntryRepository, useClass: DexieBodyEntryRepository },
+      SaveBodyEntryUseCase,
+      DeleteBodyEntryUseCase,
+      GetBodyEntryUseCase,
+      ListBodyEntriesUseCase,
     ],
     children: [
       {
         path: '',
         pathMatch: 'full',
         loadComponent: () => import('./pages/health.page').then((m) => m.HealthPage),
+      },
+      {
+        path: 'body/new',
+        loadComponent: () => import('./pages/body-entry-form.page').then((m) => m.BodyEntryFormPage),
+      },
+      {
+        path: 'body/:id/edit',
+        loadComponent: () => import('./pages/body-entry-form.page').then((m) => m.BodyEntryFormPage),
       },
     ],
   },

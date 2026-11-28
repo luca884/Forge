@@ -11,14 +11,14 @@ export class SaveBodyEntryUseCase {
 
   /**
    * Valida y guarda el registro del día, reemplazando el que ya hubiera. Al editar, `previousId` es
-   * el día original: si cambió, el registro se mueve y el día viejo queda vacío. El viejo se borra
-   * después de guardar el nuevo, así una falla nunca pierde el registro.
+   * el día original: si cambió, el registro se mueve en un solo paso y el día viejo queda vacío.
    */
   async execute(input: BodyEntryInput, previousId?: string): Promise<BodyEntry> {
     const entry = createBodyEntry({ ...input, updatedAt: Date.now() });
-    await this.repo.save(entry);
     if (previousId !== undefined && previousId !== entry.id) {
-      await this.repo.delete(previousId);
+      await this.repo.move(entry, previousId);
+    } else {
+      await this.repo.save(entry);
     }
     return entry;
   }

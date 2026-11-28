@@ -48,5 +48,16 @@ export function createBodyEntry(input: BodyEntry): BodyEntry {
   if (!measurements.every((value) => value === null || inRange(value, MAX_MEASUREMENT_CM))) {
     throw new InvalidBodyEntryInputError(`cada medida debe ser mayor a 0 y de hasta ${MAX_MEASUREMENT_CM} cm`);
   }
-  return input;
+  // Campo por campo: una propiedad de más en la entrada nunca llega a la base ni al respaldo.
+  return {
+    id: input.id,
+    weightKg: input.weightKg,
+    waistCm: input.waistCm,
+    hipCm: input.hipCm,
+    chestCm: input.chestCm,
+    armCm: input.armCm,
+    thighCm: input.thighCm,
+    calfCm: input.calfCm,
+    updatedAt: input.updatedAt,
+  };
 }
