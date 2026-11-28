@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FgButtonComponent, FgInputComponent } from '@core/shared/ui';
 import { foodNameKey, type Food } from '../../domain/food.entity';
 import { formatFoodNutrients } from '../format/food-format';
@@ -8,7 +9,7 @@ import { formatFoodNutrients } from '../format/food-format';
   selector: 'fg-food-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, FgInputComponent, FgButtonComponent],
+  imports: [ReactiveFormsModule, FgInputComponent, FgButtonComponent],
   template: `
     <fieldset class="flex flex-col gap-3">
       <legend class="t-body text-ink mb-1.5">Alimento</legend>
@@ -16,7 +17,7 @@ import { formatFoodNutrients } from '../format/food-format';
         <p class="t-body text-ink">{{ food.name }}</p>
         <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(food) }}</p>
       }
-      <fg-input label="Buscar alimentos" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      <fg-input label="Buscar alimentos" [formControl]="search" />
       @if (foods().length === 0) {
         <p class="t-body text-ink-2">Todavía no cargaste alimentos.</p>
       } @else if (filteredFoods().length === 0) {
@@ -41,7 +42,9 @@ export class FoodPickerComponent {
   readonly chosen = output<Food>();
   readonly newFood = output<void>();
 
-  protected readonly query = signal('');
+  // Reactive forms, no `ngModel`: NgModel arrastra código de `@angular/forms` al bundle inicial.
+  protected readonly search = new FormControl('', { nonNullable: true });
+  private readonly query = toSignal(this.search.valueChanges, { initialValue: '' });
   protected readonly selection = signal<Food | null>(null);
   protected readonly formatNutrients = formatFoodNutrients;
   protected readonly filteredFoods = computed(() => {

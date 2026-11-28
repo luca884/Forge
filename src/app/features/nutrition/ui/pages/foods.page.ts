@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { foodNameKey, type Food } from '../../domain/food.entity';
@@ -10,12 +11,12 @@ import { formatFoodNutrients } from '../format/food-format';
   selector: 'fg-foods-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, FgPageHeaderComponent, FgInputComponent, FgButtonComponent, FgCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, FgPageHeaderComponent, FgInputComponent, FgButtonComponent, FgCardComponent],
   template: `
     <fg-page-header title="Alimentos" leadingIcon="chevron-left" (leadingClick)="back()" />
 
     <div class="px-4 pt-3 pb-6 flex flex-col gap-4" [attr.aria-busy]="foods() === null && !loadError()">
-      <fg-input label="Buscar alimentos" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      <fg-input label="Buscar alimentos" [formControl]="search" />
 
       @if (loadError()) {
         <p class="t-body-sm text-danger" role="alert">{{ loadError() }}</p>
@@ -52,7 +53,9 @@ export class FoodsPage implements OnInit {
 
   protected readonly foods = signal<Food[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly query = signal('');
+  // Reactive forms, no `ngModel`: NgModel arrastra código de `@angular/forms` al bundle inicial.
+  protected readonly search = new FormControl('', { nonNullable: true });
+  private readonly query = toSignal(this.search.valueChanges, { initialValue: '' });
   protected readonly filteredFoods = computed(() => {
     const query = foodNameKey(this.query());
     return (this.foods() ?? []).filter((food) => food.nameKey.includes(query));
