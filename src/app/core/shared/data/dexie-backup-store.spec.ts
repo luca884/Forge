@@ -123,4 +123,14 @@ describe('DexieBackupStore', () => {
 
     expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [] });
   });
+  it('a backup with two foods sharing a name key fails to restore and keeps the previous data', async () => {
+    await seed(dataSet('old'));
+    const incoming = dataSet('new');
+    const duplicated: BackupData = { ...incoming, foods: [incoming.foods[0]!, { ...incoming.foods[0]!, id: 'food-other', name: 'ARROZ new' }] };
+    const parsed = parseBackup(serializeBackup({ exportedAt: new Date(), data: duplicated })).data;
+
+    await expect(store.replaceAll(parsed)).rejects.toThrow();
+
+    expect(await contents()).toEqual(dataSet('old'));
+  });
 });
