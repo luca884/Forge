@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
+import { NutritionSectionComponent } from '@features/nutrition/ui/components/nutrition-section.component';
 import type { HealthDay } from '../../domain/health-day.entity';
 import { HealthSource } from '../../domain/health-source';
 import { localDayId } from '../../domain/local-day';
@@ -34,7 +35,7 @@ function syncMessage(result: SyncHealthResult): string {
   selector: 'fg-health-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodySectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
+  imports: [BodySectionComponent, NutritionSectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
   template: `
     <fg-page-header title="Salud" />
 
@@ -77,6 +78,8 @@ function syncMessage(result: SyncHealthResult): string {
       } @else {
         <p role="status" class="text-sm text-ink-2">Cargando datos de salud…</p>
       }
+
+      <fg-nutrition-section />
 
       @if (trendError()) {
         <p role="alert" class="text-sm text-danger">No se pudo cargar la tendencia.</p>

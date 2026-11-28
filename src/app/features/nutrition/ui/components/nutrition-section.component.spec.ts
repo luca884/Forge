@@ -1,0 +1,119 @@
+import { click, currentUrl, field, renderCatalog, rows, typeIn, view } from '../pages/catalog.testing';
+import { meals, nextDay, openSection, previousDay, seedBurned, seedMeal, setupSection, today, yesterday } from './nutrition-section.testing';
+
+const riceRow = 'Arroz blanco cocido · 150 g · 195 kcal';
+const empty = 'Todavía no cargaste comidas este día.';
+const loadError = 'No se pudieron cargar las comidas.';
+const burned = 'Calorías quemadas (Health Connect)';
+
+function dayButton(el: HTMLElement, label: string): HTMLButtonElement {
+  return el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+}
+
+function metric(el: HTMLElement, label: string): string | undefined {
+  return [...el.querySelectorAll('dt')].find((dt) => dt.textContent?.trim() === label)?.nextElementSibling?.textContent?.trim();
+}
+
+describe('Comidas', () => {
+  setupSection();
+
+  it('shows the totals, independent calories burned, and only nonempty moments in MEALS order', async () => {
+    await seedMeal({ id: 'snack', meal: 'snack', foodName: 'Granola', grams: 200, kcalPer100g: 477.5 });
+    await seedMeal();
+    await seedMeal({ id: 'breakfast', meal: 'breakfast', foodName: 'Yogur', grams: 100, kcalPer100g: 100 });
+    await seedMeal({ id: 'old', day: yesterday, foodName: 'Otra comida' });
+    await seedBurned(today, 2210);
+    const page = await openSection();
+    const el = view(page);
+    expect(el.querySelector('h2')?.textContent).toBe('Comidas');
+    expect(metric(el, 'Consumido')).toBe('1.250 kcal · P 12,2 g · C 126 g · G 1,4 g');
+    expect(metric(el, burned)).toBe('2.210 kcal');
+    expect([...el.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Desayuno', 'Almuerzo', 'Snack']);
+    expect(rows(page)).toEqual(['Yogur · 100 g · 100 kcal', riceRow, 'Granola · 200 g · 955 kcal']);
+    expect(el.textContent).not.toContain(empty);
+  });
+
+  it('starts today, stops at today, and loads the selected day including the empty state', async () => {
+    await seedMeal();
+    await seedBurned(yesterday, null);
+    const page = await openSection();
+    const el = view(page);
+    expect(el.textContent).toContain('Hoy');
+    expect(metric(el, burned)).toBe('—');
+    expect(dayButton(el, nextDay).disabled).toBe(true);
+    await click(page, nextDay);
+    expect(el.textContent).toContain('Hoy');
+    expect(rows(page)).toEqual([riceRow]);
+    await click(page, previousDay);
+    expect(el.textContent).toContain('Ayer');
+    expect(el.textContent).toContain(empty);
+    expect(metric(el, 'Consumido')).toBe('0 kcal · P 0 g · C 0 g · G 0 g');
+    expect(metric(el, burned)).toBe('—');
+    expect(rows(page)).toEqual([]);
+    expect(dayButton(el, nextDay).disabled).toBe(false);
+    await click(page, nextDay);
+    expect(el.textContent).toContain('Hoy');
+    expect(rows(page)).toEqual([riceRow]);
+    expect(dayButton(el, nextDay).disabled).toBe(true);
+  });
+
+  it('opens the meal editor and reloads the updated row on returning', async () => {
+    await seedMeal();
+    const page = await openSection();
+    await click(page, riceRow);
+    expect(currentUrl()).toBe('/nutrition/meals/arroz/edit');
+    expect(view(page).textContent).toContain('Editar comida');
+    typeIn(page, 'Gramos', '100');
+    await click(page, 'Guardar');
+    expect(currentUrl()).toBe('/health');
+    expect(rows(page)).toEqual(['Arroz blanco cocido · 100 g · 130 kcal']);
+  });
+
+  it('opens a new meal for the selected day, and links to the food catalog', async () => {
+    const page = await openSection();
+    await click(page, previousDay);
+    await click(page, 'Agregar comida');
+    expect(currentUrl()).toBe(`/nutrition/meals/new?day=${yesterday}`);
+    expect(field(page, 'Día').value).toBe(yesterday);
+    await page.navigateByUrl('/health');
+    await click(page, 'Mis alimentos');
+    expect(currentUrl()).toBe('/nutrition/foods');
+    expect(view(page).textContent).toContain('Alimentos');
+  });
+
+  it('shows a load error as an alert rather than an empty day', async () => {
+    jest.spyOn(meals(), 'listRange').mockImplementationOnce(() => new Promise((_, reject) => setTimeout(() => reject(new Error('db')))));
+    const page = await openSection();
+    expect(view(page).querySelector('[role="alert"]')?.textContent?.trim()).toBe(loadError);
+    expect(view(page).textContent).not.toContain(empty);
+    expect(rows(page)).toEqual([]);
+  });
+
+  it.each([false, true])('discards a late load of the previous day (failed: %s)', async (fails) => {
+    await seedMeal();
+    await seedMeal({ id: 'old', day: yesterday, foodName: 'Otra comida' });
+    const repo = meals();
+    const list = repo.listRange.bind(repo);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const request = jest.spyOn(repo, 'listRange').mockImplementation(async (from, to) => {
+      if (from === yesterday) {
+        await gate;
+        if (fails) throw new Error('db');
+      }
+      return list(from, to);
+    });
+    const page = await openSection();
+    dayButton(view(page), previousDay).click();
+    page.detectChanges();
+    expect(view(page).textContent).toContain('Ayer');
+    const pending: ReturnType<typeof list> = request.mock.results.at(-1)!.value;
+    await click(page, nextDay);
+    release();
+    await pending.catch(() => undefined);
+    await renderCatalog(page);
+    expect(view(page).textContent).toContain('Hoy');
+    expect(rows(page)).toEqual([riceRow]);
+    expect(view(page).querySelector('[role="alert"]')).toBeNull();
+  });
+});

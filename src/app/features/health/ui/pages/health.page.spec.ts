@@ -12,6 +12,7 @@ import { HealthPage } from './health.page';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
+import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from '../../domain/use-cases/list-body-entries.use-case';
 
@@ -70,9 +71,18 @@ describe('HealthPage', () => {
         { provide: UserPreferencesService, useValue: { unit: signal('kg'), loadOnce: () => Promise.resolve() } },
         { provide: GetLatestBodyEntryUseCase, useValue: { execute: () => Promise.resolve(null) } },
         { provide: ListBodyEntriesUseCase, useValue: bodyList },
+        { provide: ListMealEntriesUseCase, useValue: { execute: () => Promise.resolve([]) } },
       ],
     });
     bodyList.execute.mockReset().mockResolvedValue([]);
+  });
+
+  it('shows Comidas immediately between the Hoy card and Tendencia', async () => {
+    const { el } = await open();
+    const meals = el.querySelector('fg-nutrition-section');
+    expect(meals?.querySelector('h2')?.textContent).toBe('Comidas');
+    expect(meals?.previousElementSibling?.querySelector('h2')?.textContent).toBe('Hoy');
+    expect(meals?.nextElementSibling?.querySelector('h2')?.textContent).toBe('Tendencia');
   });
 
   it('shows the Cuerpo section, following the trend period', async () => {

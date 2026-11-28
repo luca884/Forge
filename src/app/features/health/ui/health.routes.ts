@@ -1,4 +1,7 @@
 import type { Routes } from '@angular/router';
+import { DexieMealEntryRepository } from '@features/nutrition/data/dexie-meal-entry.repository';
+import { MealEntryRepository } from '@features/nutrition/domain/meal-entry.repository';
+import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
 import { CapacitorHealthSource } from '../data/capacitor-health.source';
 import { DexieBodyEntryRepository } from '../data/dexie-body-entry.repository';
 import { BodyEntryRepository } from '../domain/body-entry.repository';
@@ -31,6 +34,8 @@ export default [
       GetBodyEntryUseCase,
       ListBodyEntriesUseCase,
       GetLatestBodyEntryUseCase,
+      { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
+      ListMealEntriesUseCase,
     ],
     children: [
       {

@@ -1,0 +1,51 @@
+<section aria-labelledby="nutrition-title" [attr.aria-busy]="result() === null">
+  <fg-card>
+    <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
+    <div class="mt-2 flex items-center justify-between gap-2">
+      <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-left"
+        aria-label="Día anterior" (click)="moveDay(-1)"></button>
+      <span class="text-sm font-medium text-ink" aria-live="polite">{{ dayLabel() }}</span>
+      <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-right"
+        aria-label="Día siguiente" [disabled]="day() === today" (click)="moveDay(1)"></button>
+    </div>
+
+    @let data = result();
+    @if (data === 'error') {
+      <p role="alert" class="mt-3 text-sm text-danger">No se pudieron cargar las comidas.</p>
+    } @else if (data) {
+      <dl class="mt-3 grid gap-2 text-sm">
+        <div>
+          <dt class="text-xs text-ink-2">Consumido</dt>
+          <dd class="font-mono text-ink">{{ data.consumed }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-ink-2">Calorías quemadas (Health Connect)</dt>
+          <dd class="font-mono text-ink">{{ data.burned }}</dd>
+        </div>
+      </dl>
+      @for (group of data.groups; track group.meal) {
+        <h3 class="mt-3 text-sm font-medium text-ink">{{ mealLabel[group.meal] }}</h3>
+        <ul class="divide-y divide-line">
+          @for (entry of group.entries; track entry.id) {
+            <li>
+              <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']" class="block py-3 text-sm text-ink">
+                {{ mealRow(entry) }}
+              </a>
+            </li>
+          }
+        </ul>
+      } @empty {
+        <p class="mt-3 text-sm text-ink-2">Todavía no cargaste comidas este día.</p>
+      }
+    }
+
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <button type="button" fg-button size="sm" routerLink="/nutrition/meals/new" [queryParams]="{ day: day() }">
+        Agregar comida
+      </button>
+      <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/foods">
+        Mis alimentos
+      </a>
+    </div>
+  </fg-card>
+</section>
