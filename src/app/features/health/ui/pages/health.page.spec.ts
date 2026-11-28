@@ -9,6 +9,11 @@ import { GetHealthDayUseCase } from '../../domain/use-cases/get-health-day.use-c
 import { SaveHealthDaysUseCase } from '../../domain/use-cases/save-health-days.use-case';
 import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases/sync-health.use-case';
 import { HealthPage } from './health.page';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { UserPreferencesService } from '@core/profile/user-preferences.service';
+import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
+import { ListBodyEntriesUseCase } from '../../domain/use-cases/list-body-entries.use-case';
 
 const today: Omit<HealthDay, 'id'> = {
   steps: 8123,
@@ -38,6 +43,7 @@ describe('HealthPage', () => {
   const repo = { saveMany: jest.fn(), listRange: jest.fn() };
   const source = { isAvailable: jest.fn(), requestAccess: jest.fn(), read: jest.fn() };
   const sync = { execute: jest.fn() };
+  const bodyList = { execute: jest.fn() };
   let stored: Omit<HealthDay, 'id'> | null;
 
   async function open(): Promise<{ fixture: ComponentFixture<HealthPage>; el: HTMLElement }> {
@@ -60,8 +66,23 @@ describe('HealthPage', () => {
         { provide: SyncHealthUseCase, useValue: sync },
         { provide: HealthDayRepository, useValue: repo },
         { provide: HealthSource, useValue: source },
+        provideRouter([]),
+        { provide: UserPreferencesService, useValue: { unit: signal('kg'), loadOnce: () => Promise.resolve() } },
+        { provide: GetLatestBodyEntryUseCase, useValue: { execute: () => Promise.resolve(null) } },
+        { provide: ListBodyEntriesUseCase, useValue: bodyList },
       ],
     });
+    bodyList.execute.mockReset().mockResolvedValue([]);
+  });
+
+  it('shows the Cuerpo section, following the trend period', async () => {
+    const { fixture, el } = await open();
+    const todayId = localDayId(new Date());
+    expect(el.querySelector('fg-body-section')?.textContent).toContain('Cuerpo');
+    expect(bodyList.execute).toHaveBeenLastCalledWith(addDays(todayId, -6), todayId);
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === '30 días')?.click();
+    await flush(fixture);
+    expect(bodyList.execute).toHaveBeenLastCalledWith(addDays(todayId, -29), todayId);
   });
 
   it("shows today's stored values", async () => {

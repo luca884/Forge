@@ -4,6 +4,7 @@ import { DexieBodyEntryRepository } from '../data/dexie-body-entry.repository';
 import { BodyEntryRepository } from '../domain/body-entry.repository';
 import { DeleteBodyEntryUseCase } from '../domain/use-cases/delete-body-entry.use-case';
 import { GetBodyEntryUseCase } from '../domain/use-cases/get-body-entry.use-case';
+import { GetLatestBodyEntryUseCase } from '../domain/use-cases/get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from '../domain/use-cases/list-body-entries.use-case';
 import { SaveBodyEntryUseCase } from '../domain/use-cases/save-body-entry.use-case';
 import { DexieHealthDayRepository } from '../data/dexie-health-day.repository';
@@ -29,6 +30,7 @@ export default [
       DeleteBodyEntryUseCase,
       GetBodyEntryUseCase,
       ListBodyEntriesUseCase,
+      GetLatestBodyEntryUseCase,
     ],
     children: [
       {

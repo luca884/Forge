@@ -3,6 +3,7 @@ import { InvalidBodyEntryInputError, type BodyEntry } from '../body-entry.entity
 import { BodyEntryRepository } from '../body-entry.repository';
 import { DeleteBodyEntryUseCase } from './delete-body-entry.use-case';
 import { GetBodyEntryUseCase } from './get-body-entry.use-case';
+import { GetLatestBodyEntryUseCase } from './get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from './list-body-entries.use-case';
 import { SaveBodyEntryUseCase, type BodyEntryInput } from './save-body-entry.use-case';
 
@@ -31,6 +32,7 @@ describe('body entry use cases', () => {
         DeleteBodyEntryUseCase,
         GetBodyEntryUseCase,
         ListBodyEntriesUseCase,
+        GetLatestBodyEntryUseCase,
         { provide: BodyEntryRepository, useValue: repo },
       ],
     });
@@ -85,6 +87,12 @@ describe('body entry use cases', () => {
     repo.get.mockResolvedValueOnce({ ...input(), updatedAt: 1 }).mockResolvedValueOnce(null);
     expect(await TestBed.inject(GetBodyEntryUseCase).execute('2026-11-28')).toEqual({ ...input(), updatedAt: 1 });
     expect(await TestBed.inject(GetBodyEntryUseCase).execute('2026-11-27')).toBeNull();
+  });
+
+  it('GetLatestBodyEntry returns the most recent entry or null', async () => {
+    repo.latest.mockResolvedValueOnce({ ...input(), updatedAt: 1 }).mockResolvedValueOnce(null);
+    expect(await TestBed.inject(GetLatestBodyEntryUseCase).execute()).toEqual({ ...input(), updatedAt: 1 });
+    expect(await TestBed.inject(GetLatestBodyEntryUseCase).execute()).toBeNull();
   });
 
   it('ListBodyEntries returns the entries of the range', async () => {

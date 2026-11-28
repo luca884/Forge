@@ -7,6 +7,7 @@ import type { HealthTrend } from '../../domain/health-trend';
 import { GetHealthTrendUseCase } from '../../domain/use-cases/get-health-trend.use-case';
 import { GetHealthDayUseCase } from '../../domain/use-cases/get-health-day.use-case';
 import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases/sync-health.use-case';
+import { BodySectionComponent } from '../components/body-section.component';
 import { FgTrendChartComponent } from '../components/trend-chart.component';
 import { formatBpm, formatKcal, formatMeters, formatPercent, formatSteps } from '../format/health-format';
 
@@ -33,7 +34,7 @@ function syncMessage(result: SyncHealthResult): string {
   selector: 'fg-health-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
+  imports: [BodySectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
   template: `
     <fg-page-header title="Salud" />
 
@@ -113,6 +114,8 @@ function syncMessage(result: SyncHealthResult): string {
         </section>
         }
       }
+
+      <fg-body-section [range]="range()" />
 
       @if (canSync()) {
         <button type="button" fg-button class="self-start" [disabled]="syncing()" (click)="onSync()">
