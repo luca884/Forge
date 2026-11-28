@@ -1,0 +1,60 @@
+<fg-page-header
+  [title]="editingId === null ? 'Registrar comida' : 'Editar comida'"
+  leadingIcon="chevron-left"
+  (leadingClick)="back()"
+/>
+
+<div class="px-4 pt-3 pb-6 flex flex-col gap-4" [attr.aria-busy]="isLoading() || isBusy()">
+  @if (isLoading()) {
+    <p class="t-body text-ink-2">Cargando...</p>
+  } @else if (isReady()) {
+    <fg-card>
+      <form [formGroup]="draft.form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="t-caption text-ink-2">Día</span>
+          <input type="date" formControlName="day" [max]="draft.today"
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="t-caption text-ink-2">Momento</span>
+          <select formControlName="meal"
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent">
+            @for (meal of meals; track meal) {
+              <option [value]="meal">{{ mealLabels[meal] }}</option>
+            }
+          </select>
+        </label>
+
+        @if (entry(); as saved) {
+          <div>
+            <p class="t-body text-ink">{{ saved.foodName }}</p>
+            <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(saved) }}</p>
+          </div>
+        } @else if (draft.inlineFood()) {
+          <fg-new-food-fields [form]="draft.foodForm" />
+          <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
+        } @else {
+          <fg-food-picker [foods]="foods() ?? []" (chosen)="draft.selectedFood.set($event)" (newFood)="onNewFood()" />
+        }
+
+        <fg-input label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
+        @if (draft.preview(); as text) {
+          <p class="t-body-sm text-ink-2 tabular-nums" aria-live="polite">{{ text }}</p>
+        }
+        <button type="submit" fg-button variant="primary" size="lg" class="w-full" [disabled]="isBusy()">
+          Guardar
+        </button>
+      </form>
+    </fg-card>
+
+    @if (editingId !== null) {
+      <button type="button" fg-button variant="destructive" size="lg" class="w-full"
+        [disabled]="isBusy()" (click)="onDelete()">
+        Borrar comida
+      </button>
+    }
+  }
+  @if (formError(); as message) {
+    <p class="t-body-sm text-danger" role="alert">{{ message }}</p>
+  }
+</div>

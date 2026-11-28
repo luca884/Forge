@@ -1,0 +1,119 @@
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
+import { localDayId } from '@features/health/domain/local-day';
+import type { Food } from '../../domain/food.entity';
+import { MEALS, type MealEntry } from '../../domain/meal-entry.entity';
+import { MealEntryNotFoundError } from '../../domain/meal-entry.repository';
+import { DeleteMealEntryUseCase } from '../../domain/use-cases/delete-meal-entry.use-case';
+import { GetMealEntryUseCase } from '../../domain/use-cases/get-meal-entry.use-case';
+import { ListFoodsUseCase } from '../../domain/use-cases/list-foods.use-case';
+import { LogMealUseCase } from '../../domain/use-cases/log-meal.use-case';
+import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
+import { UpdateMealEntryUseCase } from '../../domain/use-cases/update-meal-entry.use-case';
+import { FoodPickerComponent } from '../components/food-picker.component';
+import { newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
+import { formatDecimal, formatFoodNutrients, parseDecimal } from '../format/food-format';
+import { MEAL_LABELS } from '../format/meal-format';
+import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
+
+@Component({
+  selector: 'fg-meal-form-page',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, FoodPickerComponent, NewFoodFieldsComponent, FgPageHeaderComponent,
+    FgCardComponent, FgInputComponent, FgButtonComponent],
+  templateUrl: './meal-form.page.html',
+})
+export class MealFormPage implements OnInit {
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly router = inject(Router);
+  private readonly listFoods = inject(ListFoodsUseCase);
+  private readonly saveFood = inject(SaveFoodUseCase);
+  private readonly getEntry = inject(GetMealEntryUseCase);
+  private readonly logMeal = inject(LogMealUseCase);
+  private readonly updateEntry = inject(UpdateMealEntryUseCase);
+  private readonly deleteEntry = inject(DeleteMealEntryUseCase);
+
+  protected readonly editingId = this.route.paramMap.get('id');
+  protected readonly meals = MEALS;
+  protected readonly mealLabels = MEAL_LABELS;
+  protected readonly formatNutrients = formatFoodNutrients;
+  protected readonly foods = signal<Food[] | null>(null);
+  protected readonly entry = signal<MealEntry | null>(null);
+  protected readonly isLoading = signal(true);
+  protected readonly isReady = computed(() => this.foods() !== null || this.entry() !== null);
+  protected readonly isBusy = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly draft = createMealFormDraft(this.route.queryParamMap, this.entry);
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      if (this.editingId === null) this.foods.set(await this.listFoods.execute());
+      else {
+        const entry = await this.getEntry.execute(this.editingId);
+        if (entry === null) throw new MealEntryNotFoundError();
+        this.draft.form.setValue({ day: entry.day, meal: entry.meal, grams: formatDecimal(entry.grams) });
+        this.entry.set(entry);
+      }
+    } catch (err) {
+      this.formError.set(err instanceof Error ? err.message : 'No se pudo cargar el formulario.');
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  protected onNewFood(): void {
+    this.draft.selectedFood.set(null);
+    this.draft.inlineFood.set(true);
+  }
+
+  protected onSubmit(): void {
+    void this.commit(() => this.save(), 'No se pudo guardar la comida.');
+  }
+
+  private async save(): Promise<void> {
+    const { form, foodForm, selectedFood, inlineFood } = this.draft;
+    const { day, meal, grams } = form.getRawValue();
+    if (day > localDayId(new Date())) throw new Error('La fecha no puede ser futura.');
+    const change = { day, meal, grams: parseDecimal(grams) };
+    if (this.editingId !== null) {
+      await this.updateEntry.execute(this.editingId, change);
+      return;
+    }
+    let food = selectedFood();
+    if (inlineFood()) {
+      const input = newFoodInput(foodForm.getRawValue());
+      validateInlineMeal(change, input);
+      food = await this.saveFood.execute(input);
+    }
+    if (food === null) throw new Error('Elegí un alimento.');
+    await this.logMeal.execute({ ...change, food });
+  }
+
+  protected onDelete(): void {
+    const id = this.editingId;
+    if (id !== null) void this.commit(() => this.deleteEntry.execute(id), 'No se pudo borrar la comida.');
+  }
+
+  private async commit(action: () => Promise<void>, fallback: string): Promise<void> {
+    if (!this.isReady() || this.isBusy()) return;
+    this.isBusy.set(true);
+    this.formError.set(null);
+    try {
+      await action();
+      await this.back();
+    } catch (err) {
+      this.formError.set(err instanceof Error ? err.message : fallback);
+    } finally {
+      this.isBusy.set(false);
+    }
+  }
+
+  protected back(): Promise<boolean> { return this.router.navigate(['/health']); }
+}
