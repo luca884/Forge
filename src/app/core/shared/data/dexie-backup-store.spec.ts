@@ -24,6 +24,7 @@ function dataSet(tag: string): BackupData {
     activities: [{ id: `a-${tag}`, name: `Paseo ${tag}`, type: 'walk', startedAt: at.getTime(), importedAt: at.getTime() + 1, stats: { distanceMeters: 111, elapsedSeconds: null, movingSeconds: 0, avgSpeedKmh: null, elevationGainMeters: null } }],
     activityTracks: [{ activityId: `a-${tag}`, points: [{ lat: 0, lon: 0, ele: 0, time: at.getTime() }, { lat: 0, lon: 0.001, ele: null, time: null }] }],
     healthDaily: [{ id: '2026-11-03', steps: 8123, distanceMeters: 6100, caloriesKcal: 2210, heartRate: { avg: 72, min: 51, max: 130, samples: 96 }, oxygenSaturation: null, syncedAt: at.getTime() }],
+    bodyEntries: [{ id: '2026-11-03', weightKg: 82.4, waistCm: 84.5, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: 38, updatedAt: at.getTime() }],
   };
 }
 
@@ -83,21 +84,31 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 1 backup and clears the activity and health tables', async () => {
     await seed(dataSet('current'));
-    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, ...legacy } = dataSet('legacy');
+    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 1, exportedAt: new Date(), data: legacy });
 
     await store.replaceAll(parseBackup(file).data);
 
-    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [] });
+    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [] });
   });
 
   it('restores a version 2 backup, keeping its activities and clearing the health table', async () => {
     await seed(dataSet('current'));
-    const { healthDaily: _healthDaily, ...legacy } = dataSet('legacy');
+    const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 2, exportedAt: new Date(), data: legacy });
 
     await store.replaceAll(parseBackup(file).data);
 
-    expect(await contents()).toEqual({ ...legacy, healthDaily: [] });
+    expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [] });
+  });
+
+  it('restores a version 3 backup, keeping its health days and clearing the body table', async () => {
+    await seed(dataSet('current'));
+    const { bodyEntries: _bodyEntries, ...legacy } = dataSet('legacy');
+    const file = JSON.stringify({ format: 'forge-backup', version: 3, exportedAt: new Date(), data: legacy });
+
+    await store.replaceAll(parseBackup(file).data);
+
+    expect(await contents()).toEqual({ ...legacy, bodyEntries: [] });
   });
 });

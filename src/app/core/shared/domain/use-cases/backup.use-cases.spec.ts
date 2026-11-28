@@ -16,6 +16,7 @@ const data: BackupData = {
   activities: [],
   activityTracks: [],
   healthDaily: [],
+  bodyEntries: [],
 };
 
 describe('backup use cases', () => {
