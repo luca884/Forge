@@ -33,7 +33,7 @@ Pasos, distancia y calorías llegan de tres orígenes y no se suman (se triplica
   `com.yc.gloryfit`).
 - **Distancia:** por cada hora, la fuente que cubrió más (sensor del teléfono o reloj); se suman las horas.
 - **Calorías:** solo el reloj. Son calorías de actividad y salen muy bajas; no sirven como gasto del día.
-- **Frecuencia cardíaca y saturación de oxígeno:** solo las escribe el reloj.
+- **Frecuencia cardíaca y saturación de oxígeno:** se toman de cualquier fuente; hoy solo las escribe el reloj.
 
 Al volver a sincronizar, los días de los últimos 7 (30 la primera vez) se recalculan con esta regla y
 reemplazan los guardados.

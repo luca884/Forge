@@ -107,4 +107,32 @@ describe('summarizeHealthDay', () => {
     expect(day?.steps).toBe(100);
     expect(day?.heartRate).toBeNull();
   });
+  describe('real data of 2026-11-26/27/28 (odd/tasks/comidas-pasos.md L19, S4)', () => {
+    it('2026-11-27: Samsung 2459 beats GloryFit 58 and the 616 of the phone sensor', () => {
+      const sensors = Array.from({ length: 14 }, (_, i) => ({ ...sensor(16, 44), startMs: at(16) + i * 60_000 }));
+      expect(summarize({ steps: [samsung(2459), sample(10, 13), sample(11, 15), sample(15, 30), ...sensors] })?.steps).toBe(2459);
+    });
+
+    it('2026-11-28: Samsung 225 and the sensor 225 give 225, not 450', () => {
+      expect(summarize({ steps: [samsung(225), sensor(10, 225)] })?.steps).toBe(225);
+    });
+
+    it('2026-11-27 distance: sum of the hourly maxima, with GloryFit never above the sensor', () => {
+      const phone: Record<number, number> = { 1: 34.8, 2: 55.2, 9: 18.5, 10: 34, 11: 194.6, 12: 411.5, 13: 33.9, 14: 292.5, 15: 34.5, 16: 392.9, 21: 53.3 };
+      const watch: Record<number, number> = { 10: 10, 11: 10, 15: 20 };
+      const distance = [...Object.entries(phone).map(([hour, value]) => sensor(+hour, value)), ...Object.entries(watch).map(([hour, value]) => sample(+hour, value))];
+      expect(summarize({ steps: [samsung(1)], distance })?.distanceMeters).toBeCloseTo(1555.7, 5);
+    });
+
+    it('a Samsung Health sample that starts the previous day does not count for the day', () => {
+      const previous = { startMs: new Date(2026, 10, 26, 23, 59).getTime(), value: 2459, sourceId: SAMSUNG_HEALTH_SOURCE_ID };
+      expect(summarize({ steps: [previous] })).toBeNull();
+    });
+
+    it('heart rate and oxygen saturation still accept any source', () => {
+      const day = summarize({ heartRate: [sample(8, 60, 'x'), sample(9, 80, null)], oxygenSaturation: [sample(8, 97, SAMSUNG_HEALTH_SOURCE_ID)] });
+      expect(day?.heartRate).toEqual({ avg: 70, min: 60, max: 80, samples: 2 });
+      expect(day?.oxygenSaturation?.max).toBe(97);
+    });
+  });
 });
