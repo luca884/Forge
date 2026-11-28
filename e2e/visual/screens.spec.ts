@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/db-reset';
-import { seedHealthDays } from '../fixtures/seed';
+import { seedBodyEntries, seedHealthDays } from '../fixtures/seed';
 import { FIXED_NOW, seedVisualData, type SeedOptions } from './visual-data';
 
 /**
@@ -146,9 +146,45 @@ const SCREENS: readonly Screen[] = [
           syncedAt: 1,
         })),
       );
+      const weights = [82.4, null, 82.9, null, 83.1, null, 83.4];
+      const waist = [84, null, null, null, 85, null, 85.5];
+      await seedBodyEntries(
+        page,
+        ids.slice(0, 7).flatMap((id, i) =>
+          weights[i] == null && waist[i] == null
+            ? []
+            : [{ id, weightKg: weights[i] ?? null, waistCm: waist[i] ?? null, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: i === 0 ? 38 : null, updatedAt: 1 }],
+        ),
+      );
       await page.goto('/health');
       await expect(page.getByRole('heading', { name: 'Salud', level: 1, exact: true })).toBeVisible();
       await expect(page.getByRole('img', { name: 'Pasos por día, últimos 7 días' })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Peso por día, últimos 7 días' })).toBeVisible();
+    },
+  },
+  {
+    name: 'registro-corporal',
+    open: async (page) => {
+      await page.goto('/health/body/new');
+      await expect(page.getByRole('heading', { name: 'Nuevo registro', level: 1 })).toBeVisible();
+      await expect(page.getByLabel('Gemelo')).toBeVisible();
+    },
+  },
+  {
+    // The Cuerpo section sits below the fold of `salud`: same data, scrolled to it.
+    name: 'salud-cuerpo',
+    open: async (page) => {
+      await SCREENS.find((s) => s.name === 'salud')!.open(page);
+      // Below the sticky page header (~105 px), so the card title stays visible.
+      await page.locator('#body-title').evaluate((el) => {
+        el.scrollIntoView({ block: 'start' });
+        let scroller = el.parentElement;
+        const scrolls = (node: HTMLElement) =>
+          ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight;
+        while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
+        (scroller ?? document.scrollingElement)?.scrollBy(0, -140);
+      });
+      await expect(page.getByText('Último registro:')).toBeInViewport();
     },
   },
   {

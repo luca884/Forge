@@ -129,6 +129,9 @@ describe('BodySectionComponent', () => {
     expect(values[3]).toBeCloseTo(83 * 2.20462, 6);
     expect(values[6]).toBeCloseTo(82.4 * 2.20462, 6);
     expect(chart('Peso por día, últimos 7 días')!.kind()).toBe('line');
+    expect(chart('Peso por día, últimos 7 días')!.connectGaps()).toBe(true);
+    const svg = el.querySelector('svg[aria-label="Peso por día, últimos 7 días"]')!;
+    expect(svg.querySelectorAll('polyline')).toHaveLength(1);
     expect(el.textContent).toContain('Cambio en el período: −1,3 lb');
   });
 
@@ -137,6 +140,7 @@ describe('BodySectionComponent', () => {
     list.execute.mockResolvedValue([entry(addDays(today, -1), { waistCm: 85 }), entry(today, { weightKg: 82.4, waistCm: 84 })]);
     const { el, chart } = await open();
     expect(chart('Cintura por día, últimos 7 días')!.values().slice(5)).toEqual([85, 84]);
+    expect(chart('Cintura por día, últimos 7 días')!.connectGaps()).toBe(true);
     expect(chart('Cadera por día, últimos 7 días')).toBeUndefined();
     expect(chart('Peso por día, últimos 7 días')).toBeDefined();
     expect(el.textContent).not.toContain('Cambio en el período');

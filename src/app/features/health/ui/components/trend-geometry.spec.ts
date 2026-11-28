@@ -49,6 +49,22 @@ describe('lineGeometry', () => {
     expect(dots).toHaveLength(3);
   });
 
+  it('joins the days with data across the gaps when asked, keeping each point in its day', () => {
+    const { segments, dots } = lineGeometry([null, 60, null, null, 80, null], 500, 100, 0, true);
+    expect(segments).toEqual([
+      [
+        { x: 100, y: 100 },
+        { x: 400, y: 0 },
+      ],
+    ]);
+    expect(dots).toEqual(segments[0]);
+  });
+
+  it('still breaks the line by default, as the health trend expects', () => {
+    expect(lineGeometry([60, null, 70], 200, 100, 0).segments).toHaveLength(2);
+    expect(lineGeometry([60, null, 70], 200, 100, 0, false).segments).toHaveLength(2);
+  });
+
   it('centers a flat series and a single point', () => {
     expect(lineGeometry([70, 70], 100, 100, 10).dots).toEqual([
       { x: 0, y: 50 },

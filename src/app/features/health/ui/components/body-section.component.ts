@@ -78,7 +78,7 @@ interface BodyData {
           @if (series.note) {
             <p class="text-xs text-ink-2">{{ series.note }}</p>
           }
-          <fg-trend-chart [values]="series.values" kind="line" [label]="series.title + ' por día, últimos ' + range() + ' días'" />
+          <fg-trend-chart [values]="series.values" kind="line" [connectGaps]="true" [label]="series.title + ' por día, últimos ' + range() + ' días'" />
         </fg-card>
       }
     </section>

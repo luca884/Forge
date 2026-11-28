@@ -28,8 +28,18 @@ export function barGeometry(values: readonly (number | null)[], width: number, h
   });
 }
 
-/** Línea de una serie diaria: el mínimo va abajo y el máximo arriba, dentro de `pad` píxeles de margen. */
-export function lineGeometry(values: readonly (number | null)[], width: number, height: number, pad: number): Line {
+/**
+ * Línea de una serie diaria: el mínimo va abajo y el máximo arriba, dentro de `pad` píxeles de margen.
+ * Por defecto se corta en los días sin datos; con `connectGaps` une los días con dato (series que se
+ * cargan de vez en cuando, como el peso), cada punto en su día.
+ */
+export function lineGeometry(
+  values: readonly (number | null)[],
+  width: number,
+  height: number,
+  pad: number,
+  connectGaps = false,
+): Line {
   const present = values.flatMap((v) => v ?? []);
   if (present.length === 0) return { segments: [], dots: [] };
   const min = Math.min(...present);
@@ -42,7 +52,7 @@ export function lineGeometry(values: readonly (number | null)[], width: number, 
   let current: Point[] | null = null;
   values.forEach((value, i) => {
     if (value === null) {
-      current = null;
+      if (!connectGaps) current = null;
       return;
     }
     const point = { x: xOf(i), y: yOf(value) };
