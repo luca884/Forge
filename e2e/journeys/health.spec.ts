@@ -50,7 +50,10 @@ test.describe('J25 — Salud', () => {
     await openHealthFromProfile(page);
     await expect(page.getByText('8.123', { exact: true })).toBeVisible();
     await expect(page.getByText('6,09 km', { exact: true })).toBeVisible();
-    await expect(page.getByText('2.000 kcal', { exact: true })).toBeVisible();
+    // Las calorías quemadas del día se ven en la tarjeta Hoy y, desde Comidas, junto a lo consumido.
+    const todayCard = page.locator('fg-card').filter({ has: page.getByRole('heading', { name: 'Hoy', exact: true }) });
+    await expect(todayCard.getByText('2.000 kcal', { exact: true })).toBeVisible();
+    await expect(page.locator('fg-nutrition-section').getByText('2.000 kcal', { exact: true })).toBeVisible();
     await expect(page.getByText('51–130 lpm', { exact: true })).toBeVisible();
     await expect(page.getByText('97 %', { exact: true }).first()).toBeVisible();
 

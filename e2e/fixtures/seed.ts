@@ -12,7 +12,7 @@ import { expect, type Page } from '@playwright/test';
  *   will trigger `onupgradeneeded` on a fresh DB (version 0 → 1 with no stores),
  *   and `objectStore(...)` will throw `NotFoundError`.
  *
- * Schema reference: src/app/core/db/database.ts (v7)
+ * Schema reference: src/app/core/db/database.ts (v7: incluye foods y mealEntries)
  * Row shapes: src/app/features/routines/data/routine.mapper.ts
  *             src/app/features/routines/data/training-day.mapper.ts
  *             src/app/features/exercises/data/exercise.mapper.ts (if exists)
@@ -269,6 +269,43 @@ export interface SeedBodyEntry {
 /** Seeds manual body entries into the `bodyEntries` store. */
 export async function seedBodyEntries(page: Page, rows: readonly SeedBodyEntry[]): Promise<void> {
   await putRows(page, 'bodyEntries', rows);
+}
+
+/** Alimento del catálogo; los valores son cada 100 g y `nameKey` es el nombre sin mayúsculas ni tildes. */
+export interface SeedFood {
+  id: string;
+  name: string;
+  nameKey: string;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  updatedAt: number;
+}
+
+/** Seeds catalog foods into the `foods` store. */
+export async function seedFoods(page: Page, rows: readonly SeedFood[]): Promise<void> {
+  await putRows(page, 'foods', rows);
+}
+
+/** Comida registrada con una copia de los valores del alimento; `day` es el día local AAAA-MM-DD. */
+export interface SeedMealEntry {
+  id: string;
+  day: string;
+  meal: 'breakfast' | 'lunch' | 'teaTime' | 'dinner' | 'snack';
+  foodId: string | null;
+  foodName: string;
+  grams: number;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  updatedAt: number;
+}
+
+/** Seeds registered meals into the `mealEntries` store. */
+export async function seedMealEntries(page: Page, rows: readonly SeedMealEntry[]): Promise<void> {
+  await putRows(page, 'mealEntries', rows);
 }
 
 // ─── Time helper ─────────────────────────────────────────────────────────────

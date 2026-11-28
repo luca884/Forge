@@ -104,13 +104,13 @@ test.describe('J26 — Peso y medidas', () => {
     await expect(page).toHaveURL(/\/health\/body\/new$/);
   });
 
-  test('J26.4 — borra el registro y el respaldo (versión 4) lo refleja', async ({ page }) => {
+  test('J26.4 — borra el registro y el respaldo (versión 5) lo refleja', async ({ page }) => {
     await boot(page);
     const [today] = await recentDayIds(page, 1);
     await seedBodyEntries(page, [entry(today!, { weightKg: 80 })]);
 
     const saved = await exportBackup(page);
-    expect(saved.version).toBe(4);
+    expect(saved.version).toBe(5);
     expect(saved.data.bodyEntries).toEqual([entry(today!, { weightKg: 80 })]);
 
     await page.goto('/health');

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/db-reset';
-import { seedBodyEntries, seedHealthDays } from '../fixtures/seed';
+import { seedBodyEntries, seedFoods, seedHealthDays, seedMealEntries } from '../fixtures/seed';
 import { FIXED_NOW, seedVisualData, type SeedOptions } from './visual-data';
 
 /**
@@ -33,6 +33,45 @@ const THEMES: readonly Theme[] = ['light', 'dark'];
  * plus about 35 px of breathing room so the card's top border and padding show above its title.
  */
 const BODY_CARD_SCROLL_OFFSET_PX = 140;
+
+/**
+ * Scroll the section whose title is `titleSelector` to just below the sticky page header and check the
+ * whole card is clear of it.
+ */
+async function scrollSectionBelowHeader(page: Page, titleSelector: string, cardSelector: string): Promise<void> {
+  await page.locator(titleSelector).evaluate((el, offset) => {
+    el.scrollIntoView({ block: 'start' });
+    let scroller = el.parentElement;
+    const scrolls = (node: HTMLElement) =>
+      ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight;
+    while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
+    (scroller ?? document.scrollingElement)?.scrollBy(0, -offset);
+  }, BODY_CARD_SCROLL_OFFSET_PX);
+  const header = await page.locator('fg-page-header').boundingBox();
+  const card = await page.locator(cardSelector).first().boundingBox();
+  expect(card!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+}
+
+/** Two foods and three meals of today, so the Comidas section and the forms have something to show. */
+async function seedNutrition(page: Page): Promise<void> {
+  const today = await page.evaluate(() => {
+    const pad = (v: number): string => String(v).padStart(2, '0');
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  });
+  const rice = { id: 'food-arroz', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 1 };
+  const chicken = { id: 'food-pollo', name: 'Pechuga de pollo', nameKey: 'pechuga de pollo', kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6, updatedAt: 2 };
+  await seedFoods(page, [rice, chicken]);
+  const meal = (id: string, kind: 'breakfast' | 'lunch' | 'dinner', food: typeof rice, grams: number, at: number) => ({
+    id, day: today, meal: kind, foodId: food.id, foodName: food.name, grams, kcalPer100g: food.kcalPer100g,
+    proteinPer100g: food.proteinPer100g, carbsPer100g: food.carbsPer100g, fatPer100g: food.fatPer100g, updatedAt: at,
+  });
+  await seedMealEntries(page, [
+    meal('meal-1', 'breakfast', rice, 80, 1),
+    meal('meal-2', 'lunch', chicken, 150, 2),
+    meal('meal-3', 'lunch', rice, 200, 3),
+  ]);
+}
 
 /** Salud with ten days of health data and a week of weight and tape measurements. */
 async function openHealthWithData(page: Page): Promise<void> {
@@ -181,18 +220,34 @@ const SCREENS: readonly Screen[] = [
     name: 'salud-cuerpo',
     open: async (page) => {
       await openHealthWithData(page);
-      await page.locator('#body-title').evaluate((el, offset) => {
-        el.scrollIntoView({ block: 'start' });
-        let scroller = el.parentElement;
-        const scrolls = (node: HTMLElement) =>
-          ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight;
-        while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
-        (scroller ?? document.scrollingElement)?.scrollBy(0, -offset);
-      }, BODY_CARD_SCROLL_OFFSET_PX);
-      // The whole card, not just a line of it, must be clear of the sticky header.
-      const header = await page.locator('fg-page-header').boundingBox();
-      const card = await page.locator('fg-body-section fg-card').first().boundingBox();
-      expect(card!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+      await scrollSectionBelowHeader(page, '#body-title', 'fg-body-section fg-card');
+    },
+  },
+  {
+    name: 'salud-comidas',
+    open: async (page) => {
+      await seedNutrition(page);
+      await openHealthWithData(page);
+      await expect(page.getByText('Arroz blanco cocido · 80 g · 104 kcal')).toBeVisible();
+      await scrollSectionBelowHeader(page, '#nutrition-title', 'fg-nutrition-section fg-card');
+    },
+  },
+  {
+    name: 'registrar-comida',
+    open: async (page) => {
+      await seedNutrition(page);
+      await page.goto('/nutrition/meals/new');
+      await page.getByRole('button', { name: 'Arroz blanco cocido' }).click();
+      await page.getByLabel('Gramos').fill('50');
+      await expect(page.getByText('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g')).toBeVisible();
+    },
+  },
+  {
+    name: 'alimentos',
+    open: async (page) => {
+      await seedNutrition(page);
+      await page.goto('/nutrition/foods');
+      await expect(page.getByText('165 kcal · P 31 g · C 0 g · G 3,6 g cada 100 g')).toBeVisible();
     },
   },
   {
