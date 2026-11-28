@@ -60,6 +60,23 @@ describe('lineGeometry', () => {
     expect(dots).toEqual(segments[0]);
   });
 
+  it('gives the same geometry with connectGaps omitted, undefined or false, and the same dots when true', () => {
+    const series: (number | null)[][] = [
+      [null, null, 60, 61, 62, null, 64],
+      [60, null, null, 62, 63, null, 65],
+      [60, 61, 62, null, null],
+      [5],
+      [3, 3, 3, 3],
+      [null, null, null],
+    ];
+    for (const values of series) {
+      const base = lineGeometry(values, 300, 80, 6);
+      expect(lineGeometry(values, 300, 80, 6, undefined)).toEqual(base);
+      expect(lineGeometry(values, 300, 80, 6, false)).toEqual(base);
+      expect(lineGeometry(values, 300, 80, 6, true).dots).toEqual(base.dots);
+    }
+  });
+
   it('still breaks the line by default, as the health trend expects', () => {
     expect(lineGeometry([60, null, 70], 200, 100, 0).segments).toHaveLength(2);
     expect(lineGeometry([60, null, 70], 200, 100, 0, false).segments).toHaveLength(2);
