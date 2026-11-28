@@ -12,7 +12,7 @@ import { expect, type Page } from '@playwright/test';
  *   will trigger `onupgradeneeded` on a fresh DB (version 0 → 1 with no stores),
  *   and `objectStore(...)` will throw `NotFoundError`.
  *
- * Schema reference: src/app/core/db/database.ts (v6)
+ * Schema reference: src/app/core/db/database.ts (v7)
  * Row shapes: src/app/features/routines/data/routine.mapper.ts
  *             src/app/features/routines/data/training-day.mapper.ts
  *             src/app/features/exercises/data/exercise.mapper.ts (if exists)

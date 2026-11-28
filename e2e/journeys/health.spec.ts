@@ -66,7 +66,7 @@ test.describe('J25 — Salud', () => {
     await expect(page.getByRole('img', { name: 'Frecuencia cardíaca promedio por día, últimos 30 días' })).toBeVisible();
   });
 
-  test('J25.3 — los datos de salud viajan en el respaldo (versión 4)', async ({ page }) => {
+  test('J25.3 — los datos de salud viajan en el respaldo (versión 5)', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     const [today] = await recentDayIds(page, 1);
@@ -78,7 +78,7 @@ test.describe('J25 — Salud', () => {
       page.getByRole('button', { name: 'Exportar respaldo (JSON)' }).click(),
     ]);
     const raw = JSON.parse(await readFile((await download.path())!, 'utf-8'));
-    expect(raw.version).toBe(4);
+    expect(raw.version).toBe(5);
     expect(raw.data.healthDaily).toEqual([day(today!, 5000)]);
   });
 });

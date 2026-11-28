@@ -175,6 +175,33 @@ export interface BodyEntryRow {
   updatedAt: number;
 }
 
+/** Alimento del catálogo; los valores son cada 100 g. `nameKey` es único (sin mayúsculas ni tildes). */
+export interface FoodRow {
+  id: string;
+  name: string;
+  nameKey: string;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  updatedAt: number;
+}
+
+/** Comida registrada con una copia de los valores del alimento; `day` es el día local AAAA-MM-DD. */
+export interface MealEntryRow {
+  id: string;
+  day: string;
+  meal: 'breakfast' | 'lunch' | 'teaTime' | 'dinner' | 'snack';
+  foodId: string | null;
+  foodName: string;
+  grams: number;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+  updatedAt: number;
+}
+
 export class ForgeDatabase extends Dexie {
   profile!: Table<ProfileRow, string>;
   routines!: Table<RoutineRow, string>;
@@ -188,6 +215,8 @@ export class ForgeDatabase extends Dexie {
   activityTracks!: Table<ActivityTrackRow, string>;
   healthDaily!: Table<HealthDayRow, string>;
   bodyEntries!: Table<BodyEntryRow, string>;
+  foods!: Table<FoodRow, string>;
+  mealEntries!: Table<MealEntryRow, string>;
 
   constructor() {
     super('forge');
@@ -231,6 +260,12 @@ export class ForgeDatabase extends Dexie {
     // v6 — solo agrega la tabla de registros corporales (peso y medidas) cargados a mano.
     this.version(6).stores({
       bodyEntries: 'id',
+    });
+
+    // v7 — solo agrega el catálogo de alimentos (nombre único) y las comidas registradas por día.
+    this.version(7).stores({
+      foods: 'id, &nameKey',
+      mealEntries: 'id, day',
     });
   }
 }

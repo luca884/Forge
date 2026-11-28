@@ -15,8 +15,12 @@ describe('ForgeDatabase — version chain', () => {
     await db.delete();
   });
 
-  it('opens at version 6 with the activity, health and body indexes', () => {
-    expect(db.verno).toBe(6);
+  it('opens at version 7 with the activity, health, body and nutrition indexes', () => {
+    expect(db.verno).toBe(7);
+    expect(db.table('foods').schema.primKey.keyPath).toBe('id');
+    expect(db.table('foods').schema.indexes.map(({ name, unique }) => [name, unique])).toEqual([['nameKey', true]]);
+    expect(db.table('mealEntries').schema.primKey.keyPath).toBe('id');
+    expect(db.table('mealEntries').schema.indexes.map(({ name }) => name)).toEqual(['day']);
     expect(db.table('bodyEntries').schema.primKey.keyPath).toBe('id');
     expect(db.table('bodyEntries').schema.indexes).toEqual([]);
     expect(db.table('healthDaily').schema.primKey.keyPath).toBe('id');
@@ -51,7 +55,7 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     for (const [table, definition] of Object.entries(schema)) {
       const { primKey, indexes } = db.table(table).schema;
       expect([primKey.name, ...indexes.map(({ name }) => name)].join(', ')).toBe(definition);
@@ -91,7 +95,7 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     expect(await db.table('activities').toArray()).toEqual([activity]);
     expect(await db.table('activityTracks').toArray()).toEqual([track]);
     expect(await db.table('profile').toArray()).toEqual([profile]);
@@ -126,11 +130,43 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     expect(await db.table('healthDaily').toArray()).toEqual([health]);
     expect(await db.table('healthDaily').where('syncedAt').equals(7).primaryKeys()).toEqual(['2026-11-27']);
     expect(await db.table('activities').toArray()).toEqual([activity]);
     expect(await db.table('bodyEntries').count()).toBe(0);
+  });
+
+  it('preserves v6 body data on upgrade to v7', async () => {
+    await db.delete();
+    const legacy = new Dexie('forge');
+    legacy.version(6).stores({
+      profile: 'id',
+      routines: 'id, isActive',
+      trainingDays: 'id, routineId',
+      exercises: 'id, muscleGroup, isCustom, name',
+      sessions: 'id, date, routineId, dayId, status, startedAt',
+      workedSets: 'id, sessionId, exerciseId, isPR',
+      personalRecords: 'id, exerciseId, trackingType, achievedAt',
+      auditEvents: 'id, name, occurredAt, sessionId',
+      activities: 'id, startedAt, importedAt',
+      activityTracks: 'activityId',
+      healthDaily: 'id, syncedAt',
+      bodyEntries: 'id',
+    });
+    const body = { id: '2026-11-28', weightKg: 82.4, waistCm: null, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: null, updatedAt: 9 };
+    try {
+      await legacy.open();
+      await legacy.table('bodyEntries').add(body);
+    } finally {
+      legacy.close();
+    }
+
+    await db.open();
+    expect(db.verno).toBe(7);
+    expect(await db.table('bodyEntries').toArray()).toEqual([body]);
+    expect(await db.table('foods').count()).toBe(0);
+    expect(await db.table('mealEntries').count()).toBe(0);
   });
 
   it('should have auditEvents table', () => {

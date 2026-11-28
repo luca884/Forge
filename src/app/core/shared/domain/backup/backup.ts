@@ -8,7 +8,7 @@ import { DomainError } from '../errors/domain-error';
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -25,6 +25,8 @@ export const BACKUP_TABLES = [
   'activityTracks',
   'healthDaily',
   'bodyEntries',
+  'foods',
+  'mealEntries',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -35,6 +37,8 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   activityTracks: 2,
   healthDaily: 3,
   bodyEntries: 4,
+  foods: 5,
+  mealEntries: 5,
 };
 
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
@@ -71,6 +75,8 @@ const DATE_FIELDS: Readonly<Record<BackupTable, DateFields>> = {
   activityTracks: { required: [] },
   healthDaily: { required: [] },
   bodyEntries: { required: [] },
+  foods: { required: [] },
+  mealEntries: { required: [] },
 };
 
 const INVALID_MESSAGE = 'El archivo no es un respaldo de Forge válido.';
