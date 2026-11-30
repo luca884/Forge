@@ -173,6 +173,11 @@ export class BarcodeLookupComponent {
   readonly existing = output<Food>();
   /** Un alimento a cargar a mano: con el borrador del envase o solo con el código que se escribió. */
   readonly prefill = output<BarcodePrefill>();
+  /**
+   * Lo que se había propuesto ya no vale: se corrigió el código o arrancó otra búsqueda. Quien la usa
+   * borra lo suyo; acá no hay nada guardado que borrar.
+   */
+  readonly discarded = output<void>();
 
   // Reactive forms, no `ngModel`: NgModel arrastra código de `@angular/forms` al bundle inicial.
   protected readonly code = new FormControl('', { nonNullable: true });
@@ -207,11 +212,12 @@ export class BarcodeLookupComponent {
     return isGtin(gtin) ? gtin : undefined;
   }
 
-  /** La respuesta que estaba en camino se descarta junto con lo que mostraba. */
+  /** La respuesta que estaba en camino se descarta junto con lo que mostraba, y se avisa. */
   private discard(): void {
     this.sequence += 1;
     this.isSearching.set(false);
     this.result.set(null);
+    this.discarded.emit();
   }
 
   /**
@@ -220,8 +226,9 @@ export class BarcodeLookupComponent {
    */
   protected async search(event?: Event): Promise<void> {
     event?.preventDefault();
+    // Una búsqueda nueva invalida lo que la anterior había propuesto, aunque todavía no haya llegado.
+    this.discard();
     const token = ++this.sequence;
-    this.result.set(null);
     this.isSearching.set(true);
     let result: ProductLookupResult;
     try {

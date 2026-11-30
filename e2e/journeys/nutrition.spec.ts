@@ -310,3 +310,52 @@ test.describe('J29 — Enter no guarda la comida', () => {
     await expect(meals(page).getByText('Todavía no cargaste comidas este día.')).toBeVisible();
   });
 });
+
+test.describe('J29 — el código no reemplaza sin permiso', () => {
+  test('J29.5 — un código del catálogo avisa antes de reemplazar y el selector muestra el elegido', async ({ page }) => {
+    await boot(page);
+    await answerProduct(page);
+
+    // El catálogo aprende el producto con su código a través de la búsqueda.
+    await page.goto('/nutrition/foods');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/foods$/);
+    await createFood(page, 'Otra cosa', ['100', '1', '2', '3']);
+
+    // Con un alimento cargado a mano, el código no lo pisa: avisa y deja seguir con lo cargado.
+    await page.goto('/nutrition/meals/new');
+    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await page.getByLabel('Nombre').fill('Mi pollo');
+    await page.getByLabel('Calorías (kcal)').fill('165');
+    await page.getByLabel('Proteína (g)').fill('31');
+    await page.getByLabel('Carbohidratos (g)').fill('0');
+    await page.getByLabel('Grasas (g)').fill('3,6');
+    await page.getByLabel('Gramos', { exact: true }).fill('100');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByText(
+      'Ya estás cargando un alimento. «Galletitas de agua (Vento)» ya está en tu catálogo y lo reemplazaría.',
+    )).toBeVisible();
+    await expect(page.getByLabel('Nombre')).toHaveValue('Mi pollo');
+
+    await page.getByRole('button', { name: 'Seguir con lo que cargué' }).click();
+    await expect(page.getByLabel('Nombre')).toHaveValue('Mi pollo');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(meals(page).getByText('Mi pollo · 100 g · 165 kcal')).toBeVisible();
+
+    // Elegir desde el selector y después por código deja el selector mostrando el alimento del código.
+    await page.goto('/nutrition/meals/new');
+    await page.getByRole('button', { name: 'Otra cosa' }).click();
+    await expect(page.locator('fg-food-picker p').first()).toHaveText('Otra cosa');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.locator('fg-food-picker p').first()).toHaveText('Galletitas de agua (Vento)');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(meals(page).getByText('Galletitas de agua (Vento) · 30 g · 126 kcal')).toBeVisible();
+  });
+});

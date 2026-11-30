@@ -13,7 +13,7 @@ import { formatFoodNutrients } from '../format/food-format';
   template: `
     <fieldset class="flex flex-col gap-3">
       <legend class="t-body text-ink mb-1.5">Alimento</legend>
-      @if (selection(); as food) {
+      @if (shown(); as food) {
         <p class="t-body text-ink">{{ food.name }}</p>
         <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(food) }}</p>
       }
@@ -39,13 +39,16 @@ import { formatFoodNutrients } from '../format/food-format';
 })
 export class FoodPickerComponent {
   readonly foods = input.required<readonly Food[]>();
+  /** El alimento que indica quien la usa, por encima del último clic; sin él manda el clic. */
+  readonly selection = input<Food | null>(null);
   readonly chosen = output<Food>();
   readonly newFood = output<void>();
 
   // Reactive forms, no `ngModel`: NgModel arrastra código de `@angular/forms` al bundle inicial.
   protected readonly search = new FormControl('', { nonNullable: true });
   private readonly query = toSignal(this.search.valueChanges, { initialValue: '' });
-  protected readonly selection = signal<Food | null>(null);
+  private readonly picked = signal<Food | null>(null);
+  protected readonly shown = computed(() => this.selection() ?? this.picked());
   protected readonly formatNutrients = formatFoodNutrients;
   protected readonly filteredFoods = computed(() => {
     const query = foodNameKey(this.query());
@@ -53,7 +56,7 @@ export class FoodPickerComponent {
   });
 
   protected choose(food: Food): void {
-    this.selection.set(food);
+    this.picked.set(food);
     this.chosen.emit(food);
   }
 }

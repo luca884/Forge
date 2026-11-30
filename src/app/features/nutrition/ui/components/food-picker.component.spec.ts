@@ -54,3 +54,20 @@ describe('FoodPickerComponent', () => {
     expect(requested).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('FoodPickerComponent: el alimento que eligió la búsqueda', () => {
+  it('muestra el alimento que le indica el padre por encima del último clic', () => {
+    const fixture = TestBed.createComponent(FoodPickerComponent);
+    fixture.componentRef.setInput('foods', [food, gnocchi]);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    root.querySelector<HTMLButtonElement>('li button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('p')?.textContent?.trim()).toBe('Arroz');
+
+    fixture.componentRef.setInput('selection', gnocchi);
+    fixture.detectChanges();
+    expect(root.querySelector('p')?.textContent?.trim()).toBe('Ñoquis');
+  });
+});

@@ -473,6 +473,15 @@ describe('MealFormPage: código de barras del envase', () => {
 
 describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
   const GTIN = '7790895000782';
+  const OTHER_GTIN = '4006381333931';
+  const productWarning = (gtin: string) =>
+    `Ya estás cargando un alimento. El producto del código ${gtin} lo reemplazaría con sus valores y su código de barras.`;
+  const manualWarning = (gtin: string) =>
+    `Ya estás cargando un alimento. El código ${gtin} reemplazaría el código que le habías puesto.`;
+  const localWarning = (name: string) =>
+    `Ya estás cargando un alimento. «${name}» ya está en tu catálogo y lo reemplazaría.`;
+  const notFound = 'Ese código no está en Open Food Facts. Cargá el alimento a mano.';
+  const sparseProduct = { status: 1, product: { product_name: 'Otro producto', brands: 'Marca' } };
   const product = {
     status: 1,
     product: {
@@ -525,6 +534,10 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     await click(page, 'Buscar');
   }
 
+  function answerBody(body: unknown): void {
+    answer = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+  }
+
   async function startInlineFood(page: RouterTestingHarness): Promise<void> {
     await click(page, 'No lo encuentro: cargar alimento nuevo');
     typeIn(page, 'Nombre', 'Mi pollo');
@@ -540,14 +553,12 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     typeIn(page, 'Gramos', '100');
 
     await searchCode(page, GTIN);
-    await until(page, () => view(page).textContent?.includes('Reemplazar con el producto encontrado') === true);
+    await until(page, () => view(page).textContent?.includes(productWarning(GTIN)) === true);
 
     expect(field(page, 'Nombre').value).toBe('Mi pollo');
     expect(field(page, 'Calorías (kcal)').value).toBe('165');
     expect(field(page, 'Gramos').value).toBe('100');
-    expect(view(page).textContent).toContain(
-      'Ya estás cargando un alimento. El producto encontrado lo reemplazaría con sus valores y su código de barras.',
-    );
+    expect(view(page).textContent).toContain(productWarning(GTIN));
     expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
     expect(await foodCatalog().list()).toEqual([]);
 
@@ -556,7 +567,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     expect(field(page, 'Nombre').value).toBe('Mi pollo');
     expect(field(page, 'Calorías (kcal)').value).toBe('165');
     expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
-    expect(view(page).textContent).not.toContain('Reemplazar con el producto encontrado');
+    expect(view(page).textContent).not.toContain('Reemplazar lo que cargué');
 
     await click(page, 'Guardar');
 
@@ -573,8 +584,8 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     typeIn(page, 'Gramos', '100');
 
     await searchCode(page, GTIN);
-    await until(page, () => view(page).textContent?.includes('Reemplazar con el producto encontrado') === true);
-    await click(page, 'Reemplazar con el producto encontrado');
+    await until(page, () => view(page).textContent?.includes(productWarning(GTIN)) === true);
+    await click(page, 'Reemplazar lo que cargué');
 
     expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
     expect(field(page, 'Calorías (kcal)').value).toBe('420');
@@ -610,5 +621,226 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     expect(currentUrl()).toBe('/health');
     expect((await savedMeals())[0]).toMatchObject({ foodId: biscuitsWithCode.id, grams: 50 });
     expect(await foodCatalog().list()).toEqual([biscuitsWithCode]);
+  });
+
+  it('editar el código descarta la propuesta que estaba esperando, y una búsqueda nueva tampoco la aplica', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await startInlineFood(page);
+    typeIn(page, 'Gramos', '100');
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(productWarning(GTIN)) === true);
+
+    // Se corrige el código sin volver a buscar: la propuesta de A ya no vale.
+    typeIn(page, 'Código de barras', OTHER_GTIN);
+    page.detectChanges();
+    expect(view(page).textContent).not.toContain(productWarning(GTIN));
+    expect(view(page).textContent).not.toContain('Reemplazar lo que cargué');
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+
+    // Una búsqueda nueva con un código que no está tampoco trae nada de A, y la carga manual toma B.
+    answerBody({ status: 0 });
+    await click(page, 'Buscar');
+    await until(page, () => view(page).textContent?.includes(notFound) === true);
+
+    expect(view(page).textContent).not.toContain(productWarning(GTIN));
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
+
+    await click(page, 'Cargar el alimento a mano');
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${OTHER_GTIN}`) === true);
+
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
+  });
+
+  it('un código que ya está en el catálogo no pisa el alimento que se está cargando', async () => {
+    await seedCatalog({ ...rice, gtin: OTHER_GTIN });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await startInlineFood(page);
+    typeIn(page, 'Gramos', '100');
+
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes(localWarning('Arroz')) === true);
+
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    expect(await foodCatalog().list()).toHaveLength(1);
+
+    await click(page, 'Seguir con lo que cargué');
+
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    // El catálogo lista por `nameKey`: el inventario exacto se afirma ordenado, con sus dos filas.
+    const inventory = await foodCatalog().list();
+    expect(inventory.map((food) => food.nameKey)).toEqual(['arroz', 'mi pollo']);
+    expect(inventory).toHaveLength(2);
+    expect(inventory[0]).toEqual(createFood({ ...rice, gtin: OTHER_GTIN }));
+    const saved = inventory[1];
+    expect(saved).toEqual({
+      id: 'nuevo', name: 'Mi pollo', nameKey: 'mi pollo',
+      kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6,
+      updatedAt: expect.any(Number),
+    });
+    expect((await savedMeals())[0]).toMatchObject({ foodName: 'Mi pollo', grams: 100 });
+  });
+
+  it('con permiso, el código del catálogo reemplaza el alimento cargado y el selector lo muestra', async () => {
+    const other = createFood({ ...rice, id: 'otro', name: 'Otro' });
+    await seedCatalog(other, { ...rice, gtin: OTHER_GTIN });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await click(page, 'Otro');
+    await startInlineFood(page);
+    typeIn(page, 'Gramos', '100');
+
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes(localWarning('Arroz')) === true);
+    await click(page, 'Reemplazar lo que cargué');
+
+    expect(view(page).querySelector('fg-food-picker p')?.textContent?.trim()).toBe('Arroz');
+    expect(field(page, 'Gramos').value).toBe('100');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect((await savedMeals())[0]).toMatchObject({ foodId: 'arroz', foodName: 'Arroz', grams: 100 });
+    // Mismo inventario exacto, en el orden por `nameKey` con el que el catálogo lo devuelve.
+    expect(await foodCatalog().list()).toEqual([createFood({ ...rice, gtin: OTHER_GTIN }), other]);
+  });
+
+  it('el selector muestra el alimento que eligió el código', async () => {
+    const other = createFood({ ...rice, id: 'otro', name: 'Otro' });
+    await seedCatalog(other, { ...rice, gtin: OTHER_GTIN });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await click(page, 'Otro');
+    expect(view(page).querySelector('fg-food-picker p')?.textContent?.trim()).toBe('Otro');
+
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).querySelector('fg-food-picker p')?.textContent?.trim() === 'Arroz');
+
+    typeIn(page, 'Gramos', '50');
+    await click(page, 'Guardar');
+
+    expect((await savedMeals())[0]).toMatchObject({ foodId: 'arroz', foodName: 'Arroz', grams: 50 });
+  });
+
+  it('al cambiar de producto se conservan los gramos medidos, no el conteo de porciones', async () => {
+    const yogurt = createFood({ ...rice, id: 'yogur', name: 'Yogur', servingGrams: 300, servingLabel: '1 pote' });
+    await seedCatalog(yogurt, { ...biscuits, gtin: OTHER_GTIN });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await click(page, 'Yogur');
+    expect(field(page, 'Porciones').value).toBe('1');
+    typeIn(page, 'Porciones', '0,5');
+    page.detectChanges();
+    expect(view(page).textContent).toContain('= 150 g');
+
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes('Porción del envase: 2 galletitas · 30 g') === true);
+
+    expect(field(page, 'Gramos').value).toBe('150');
+    expect(view(page).textContent).toContain('Aporta: 600 kcal · P 9 g · C 90 g · G 18 g');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect((await savedMeals())[0]).toMatchObject({ foodId: 'galletitas', grams: 150 });
+  });
+
+  it('los 50 g medidos con un envase de 300 g siguen siendo 50 g con uno de 30 g', async () => {
+    const yogurt = createFood({ ...rice, id: 'yogur', name: 'Yogur', servingGrams: 300, servingLabel: '1 pote' });
+    await seedCatalog(yogurt, { ...biscuits, gtin: OTHER_GTIN });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await click(page, 'Yogur');
+    await click(page, 'Gramos');
+    expect(field(page, 'Gramos').value).toBe('300');
+    typeIn(page, 'Gramos', '50');
+    page.detectChanges();
+
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes('Porción del envase: 2 galletitas · 30 g') === true);
+
+    expect(field(page, 'Gramos').value).toBe('50');
+    await click(page, 'Guardar');
+
+    expect((await savedMeals())[0]).toMatchObject({ foodId: 'galletitas', grams: 50 });
+  });
+
+  it('un producto nuevo con porción del envase arranca en una porción', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+
+    expect(field(page, 'Porciones').value).toBe('1');
+    expect(view(page).textContent).toContain('= 30 g');
+    expect(view(page).textContent).toContain('Aporta: 126 kcal · P 2,9 g · C 21,6 g · G 3,6 g');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect((await savedMeals())[0]).toMatchObject({ grams: 30 });
+  });
+
+  it('un código nuevo sin producto no se queda con los valores del anterior', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+    expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
+
+    answerBody({ status: 0 });
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes(notFound) === true);
+    await click(page, 'Cargar el alimento a mano');
+    await until(page, () => view(page).textContent?.includes(manualWarning(OTHER_GTIN)) === true);
+
+    expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
+
+    await click(page, 'Reemplazar lo que cargué');
+
+    expect(field(page, 'Nombre').value).toBe('');
+    expect(field(page, 'Calorías (kcal)').value).toBe('');
+    expect(field(page, 'Porción del envase (g)').value).toBe('');
+    expect(view(page).textContent).toContain(`Código de barras: ${OTHER_GTIN}`);
+    expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
+  });
+
+  it('seguir con lo que cargué conserva el producto y su código anterior', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+
+    answerBody({ status: 0 });
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes(notFound) === true);
+    await click(page, 'Cargar el alimento a mano');
+    await until(page, () => view(page).textContent?.includes(manualWarning(OTHER_GTIN)) === true);
+    await click(page, 'Seguir con lo que cargué');
+
+    expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
+    expect(view(page).textContent).toContain(`Código de barras: ${GTIN}`);
+    expect(view(page).textContent).not.toContain(`Código de barras: ${OTHER_GTIN}`);
+  });
+
+  it('al reemplazar, los valores del producto anterior no se mezclan con un producto que trae poco', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    typeIn(page, 'Gramos', '100');
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+    expect(field(page, 'Calorías (kcal)').value).toBe('420');
+    expect(field(page, 'Porción del envase (g)').value).toBe('30');
+
+    answerBody(sparseProduct);
+    await searchCode(page, OTHER_GTIN);
+    await until(page, () => view(page).textContent?.includes(productWarning(OTHER_GTIN)) === true);
+    await click(page, 'Reemplazar lo que cargué');
+
+    expect(field(page, 'Nombre').value).toBe('Otro producto (Marca)');
+    expect(field(page, 'Calorías (kcal)').value).toBe('');
+    expect(field(page, 'Proteína (g)').value).toBe('');
+    expect(field(page, 'Porción del envase (g)').value).toBe('');
+    expect(field(page, 'Medida casera').value).toBe('');
+    expect(field(page, 'Gramos').value).toBe('100');
+    expect(view(page).textContent).toContain(`Código de barras: ${OTHER_GTIN}`);
   });
 });

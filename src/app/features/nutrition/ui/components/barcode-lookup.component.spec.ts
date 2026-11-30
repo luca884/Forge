@@ -151,6 +151,23 @@ describe('BarcodeLookupComponent', () => {
     expect(lookup.execute).toHaveBeenCalledWith(GTIN);
   });
 
+  it('avisa que lo propuesto dejó de valer al corregir el código y al lanzar otra búsqueda', async () => {
+    const rendered = render();
+    const discarded: string[] = [];
+    rendered.fixture.componentInstance.discarded.subscribe(() => discarded.push('discarded'));
+    const input = byLabel(rendered.root, 'Código de barras');
+
+    input.value = GTIN;
+    input.dispatchEvent(new Event('input'));
+    rendered.fixture.detectChanges();
+    expect(discarded).toHaveLength(1);
+
+    lookup.execute.mockResolvedValue({ kind: PRODUCT_LOOKUP_KIND.INVALID_CODE });
+    press(rendered.root, 'Buscar');
+    await settle(rendered.fixture);
+    expect(discarded).toHaveLength(2);
+  });
+
   it('editar el código mientras se busca descarta la respuesta que estaba en camino', async () => {
     let resolveFirst: ((result: ProductLookupResult) => void) | undefined;
     lookup.execute.mockImplementationOnce(() => new Promise<ProductLookupResult>((resolve) => {

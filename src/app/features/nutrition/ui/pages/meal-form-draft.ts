@@ -7,6 +7,7 @@ import { localDayId } from '@features/health/domain/local-day';
 import { map } from 'rxjs';
 import { createFood, InvalidFoodInputError, type Food } from '../../domain/food.entity';
 import { createMealEntry, MAX_MEAL_GRAMS, MEALS, type MealEntry } from '../../domain/meal-entry.entity';
+import type { ProductDraft } from '../../domain/product-lookup';
 import type { SaveFoodInput } from '../../domain/use-cases/save-food.use-case';
 import type { MealEntryChange } from '../../domain/use-cases/update-meal-entry.use-case';
 import {
@@ -35,6 +36,35 @@ interface PortionSwitch {
   readonly serving: number | null;
 }
 
+/** De dónde viene lo que el código propone y que todavía no se aplicó: el aviso lo nombra. */
+export const CODE_PROPOSAL = {
+  PRODUCT: 'product',
+  CODE: 'code',
+  CATALOG: 'catalog',
+} as const;
+
+export type CodeProposalKind = (typeof CODE_PROPOSAL)[keyof typeof CODE_PROPOSAL];
+
+/** Un producto encontrado o el código de la carga manual: reemplazarían lo que ya se escribió. */
+interface PendingPrefillProposal {
+  readonly kind: typeof CODE_PROPOSAL.PRODUCT | typeof CODE_PROPOSAL.CODE;
+  readonly prefill: BarcodePrefill;
+}
+
+/** Un alimento que ya está en el catálogo: elegirlo reemplazaría lo que ya se está cargando. */
+interface PendingCatalogProposal {
+  readonly kind: typeof CODE_PROPOSAL.CATALOG;
+  readonly food: Food;
+}
+
+export type PendingCodeProposal = PendingPrefillProposal | PendingCatalogProposal;
+
+/** La cantidad escrita para la comida, medida en gramos antes de que cambie el producto. */
+interface WrittenAmount {
+  readonly written: boolean;
+  readonly grams: number;
+}
+
 export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | null>) {
   const now = new Date();
   const today = localDayId(now);
@@ -47,8 +77,8 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
   const inlineFood = signal(false);
   /** El código del envase con el que se cargó el alimento nuevo: se guarda con él, si es válido. */
   const barcode = signal<string | undefined>(undefined);
-  /** Un producto encontrado que reemplazaría lo que la persona ya escribió: espera su decisión. */
-  const pendingPrefill = signal<BarcodePrefill | null>(null);
+  /** Lo que el código propone y reemplazaría lo escrito: espera la decisión de la persona. */
+  const pendingCode = signal<PendingCodeProposal | null>(null);
   const chosenBasis = signal<PortionBasis>(PORTION_BASIS.GRAMS);
   const values = toSignal(form.valueChanges.pipe(map(() => form.getRawValue())), { initialValue: form.getRawValue() });
   const foodValues = toSignal(foodForm.valueChanges.pipe(map(() => foodForm.getRawValue())), {
@@ -131,6 +161,7 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
 
   /** Al elegir un alimento con porción del envase se arranca en una porción, no en 100 g. */
   function choose(food: Food): void {
+    pendingCode.set(null);
     selectedFood.set(food);
     switched.set(null);
     const picked = servingOf(food);
@@ -143,19 +174,61 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
     chosenBasis.set(PORTION_BASIS.PORTIONS);
   }
 
-  /** El catálogo local gana: se elige el alimento guardado tal cual y no se escribe nada. */
-  function chooseFromCode(food: Food): void {
-    pendingPrefill.set(null);
+  /** La cantidad ya medida queda en gramos: la porción del producto que llega no la reinterpreta. */
+  function pinGrams(measured: number): void {
+    switched.set(null);
+    chosenBasis.set(PORTION_BASIS.GRAMS);
+    form.controls.grams.setValue(measured > 0 ? formatDecimal(measured) : '');
+    form.controls.portions.setValue('');
+  }
+
+  /** Lo escrito en la comida, ya medido en gramos con la porción que valía en ese momento. */
+  function writtenAmount(): WrittenAmount {
+    const value = form.getRawValue();
+    const written = value.grams.trim() !== '' || value.portions.trim() !== '';
+    return { written, grams: written ? grams() : 0 };
+  }
+
+  /**
+   * El producto que entra no arranca con una porción si ya hay una cantidad escrita: lo medido manda.
+   * Sin cantidad, un envase que declara porción arranca en una porción y el resto, en gramos.
+   */
+  function startAmount(draft: ProductDraft | undefined, amount: WrittenAmount): void {
+    if (amount.written) {
+      pinGrams(amount.grams);
+      return;
+    }
+    const serving = servingOf(draft ?? {});
+    if (serving === null) {
+      pinGrams(0);
+      return;
+    }
+    switched.set(null);
+    form.controls.portions.setValue('1');
+    chosenBasis.set(PORTION_BASIS.PORTIONS);
+  }
+
+  /** El alimento guardado entra tal cual: la cantidad que ya se escribió no se pisa. */
+  function applyCatalogFood(food: Food): void {
+    pendingCode.set(null);
     barcode.set(undefined);
     inlineFood.set(false);
-    const written = form.getRawValue();
-    // La cantidad que ya se escribió no se pisa: alinear la porción es una decisión aparte.
-    if (written.grams.trim() === '' && written.portions.trim() === '') {
+    const amount = writtenAmount();
+    if (!amount.written) {
       choose(food);
       return;
     }
+    pinGrams(amount.grams);
     selectedFood.set(food);
-    switched.set(null);
+  }
+
+  /** El catálogo local gana, pero no reemplaza en silencio el alimento que se está cargando. */
+  function chooseFromCode(food: Food): void {
+    if (hasWrittenFood()) {
+      pendingCode.set({ kind: CODE_PROPOSAL.CATALOG, food });
+      return;
+    }
+    applyCatalogFood(food);
   }
 
   /** Lo que la persona ya escribió en el alimento: un producto encontrado no lo pisa sin permiso. */
@@ -165,37 +238,80 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
       value.servingGrams, value.servingLabel].some((text) => text.trim() !== '');
   }
 
+  /** El aviso nombra el código o el alimento que reemplazaría, para poder decidir con la información. */
+  const pendingMessage = computed(() => {
+    const pending = pendingCode();
+    if (pending === null) return null;
+    if (pending.kind === CODE_PROPOSAL.CATALOG) {
+      return `Ya estás cargando un alimento. «${pending.food.name}» ya está en tu catálogo y lo reemplazaría.`;
+    }
+    const gtin = pending.prefill.gtin ?? '';
+    if (pending.kind === CODE_PROPOSAL.CODE) {
+      return `Ya estás cargando un alimento. El código ${gtin} reemplazaría el código que le habías puesto.`;
+    }
+    return `Ya estás cargando un alimento. El producto del código ${gtin} lo reemplazaría con sus valores y su código de barras.`;
+  });
+
+  /** El alimento en blanco: reemplazar no mezcla los valores del producto anterior. */
+  function blankFoodForm(): NewFoodFormValue {
+    return createNewFoodForm().getRawValue();
+  }
+
+  /** El borrador entra sin tocar la cantidad ya medida: la comida conserva sus gramos. */
   function applyPrefill(prefill: BarcodePrefill): void {
+    const amount = writtenAmount();
     selectedFood.set(null);
     inlineFood.set(true);
     barcode.set(prefill.gtin);
     applyProductDraft(foodForm, prefill.draft);
+    startAmount(prefill.draft, amount);
   }
 
   /**
-   * El borrador del envase precarga el alimento nuevo y nada más: los gramos y las porciones que ya
-   * se escribieron para la comida no se tocan, y el alimento se guarda recién con "Guardar". Si el
-   * borrador pisaría un alimento que ya se está cargando, no entra: se pide reemplazarlo.
+   * Lo que el código trae precarga el alimento nuevo y nada más: los gramos y las porciones que ya se
+   * escribieron para la comida no se tocan, y el alimento se guarda recién con "Guardar". Si pisaría
+   * un alimento que ya se está cargando (o el código que se le puso), no entra: se pide reemplazarlo.
    */
   function prefillFromCode(prefill: BarcodePrefill): void {
     if (prefill.draft !== undefined && hasWrittenFood()) {
-      pendingPrefill.set(prefill);
+      pendingCode.set({ kind: CODE_PROPOSAL.PRODUCT, prefill });
       return;
     }
-    pendingPrefill.set(null);
+    const previous = barcode();
+    if (prefill.draft === undefined && previous !== undefined && previous !== prefill.gtin) {
+      pendingCode.set({ kind: CODE_PROPOSAL.CODE, prefill });
+      return;
+    }
+    pendingCode.set(null);
     applyPrefill(prefill);
   }
 
-  function replaceWithPendingPrefill(): void {
-    const pending = pendingPrefill();
+  /** Reemplazar es explícito: lo escrito se va entero y queda solo lo que trae el código elegido. */
+  function replaceWithPendingCode(): void {
+    const pending = pendingCode();
     if (pending === null) return;
-    pendingPrefill.set(null);
-    applyPrefill(pending);
+    pendingCode.set(null);
+    if (pending.kind === CODE_PROPOSAL.CATALOG) {
+      applyCatalogFood(pending.food);
+      return;
+    }
+    const amount = writtenAmount();
+    selectedFood.set(null);
+    inlineFood.set(true);
+    barcode.set(pending.prefill.gtin);
+    foodForm.reset(blankFoodForm());
+    applyProductDraft(foodForm, pending.prefill.draft);
+    startAmount(pending.prefill.draft, amount);
   }
 
   /** Seguir con lo cargado no se queda con nada del producto encontrado, ni siquiera su código. */
   function keepOwnFood(): void {
-    pendingPrefill.set(null);
+    pendingCode.set(null);
+  }
+
+  /** Corregir el código o empezar otra búsqueda deja sin efecto lo que estaba esperando. */
+  function discardPending(): void {
+    pendingCode.set(null);
   }
 
   /** Cambiar de base convierte lo escrito y fija el monto, así la cantidad no cambia de significado. */
@@ -226,7 +342,8 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
     selectedFood,
     inlineFood,
     barcode,
-    pendingPrefill,
+    pendingCode,
+    pendingMessage,
     preview,
     grams,
     portionBasis,
@@ -235,8 +352,9 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
     choose,
     chooseFromCode,
     prefillFromCode,
-    replaceWithPendingPrefill,
+    replaceWithPendingCode,
     keepOwnFood,
+    discardPending,
     usePortions,
     useGrams,
   };

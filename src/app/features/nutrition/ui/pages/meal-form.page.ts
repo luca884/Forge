@@ -91,7 +91,13 @@ export class MealFormPage implements OnInit {
     this.draft.prefillFromCode(prefill);
   }
 
+  /** Corregir el código o lanzar otra búsqueda deja sin efecto lo que estaba esperando. */
+  protected onCodeDiscarded(): void {
+    this.draft.discardPending();
+  }
+
   protected onNewFood(): void {
+    this.draft.discardPending();
     this.draft.selectedFood.set(null);
     this.draft.inlineFood.set(true);
   }

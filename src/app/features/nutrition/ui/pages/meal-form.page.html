@@ -31,14 +31,13 @@
             <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(saved) }}</p>
           </div>
         } @else {
-          <fg-barcode-lookup (existing)="onCodeFood($event)" (prefill)="onCodePrefill($event)" />
-          @if (draft.pendingPrefill()) {
+          <fg-barcode-lookup (existing)="onCodeFood($event)" (prefill)="onCodePrefill($event)"
+            (discarded)="onCodeDiscarded()" />
+          @if (draft.pendingMessage(); as message) {
             <div class="flex flex-col gap-2" role="status">
-              <p class="t-body-sm text-ink-2">
-                Ya estás cargando un alimento. El producto encontrado lo reemplazaría con sus valores y su código de barras.
-              </p>
-              <button type="button" fg-button [full]="true" (click)="draft.replaceWithPendingPrefill()">
-                Reemplazar con el producto encontrado
+              <p class="t-body-sm text-ink-2">{{ message }}</p>
+              <button type="button" fg-button [full]="true" (click)="draft.replaceWithPendingCode()">
+                Reemplazar lo que cargué
               </button>
               <button type="button" fg-button variant="secondary" [full]="true" (click)="draft.keepOwnFood()">
                 Seguir con lo que cargué
@@ -52,7 +51,8 @@
             }
             <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
           } @else {
-            <fg-food-picker [foods]="foods() ?? []" (chosen)="onChosen($event)" (newFood)="onNewFood()" />
+            <fg-food-picker [foods]="foods() ?? []" [selection]="draft.selectedFood()"
+              (chosen)="onChosen($event)" (newFood)="onNewFood()" />
           }
         }
 
