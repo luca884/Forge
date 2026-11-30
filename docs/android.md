@@ -38,5 +38,22 @@ Pasos, distancia y calorías llegan de tres orígenes y no se suman (se triplica
 Al volver a sincronizar, los días de los últimos 7 (30 la primera vez) se recalculan con esta regla y
 reemplazan los guardados.
 
+## Código de barras
+En la app de Android el código del envase se puede escanear con la cámara desde el alta de la comida
+y desde el catálogo de alimentos. En la PWA el botón no aparece: ahí el código se escribe a mano.
+
+- El plugin es `@capacitor/barcode-scanner`, fijado exactamente en 3.1.5 (declara Capacitor >=8, MIT y
+  minSdk 26, el mismo de `android/variables.gradle`). Se carga recién al escanear, así que no entra al
+  bundle inicial de la web.
+- Escanea con ZXing, que corre en el teléfono: la imagen no se manda a ningún lado y al proveedor de
+  productos solo se le pregunta por un código.
+- El permiso `CAMERA` lo declara el motor del escáner (`ionbarcode-android`) y el manifiesto lo deja
+  como opcional (`android.hardware.camera` y `android.hardware.camera.autofocus` con
+  `required="false"`): en un equipo sin cámara la app se instala igual y la carga sigue a mano.
+- Cancelar el escaneo, negar el permiso o no tener cámara no dejan nada escuchando ni envían nada, y no
+  tocan lo que ya estaba escrito: el camino numérico y la carga manual quedan como siempre.
+- Un código escaneado que no es un GTIN (8, 12 o 13 dígitos con dígito verificador válido) queda a la
+  vista en el campo y no consulta a nadie.
+
 ## Cambios de código web
 Después de cambiar la web, `npm run android:sync` copia el build a `android/`.

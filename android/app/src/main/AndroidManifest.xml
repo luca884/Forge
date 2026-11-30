@@ -41,6 +41,15 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
     <!--
+      El escáner de códigos escanea con la cámara cuando el teléfono la tiene; sin cámara, o si el
+      permiso se niega, la carga del alimento sigue a mano. El permiso CAMERA lo declara el motor del
+      escáner (ionbarcode-android). Sin estos dos uses-feature, Google Play leería ese permiso como una
+      exigencia de hardware y no ofrecería la app en equipos sin cámara.
+    -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <!--
       El plugin de Health Connect declara permisos de lectura y escritura de todos los tipos de dato.
       Forge solo lee pasos, distancia, calorías totales, frecuencia cardíaca y saturación de oxígeno:
       el resto se quita del manifiesto final.

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, outpu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FgButtonComponent, FgInputComponent } from '@core/shared/ui';
+import { BarcodeScanner, CapacitorBarcodeScannerSource } from '../../data/capacitor-barcode-scanner';
 import { MAX_FOOD_NAME_LENGTH, type Food } from '../../domain/food.entity';
 import { isGtin, normalizeGtin } from '../../domain/food-barcode';
 import { PRODUCT_LOOKUP_KIND, type ProductDraft, type ProductLookupResult } from '../../domain/product-lookup';
@@ -128,16 +129,21 @@ export function readBarcodePrefill(state: unknown): BarcodePrefill | undefined {
   return { ...(gtin === undefined ? {} : { gtin }), ...(hasDraft(draft) ? { draft } : {}) };
 }
 
+/** Lo que se avisa mientras la cámara está abierta, antes de saber si hay código. */
+const SCANNING_NOTICE = 'Abriendo la cámara...';
+
 /**
  * Entrada numérica del código del envase, compartida por el catálogo y el alta de la comida. Busca
  * con el caso de uso de T2 (el catálogo local primero y, solo si no está, el proveedor) y no escribe
- * nada: lo que encuentra lo emite y quien la usa decide. La cámara de Android llega en T4.
+ * nada: lo que encuentra lo emite y quien la usa decide. En Android, y solo ahí, se puede escanear el
+ * código con la cámara; lo escaneado entra por el mismo campo y sigue el mismo camino.
  */
 @Component({
   selector: 'fg-barcode-lookup',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, FgInputComponent, FgButtonComponent],
+  providers: [{ provide: BarcodeScanner, useClass: CapacitorBarcodeScannerSource }],
   template: `
     <div class="flex flex-col gap-3">
       <div class="flex items-end gap-2">
@@ -149,6 +155,11 @@ export function readBarcodePrefill(state: unknown): BarcodePrefill | undefined {
           Buscar
         </button>
       </div>
+      @if (cameraAvailable()) {
+        <button type="button" fg-button variant="secondary" [disabled]="isScanning()" (click)="scanWithCamera()">
+          Escanear el código
+        </button>
+      }
       <p class="t-body-sm text-ink-2">Los números del envase. Se busca en tu catálogo y, si no está, en Open Food Facts.</p>
       @if (notice(); as message) {
         <p
@@ -168,6 +179,7 @@ export function readBarcodePrefill(state: unknown): BarcodePrefill | undefined {
 })
 export class BarcodeLookupComponent {
   private readonly lookup = inject(LookupFoodByBarcodeUseCase);
+  private readonly scanner = inject(BarcodeScanner);
 
   /** El alimento que ya está en el catálogo: se usa tal cual, con las correcciones del usuario. */
   readonly existing = output<Food>();
@@ -182,17 +194,24 @@ export class BarcodeLookupComponent {
   // Reactive forms, no `ngModel`: NgModel arrastra código de `@angular/forms` al bundle inicial.
   protected readonly code = new FormControl('', { nonNullable: true });
   protected readonly isSearching = signal(false);
+  /** La cámara existe en este entorno: en la web y en iOS el botón no se muestra. */
+  protected readonly cameraAvailable = signal(false);
+  protected readonly isScanning = signal(false);
   private readonly result = signal<ProductLookupResult | null>(null);
   /** Cada búsqueda nueva invalida la anterior: una respuesta vieja no pisa lo que ya se está editando. */
   private sequence = 0;
+  private destroyed = false;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     // Corregir el código también invalida la consulta en camino: su respuesta ya no es de esto.
     this.code.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.discard());
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
+    void this.detectCamera();
   }
 
   protected readonly notice = computed(() => {
+    if (this.isScanning()) return SCANNING_NOTICE;
     if (this.isSearching()) return 'Buscando el código...';
     const result = this.result();
     return result === null ? null : MESSAGE[result.kind];
@@ -218,6 +237,50 @@ export class BarcodeLookupComponent {
     this.isSearching.set(false);
     this.result.set(null);
     this.discarded.emit();
+  }
+
+  /** La cámara se ofrece solo si el entorno la tiene; si no hay forma de saberlo, no se ofrece. */
+  private async detectCamera(): Promise<void> {
+    try {
+      const available = await this.scanner.isAvailable();
+      if (!this.destroyed) this.cameraAvailable.set(available);
+    } catch {
+      this.cameraAvailable.set(false);
+    }
+  }
+
+  /**
+   * Escanea con la cámara de Android. Lo leído entra por el mismo campo numérico y sigue el mismo
+   * camino que escribirlo a mano, con la misma invalidación y la misma confirmación explícita. Un
+   * código que no es un GTIN no se le pregunta a nadie: queda a la vista y se sigue a mano. Cancelar,
+   * negar el permiso o no tener cámara no tocan el código ni lo que se había propuesto.
+   */
+  protected async scanWithCamera(): Promise<void> {
+    // Una sola cámara a la vez.
+    if (this.isScanning()) return;
+    // Mientras la cámara está abierta, lo propuesto sigue valiendo: si no hay código, se queda.
+    const token = this.sequence;
+    this.isScanning.set(true);
+    let scanned: string | null = null;
+    try {
+      scanned = await this.scanner.scan();
+    } catch {
+      scanned = null;
+    } finally {
+      this.isScanning.set(false);
+    }
+    // Cerrada la pantalla, o con el código corregido (u otra búsqueda) en el medio: ya no es esto.
+    if (scanned === null || this.destroyed || token !== this.sequence) return;
+    const text = scanned.trim();
+    const gtin = normalizeGtin(text);
+    if (isGtin(gtin)) {
+      this.code.setValue(gtin);
+      await this.search();
+      return;
+    }
+    // Lo escaneado se ve tal como se leyó y el camino sigue siendo el numérico o el manual.
+    this.code.setValue(text);
+    this.result.set({ kind: PRODUCT_LOOKUP_KIND.INVALID_CODE });
   }
 
   /**
