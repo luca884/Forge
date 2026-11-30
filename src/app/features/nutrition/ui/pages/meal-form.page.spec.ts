@@ -1,7 +1,22 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { RouterTestingHarness } from '@angular/router/testing';
+import { ForgeDatabaseService } from '@core/db/forge-database.service';
 import { localDayId } from '@features/health/domain/local-day';
+import { routes } from '../../../../app.routes';
+import { DexieFoodRepository } from '../../data/dexie-food.repository';
+import {
+  PRODUCT_LOOKUP_FETCH,
+  type ProductLookupRequestInit,
+  type ProductLookupResponse,
+} from '../../data/open-food-facts.product-lookup';
 import { createFood } from '../../domain/food.entity';
 import { click, currentUrl, field, openCatalog, rice, riceSummary, seedCatalog, typeIn, view } from './catalog.testing';
 import { alertText, editDay, enterFood, foodCatalog, moment, newMealUrl, savedMeals, setupMealForm } from './meal-form.testing';
+
+@Component({ selector: 'fg-test-health', standalone: true, template: '<h1>Salud</h1>' })
+class TestHealthPage {}
 
 const chicken = createFood({
   ...rice, id: 'nuevo', name: 'Pollo', kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6,
@@ -290,5 +305,310 @@ describe('MealFormPage: new meal', () => {
     expect(currentUrl()).toBe(newMealUrl);
     expect(await foodCatalog().list()).toEqual([]);
     expect(await savedMeals()).toEqual([]);
+  });
+});
+
+describe('MealFormPage: código de barras del envase', () => {
+  const GTIN = '7790895000782';
+  const product = {
+    status: 1,
+    product: {
+      product_name: 'Galletitas de agua',
+      brands: 'Vento',
+      serving_quantity: 30,
+      serving_size: '2 galletitas (30 g)',
+      nutriments: { 'energy-kcal_100g': 420, proteins_100g: 9.5, carbohydrates_100g: 72, fat_100g: 12 },
+    },
+  };
+
+  function answerOf(body: unknown, status = 200): () => Promise<ProductLookupResponse> {
+    return () => Promise.resolve({ ok: status >= 200 && status < 400, status, json: () => Promise.resolve(body) });
+  }
+
+  let sent: string[];
+  let answer: () => Promise<ProductLookupResponse>;
+
+  beforeEach(async () => {
+    sent = [];
+    answer = answerOf(product);
+    TestBed.configureTestingModule({
+      providers: [
+        DexieFoodRepository,
+        {
+          provide: PRODUCT_LOOKUP_FETCH,
+          useValue: (url: string, _init: ProductLookupRequestInit) => {
+            sent.push(url);
+            return answer();
+          },
+        },
+        provideRouter([
+          ...routes.filter(({ path }) => path === 'nutrition'),
+          { path: 'health', component: TestHealthPage },
+        ]),
+      ],
+    });
+    await TestBed.inject(ForgeDatabaseService).open();
+  });
+
+  afterEach(async () => {
+    const db = TestBed.inject(ForgeDatabaseService);
+    db.close();
+    await db.delete();
+  });
+
+  async function until(page: RouterTestingHarness, done: () => boolean): Promise<void> {
+    const deadline = Date.now() + 2000;
+    while (!done()) {
+      if (Date.now() > deadline) throw new Error(`No se llegó a tiempo (${currentUrl()})`);
+      page.detectChanges();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+    page.detectChanges();
+  }
+
+  async function searchCode(page: RouterTestingHarness, code: string): Promise<void> {
+    typeIn(page, 'Código de barras', code);
+    await click(page, 'Buscar');
+  }
+
+  it('el código que ya está en el catálogo elige ese alimento sin cambiar nada guardado', async () => {
+    const biscuitsWithCode = createFood({ ...biscuits, gtin: GTIN });
+    await seedCatalog(biscuitsWithCode);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes('Porción del envase: 2 galletitas · 30 g') === true);
+
+    expect(sent).toEqual([]);
+    expect(field(page, 'Porciones').value).toBe('1');
+    expect(view(page).textContent).toContain('Aporta: 120 kcal · P 1,8 g · C 18 g · G 3,6 g');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await foodCatalog().list()).toEqual([biscuitsWithCode]);
+    expect((await savedMeals())[0]).toMatchObject({ foodId: biscuitsWithCode.id, grams: 30 });
+  });
+
+  it('lo que llega del proveedor precarga el alimento nuevo y no se lleva los gramos escritos', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    typeIn(page, 'Gramos', '80');
+    page.detectChanges();
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+
+    expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
+    expect(field(page, 'Calorías (kcal)').value).toBe('420');
+    expect(field(page, 'Proteína (g)').value).toBe('9,5');
+    expect(field(page, 'Porción del envase (g)').value).toBe('30');
+    expect(field(page, 'Medida casera').value).toBe('2 galletitas (30 g)');
+    expect(field(page, 'Gramos').value).toBe('80');
+    expect(view(page).textContent).toContain(`Código de barras: ${GTIN}`);
+    expect(await foodCatalog().list()).toEqual([]);
+    expect(await savedMeals()).toEqual([]);
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await foodCatalog().list()).toMatchObject([
+      { name: 'Galletitas de agua (Vento)', gtin: GTIN, servingGrams: 30, kcalPer100g: 420 },
+    ]);
+    expect((await savedMeals())[0]).toMatchObject({ grams: 80, kcalPer100g: 420 });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('si no hay coincidencia sigue a mano con el código puesto y no guarda hasta Guardar', async () => {
+    answer = answerOf({ status: 0 });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+
+    await searchCode(page, ` ${GTIN} `);
+    await until(page, () =>
+      view(page).textContent?.includes('Ese código no está en Open Food Facts. Cargá el alimento a mano.') === true);
+    expect(await foodCatalog().list()).toEqual([]);
+
+    await click(page, 'Cargar el alimento a mano');
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+
+    expect(field(page, 'Nombre').value).toBe('');
+    expect(field(page, 'Calorías (kcal)').value).toBe('');
+    expect(field(page, 'Porción del envase (g)').value).toBe('');
+    expect(await foodCatalog().list()).toEqual([]);
+
+    typeIn(page, 'Nombre', 'Galletitas');
+    typeIn(page, 'Calorías (kcal)', '165');
+    typeIn(page, 'Proteína (g)', '31');
+    typeIn(page, 'Carbohidratos (g)', '0');
+    typeIn(page, 'Grasas (g)', '3,6');
+    typeIn(page, 'Gramos', '60');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await foodCatalog().list()).toMatchObject([{ name: 'Galletitas', gtin: GTIN }]);
+    expect((await savedMeals())[0]).toMatchObject({ grams: 60 });
+  });
+
+  it('un borrador que no cierra no guarda nada: avisa con la validación de siempre', async () => {
+    answer = answerOf({
+      status: 1,
+      product: {
+        product_name: 'Mezcla rara',
+        nutriments: { 'energy-kcal_100g': 300, proteins_100g: 60, carbohydrates_100g: 60, fat_100g: 10 },
+      },
+    });
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes(`Código de barras: ${GTIN}`) === true);
+    typeIn(page, 'Gramos', '50');
+    await click(page, 'Guardar');
+
+    expect(alertText(page)).toBe(
+      'Alimento no válido: proteína, carbohidratos y grasas no pueden sumar más de 100 g cada 100 g',
+    );
+    expect(await foodCatalog().list()).toEqual([]);
+    expect(await savedMeals()).toEqual([]);
+  });
+});
+
+describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
+  const GTIN = '7790895000782';
+  const product = {
+    status: 1,
+    product: {
+      product_name: 'Galletitas de agua',
+      brands: 'Vento',
+      serving_quantity: 30,
+      serving_size: '2 galletitas (30 g)',
+      nutriments: { 'energy-kcal_100g': 420, proteins_100g: 9.5, carbohydrates_100g: 72, fat_100g: 12 },
+    },
+  };
+
+  let answer: () => Promise<ProductLookupResponse>;
+
+  beforeEach(async () => {
+    answer = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(product) });
+    TestBed.configureTestingModule({
+      providers: [
+        DexieFoodRepository,
+        {
+          provide: PRODUCT_LOOKUP_FETCH,
+          useValue: (_url: string, _init: ProductLookupRequestInit) => answer(),
+        },
+        provideRouter([
+          ...routes.filter(({ path }) => path === 'nutrition'),
+          { path: 'health', component: TestHealthPage },
+        ]),
+      ],
+    });
+    await TestBed.inject(ForgeDatabaseService).open();
+  });
+
+  afterEach(async () => {
+    const db = TestBed.inject(ForgeDatabaseService);
+    db.close();
+    await db.delete();
+  });
+
+  async function until(page: RouterTestingHarness, done: () => boolean): Promise<void> {
+    const deadline = Date.now() + 2000;
+    while (!done()) {
+      if (Date.now() > deadline) throw new Error(`No se llegó a tiempo (${currentUrl()})`);
+      page.detectChanges();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+    page.detectChanges();
+  }
+
+  async function searchCode(page: RouterTestingHarness, code: string): Promise<void> {
+    typeIn(page, 'Código de barras', code);
+    await click(page, 'Buscar');
+  }
+
+  async function startInlineFood(page: RouterTestingHarness): Promise<void> {
+    await click(page, 'No lo encuentro: cargar alimento nuevo');
+    typeIn(page, 'Nombre', 'Mi pollo');
+    typeIn(page, 'Calorías (kcal)', '165');
+    typeIn(page, 'Proteína (g)', '31');
+    typeIn(page, 'Carbohidratos (g)', '0');
+    typeIn(page, 'Grasas (g)', '3,6');
+  }
+
+  it('un producto encontrado no reemplaza en silencio el alimento que se está cargando', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await startInlineFood(page);
+    typeIn(page, 'Gramos', '100');
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes('Reemplazar con el producto encontrado') === true);
+
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    expect(field(page, 'Calorías (kcal)').value).toBe('165');
+    expect(field(page, 'Gramos').value).toBe('100');
+    expect(view(page).textContent).toContain(
+      'Ya estás cargando un alimento. El producto encontrado lo reemplazaría con sus valores y su código de barras.',
+    );
+    expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
+    expect(await foodCatalog().list()).toEqual([]);
+
+    await click(page, 'Seguir con lo que cargué');
+
+    expect(field(page, 'Nombre').value).toBe('Mi pollo');
+    expect(field(page, 'Calorías (kcal)').value).toBe('165');
+    expect(view(page).textContent).not.toContain(`Código de barras: ${GTIN}`);
+    expect(view(page).textContent).not.toContain('Reemplazar con el producto encontrado');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    const [saved] = await foodCatalog().list();
+    expect(saved).toMatchObject({ name: 'Mi pollo', kcalPer100g: 165, proteinPer100g: 31 });
+    expect(saved).not.toHaveProperty('gtin');
+    expect((await savedMeals())[0]).toMatchObject({ foodName: 'Mi pollo', grams: 100 });
+  });
+
+  it('reemplaza lo cargado solo cuando se lo pide explícitamente', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await startInlineFood(page);
+    typeIn(page, 'Gramos', '100');
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes('Reemplazar con el producto encontrado') === true);
+    await click(page, 'Reemplazar con el producto encontrado');
+
+    expect(field(page, 'Nombre').value).toBe('Galletitas de agua (Vento)');
+    expect(field(page, 'Calorías (kcal)').value).toBe('420');
+    expect(field(page, 'Proteína (g)').value).toBe('9,5');
+    expect(field(page, 'Gramos').value).toBe('100');
+    expect(view(page).textContent).toContain(`Código de barras: ${GTIN}`);
+    expect(await foodCatalog().list()).toEqual([]);
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await foodCatalog().list()).toMatchObject([
+      { name: 'Galletitas de agua (Vento)', gtin: GTIN, kcalPer100g: 420 },
+    ]);
+    expect((await savedMeals())[0]).toMatchObject({ grams: 100, kcalPer100g: 420 });
+  });
+
+  it('el código que ya está en el catálogo no pisa los gramos que se escribieron', async () => {
+    const biscuitsWithCode = createFood({ ...biscuits, gtin: GTIN });
+    await seedCatalog(biscuitsWithCode);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    typeIn(page, 'Gramos', '50');
+    page.detectChanges();
+
+    await searchCode(page, GTIN);
+    await until(page, () => view(page).textContent?.includes('Porción del envase: 2 galletitas · 30 g') === true);
+
+    expect(field(page, 'Gramos').value).toBe('50');
+    expect(view(page).textContent).toContain('Aporta: 200 kcal · P 3 g · C 30 g · G 6 g');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect((await savedMeals())[0]).toMatchObject({ foodId: biscuitsWithCode.id, grams: 50 });
+    expect(await foodCatalog().list()).toEqual([biscuitsWithCode]);
   });
 });

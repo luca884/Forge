@@ -13,6 +13,7 @@ import { LogMealUseCase } from '../../domain/use-cases/log-meal.use-case';
 import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
 import { UpdateMealEntryUseCase } from '../../domain/use-cases/update-meal-entry.use-case';
 import { FoodPickerComponent } from '../components/food-picker.component';
+import { BarcodeLookupComponent, type BarcodePrefill } from '../components/barcode-lookup.component';
 import { newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
 import { formatDecimal, formatFoodNutrients } from '../format/food-format';
 import { PORTION_BASIS } from '../format/food-portion';
@@ -23,8 +24,10 @@ import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
   selector: 'fg-meal-form-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FoodPickerComponent, NewFoodFieldsComponent, FgPageHeaderComponent,
-    FgCardComponent, FgInputComponent, FgButtonComponent],
+  imports: [
+    ReactiveFormsModule, FoodPickerComponent, BarcodeLookupComponent, NewFoodFieldsComponent, FgPageHeaderComponent,
+    FgCardComponent, FgInputComponent, FgButtonComponent,
+  ],
   templateUrl: './meal-form.page.html',
 })
 export class MealFormPage implements OnInit {
@@ -78,6 +81,16 @@ export class MealFormPage implements OnInit {
     this.draft.choose(food);
   }
 
+  /** El código que ya está en el catálogo elige ese alimento: no se reescribe ni se duplica. */
+  protected onCodeFood(food: Food): void {
+    this.draft.chooseFromCode(food);
+  }
+
+  /** Un borrador del envase (o el código para completar a mano) entra al formulario, no a la base. */
+  protected onCodePrefill(prefill: BarcodePrefill): void {
+    this.draft.prefillFromCode(prefill);
+  }
+
   protected onNewFood(): void {
     this.draft.selectedFood.set(null);
     this.draft.inlineFood.set(true);
@@ -88,7 +101,7 @@ export class MealFormPage implements OnInit {
   }
 
   private async save(): Promise<void> {
-    const { form, foodForm, selectedFood, inlineFood, grams } = this.draft;
+    const { form, foodForm, selectedFood, inlineFood, grams, barcode } = this.draft;
     const { day, meal } = form.getRawValue();
     if (day > localDayId(new Date())) throw new Error('La fecha no puede ser futura.');
     const change = { day, meal, grams: grams() };
@@ -98,7 +111,8 @@ export class MealFormPage implements OnInit {
     }
     let food = selectedFood();
     if (inlineFood()) {
-      const input = newFoodInput(foodForm.getRawValue());
+      const code = barcode();
+      const input = { ...newFoodInput(foodForm.getRawValue()), ...(code === undefined ? {} : { gtin: code }) };
       validateInlineMeal(change, input);
       food = await this.saveFood.execute(input);
     }

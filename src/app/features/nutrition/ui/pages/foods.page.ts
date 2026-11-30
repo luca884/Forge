@@ -5,18 +5,26 @@ import { Router, RouterLink } from '@angular/router';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { foodNameKey, type Food } from '../../domain/food.entity';
 import { ListFoodsUseCase } from '../../domain/use-cases/list-foods.use-case';
+import { BarcodeLookupComponent, BARCODE_PREFILL_KEY, type BarcodePrefill } from '../components/barcode-lookup.component';
 import { formatFoodNutrients } from '../format/food-format';
 
 @Component({
   selector: 'fg-foods-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, FgPageHeaderComponent, FgInputComponent, FgButtonComponent, FgCardComponent],
+  imports: [
+    ReactiveFormsModule, RouterLink, FgPageHeaderComponent, FgInputComponent, FgButtonComponent, FgCardComponent,
+    BarcodeLookupComponent,
+  ],
   template: `
     <fg-page-header title="Alimentos" leadingIcon="chevron-left" (leadingClick)="back()" />
 
     <div class="px-4 pt-3 pb-6 flex flex-col gap-4" [attr.aria-busy]="foods() === null && !loadError()">
       <fg-input label="Buscar alimentos" [formControl]="search" />
+
+      <fg-card>
+        <fg-barcode-lookup (existing)="openFood($event)" (prefill)="startFromCode($event)" />
+      </fg-card>
 
       @if (loadError()) {
         <p class="t-body-sm text-danger" role="alert">{{ loadError() }}</p>
@@ -76,6 +84,16 @@ export class FoodsPage implements OnInit {
 
   protected newFood(): void {
     void this.router.navigate(['/nutrition', 'foods', 'new']);
+  }
+
+  /** El catálogo local gana: se abre el alimento guardado con las correcciones que ya tiene. */
+  protected openFood(food: Food): void {
+    void this.router.navigate(['/nutrition', 'foods', food.id, 'edit']);
+  }
+
+  /** Lo que llegó de afuera es un borrador: se edita en el formulario y se guarda recién con "Guardar". */
+  protected startFromCode(prefill: BarcodePrefill): void {
+    void this.router.navigate(['/nutrition', 'foods', 'new'], { state: { [BARCODE_PREFILL_KEY]: prefill } });
   }
 
   protected back(): void {

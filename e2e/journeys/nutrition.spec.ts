@@ -160,3 +160,153 @@ test.describe('J28 — Porciones del envase', () => {
     await expect(meals(page).getByText('Galletitas de agua · 15 g · 50 kcal')).toBeVisible();
   });
 });
+
+const foundProduct = {
+  status: 1,
+  product: {
+    product_name: 'Galletitas de agua',
+    brands: 'Vento',
+    serving_quantity: 30,
+    serving_size: '2 galletitas (30 g)',
+    nutriments: { 'energy-kcal_100g': 420, proteins_100g: 9.5, carbohydrates_100g: 72, fat_100g: 12 },
+  },
+};
+
+const GTIN = '7790895000782';
+
+/** El proveedor, respondido acá: la prueba nunca sale a internet ni le manda nada a nadie. */
+async function answerProduct(page: Page, onRequest: () => void = () => undefined): Promise<void> {
+  await page.route('https://world.openfoodfacts.org/**', async (route) => {
+    onRequest();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(foundProduct),
+    });
+  });
+}
+
+const searchButton = (page: Page) => page.getByRole('button', { name: 'Buscar', exact: true });
+
+test.describe('J29 — El código de barras del envase', () => {
+  test('J29.1 — el código abre un borrador editable, no se guarda hasta Guardar y después ya es local', async ({ page }) => {
+    await boot(page);
+    let lookups = 0;
+    await answerProduct(page, () => {
+      lookups += 1;
+    });
+
+    await page.goto('/nutrition/foods');
+    await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
+
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page).toHaveURL(/\/nutrition\/foods\/new$/);
+    await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
+    await expect(page.getByLabel('Calorías (kcal)')).toHaveValue('420');
+    await expect(page.getByLabel('Porción del envase (g)')).toHaveValue('30');
+    await expect(page.getByText(`Código de barras: ${GTIN}`)).toBeVisible();
+
+    // Cancelar no escribe: el borrador vive en el formulario, no en el catálogo.
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
+
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
+    await page.getByLabel('Nombre').fill('Galletitas Vento');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/foods$/);
+    await expect(page.getByText('420 kcal · P 9,5 g · C 72 g · G 12 g cada 100 g')).toBeVisible();
+
+    // Ya está en el catálogo: gana lo guardado y no se vuelve a preguntar.
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page).toHaveURL(/\/nutrition\/foods\/[^/]+\/edit$/);
+    await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas Vento');
+    expect(lookups).toBe(2);
+  });
+
+  test('J29.2 — en la comida precarga el alimento nuevo sin perder los gramos y después elige el guardado', async ({ page }) => {
+    await boot(page);
+    await answerProduct(page);
+
+    await page.goto('/nutrition/meals/new');
+    await page.getByLabel('Gramos', { exact: true }).fill('80');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
+    await expect(page.getByLabel('Porción del envase (g)')).toHaveValue('30');
+    await expect(page.getByLabel('Gramos', { exact: true })).toHaveValue('80');
+    await expect(page.getByText(`Código de barras: ${GTIN}`)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(meals(page).getByText('Galletitas de agua (Vento) · 80 g · 336 kcal')).toBeVisible();
+
+    await page.goto('/nutrition/meals/new');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByText('Ya lo tenés en tu catálogo.')).toBeVisible();
+    await expect(page.getByLabel('Porciones', { exact: true })).toHaveValue('1');
+
+    await page.goto('/nutrition/foods');
+    await expect(page.locator('li a')).toHaveCount(1);
+  });
+
+  test('J29.3 — sin red lo dice con su propio mensaje y deja completar a mano con el código puesto', async ({ page }) => {
+    await boot(page);
+    await page.route('https://world.openfoodfacts.org/**', (route) => route.abort('failed'));
+
+    await page.goto('/nutrition/foods');
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await searchButton(page).click();
+    await expect(page.getByText('No pudimos buscar el código: no hay conexión. Cargá el alimento a mano.')).toBeVisible();
+    await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Cargar el alimento a mano' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/foods\/new$/);
+    await expect(page.getByLabel('Nombre')).toHaveValue('');
+    await expect(page.getByLabel('Calorías (kcal)')).toHaveValue('');
+    await expect(page.getByLabel('Medida casera')).toHaveValue('');
+    await expect(page.getByText(`Código de barras: ${GTIN}`)).toBeVisible();
+
+    await page.getByLabel('Nombre').fill('Galletitas sin marca');
+    await page.getByLabel('Calorías (kcal)').fill('430');
+    await page.getByLabel('Proteína (g)').fill('9');
+    await page.getByLabel('Carbohidratos (g)').fill('70');
+    await page.getByLabel('Grasas (g)').fill('13');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+
+    await expect(page).toHaveURL(/\/nutrition\/foods$/);
+    await expect(page.getByText('430 kcal · P 9 g · C 70 g · G 13 g cada 100 g')).toBeVisible();
+  });
+});
+
+test.describe('J29 — Enter no guarda la comida', () => {
+  test('J29.4 — Enter en el código busca y nunca envía el formulario de la comida', async ({ page }) => {
+    await boot(page);
+    await answerProduct(page);
+
+    await page.goto('/nutrition/meals/new');
+    // Un alimento ya elegido y con gramos: si Enter enviara el formulario, la comida se guardaría.
+    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await page.getByLabel('Nombre').fill('Pollo');
+    await page.getByLabel('Calorías (kcal)').fill('165');
+    await page.getByLabel('Proteína (g)').fill('31');
+    await page.getByLabel('Carbohidratos (g)').fill('0');
+    await page.getByLabel('Grasas (g)').fill('3,6');
+    await page.getByLabel('Gramos', { exact: true }).fill('100');
+
+    await page.getByLabel('Código de barras').fill(GTIN);
+    await page.getByLabel('Código de barras').press('Enter');
+
+    await expect(page.getByText('Encontramos el producto en Open Food Facts. Revisá los datos y guardalo con Guardar.')).toBeVisible();
+    await expect(page).toHaveURL(/\/nutrition\/meals\/new/);
+    await expect(page.getByLabel('Nombre')).toHaveValue('Pollo');
+
+    await page.goto('/health');
+    await expect(meals(page).getByText('Todavía no cargaste comidas este día.')).toBeVisible();
+  });
+});

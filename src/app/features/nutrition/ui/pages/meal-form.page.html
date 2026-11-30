@@ -30,11 +30,30 @@
             <p class="t-body text-ink">{{ saved.foodName }}</p>
             <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(saved) }}</p>
           </div>
-        } @else if (draft.inlineFood()) {
-          <fg-new-food-fields [form]="draft.foodForm" />
-          <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
         } @else {
-          <fg-food-picker [foods]="foods() ?? []" (chosen)="onChosen($event)" (newFood)="onNewFood()" />
+          <fg-barcode-lookup (existing)="onCodeFood($event)" (prefill)="onCodePrefill($event)" />
+          @if (draft.pendingPrefill()) {
+            <div class="flex flex-col gap-2" role="status">
+              <p class="t-body-sm text-ink-2">
+                Ya estás cargando un alimento. El producto encontrado lo reemplazaría con sus valores y su código de barras.
+              </p>
+              <button type="button" fg-button [full]="true" (click)="draft.replaceWithPendingPrefill()">
+                Reemplazar con el producto encontrado
+              </button>
+              <button type="button" fg-button variant="secondary" [full]="true" (click)="draft.keepOwnFood()">
+                Seguir con lo que cargué
+              </button>
+            </div>
+          }
+          @if (draft.inlineFood()) {
+            <fg-new-food-fields [form]="draft.foodForm" />
+            @if (draft.barcode(); as code) {
+              <p class="t-caption text-ink-2">Código de barras: {{ code }}</p>
+            }
+            <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
+          } @else {
+            <fg-food-picker [foods]="foods() ?? []" (chosen)="onChosen($event)" (newFood)="onNewFood()" />
+          }
         }
 
         @if (draft.servingReference(); as reference) {

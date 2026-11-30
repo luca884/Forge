@@ -5,6 +5,11 @@ import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core
 import { FoodRepository } from '../../domain/food.repository';
 import { DeleteFoodUseCase } from '../../domain/use-cases/delete-food.use-case';
 import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
+import {
+  applyProductDraft,
+  readBarcodePrefill,
+  type BarcodePrefill,
+} from '../components/barcode-lookup.component';
 import { createNewFoodForm, newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
 import { formatDecimal } from '../format/food-format';
 import { NUTRIENT_BASIS } from '../format/food-portion';
@@ -28,6 +33,10 @@ import { NUTRIENT_BASIS } from '../format/food-portion';
         <fg-card>
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
             <fg-new-food-fields [form]="form" />
+
+            @if (barcode(); as code) {
+              <p class="t-caption text-ink-2">Código de barras: {{ code }}</p>
+            }
 
             <button type="submit" fg-button variant="primary" size="lg" class="w-full" [disabled]="isBusy()">
               Guardar
@@ -63,6 +72,15 @@ export class FoodFormPage implements OnInit {
   private readonly deleteFood = inject(DeleteFoodUseCase);
 
   protected readonly editingId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  /**
+   * Lo que dejó la búsqueda por código en el catálogo: el borrador del envase y el código con el que
+   * se encontró. Solo llega al dar de alta; editar un alimento guardado no lo toca.
+   */
+  protected readonly prefill: BarcodePrefill | undefined = readBarcodePrefill(
+    this.router.getCurrentNavigation()?.extras.state,
+  );
+  /** El código normalizado del envase: se guarda con el alimento para encontrarlo la próxima vez. */
+  protected readonly barcode = signal(this.prefill?.gtin ?? null);
   protected readonly isLoading = signal(this.editingId !== null);
   protected readonly isReady = signal(this.editingId === null);
   protected readonly isBusy = signal(false);
@@ -72,6 +90,7 @@ export class FoodFormPage implements OnInit {
 
   ngOnInit(): void {
     if (this.editingId !== null) void this.load(this.editingId);
+    else if (this.prefill !== undefined) applyProductDraft(this.form, this.prefill.draft);
   }
 
   private async load(id: string): Promise<void> {
@@ -102,10 +121,13 @@ export class FoodFormPage implements OnInit {
 
   protected onSubmit(): void {
     const value = this.form.getRawValue();
+    const code = this.barcode();
     // El caso de uso valida también los campos vacíos y devuelve el mensaje del dominio.
     void this.commit(
       () => this.saveFood.execute({
         ...newFoodInput(value),
+        // Al editar no se manda el código: lo guardado se conserva tal cual (D9).
+        ...(this.editingId === null && code !== null ? { gtin: code } : {}),
         ...(this.editingId === null ? {} : { id: this.editingId }),
       }),
       'No se pudo guardar el alimento.',
