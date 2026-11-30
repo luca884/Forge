@@ -1,3 +1,6 @@
+import { isGtin } from '@features/nutrition/domain/food-barcode';
+import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity';
+import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
 import { DomainError } from '../errors/domain-error';
 
 /**
@@ -8,7 +11,7 @@ import { DomainError } from '../errors/domain-error';
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -130,6 +133,7 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   if (!isObject(row)) throw new InvalidBackupError();
   const key = row[table === 'activityTracks' ? 'activityId' : 'id'];
   if (typeof key !== 'string' || key === '') throw new InvalidBackupError();
+  if (table === 'foods') assertFoodPackage(row);
   const revived: Record<string, unknown> = { ...row };
   const { required, optional = [] } = DATE_FIELDS[table];
   for (const field of required) revived[field] = toDate(row[field]);
@@ -137,6 +141,30 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
     if (field in row && row[field] !== undefined) revived[field] = toDate(row[field]);
   }
   return revived as BackupRow;
+}
+
+/**
+ * Lo que el envase agrega al alimento (versión 6). Cada campo se valida solo si viene: un respaldo
+ * viejo no los trae y se restaura igual. Vienen tal como los escribió `createFood`: el código ya
+ * normalizado y con su dígito verificador, los gramos de la porción mayores a 0 y la medida casera
+ * nunca vacía y siempre junto a sus gramos.
+ */
+function assertFoodPackage(row: Record<string, unknown>): void {
+  const { gtin, servingGrams, servingLabel } = row;
+  if (gtin !== undefined && (typeof gtin !== 'string' || !isGtin(gtin))) throw new InvalidBackupError();
+  if (servingGrams !== undefined && !isServingGrams(servingGrams)) throw new InvalidBackupError();
+  if (servingLabel === undefined) return;
+  if (!isServingLabel(servingLabel) || servingGrams === undefined) throw new InvalidBackupError();
+}
+
+function isServingGrams(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_MEAL_GRAMS;
+}
+
+function isServingLabel(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const label = value.trim();
+  return label !== '' && label.length <= MAX_SERVING_LABEL_LENGTH;
 }
 
 function toDate(value: unknown): Date {

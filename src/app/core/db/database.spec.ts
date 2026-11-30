@@ -15,10 +15,10 @@ describe('ForgeDatabase — version chain', () => {
     await db.delete();
   });
 
-  it('opens at version 7 with the activity, health, body and nutrition indexes', () => {
-    expect(db.verno).toBe(7);
+  it('opens at version 8 with the activity, health, body and nutrition indexes', () => {
+    expect(db.verno).toBe(8);
     expect(db.table('foods').schema.primKey.keyPath).toBe('id');
-    expect(db.table('foods').schema.indexes.map(({ name, unique }) => [name, unique])).toEqual([['nameKey', true]]);
+    expect(db.table('foods').schema.indexes.map(({ name, unique }) => [name, unique])).toEqual([['nameKey', true], ['gtin', true]]);
     expect(db.table('mealEntries').schema.primKey.keyPath).toBe('id');
     expect(db.table('mealEntries').schema.indexes.map(({ name }) => name)).toEqual(['day']);
     expect(db.table('bodyEntries').schema.primKey.keyPath).toBe('id');
@@ -55,7 +55,7 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     for (const [table, definition] of Object.entries(schema)) {
       const { primKey, indexes } = db.table(table).schema;
       expect([primKey.name, ...indexes.map(({ name }) => name)].join(', ')).toBe(definition);
@@ -95,7 +95,7 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     expect(await db.table('activities').toArray()).toEqual([activity]);
     expect(await db.table('activityTracks').toArray()).toEqual([track]);
     expect(await db.table('profile').toArray()).toEqual([profile]);
@@ -130,14 +130,14 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     expect(await db.table('healthDaily').toArray()).toEqual([health]);
     expect(await db.table('healthDaily').where('syncedAt').equals(7).primaryKeys()).toEqual(['2026-11-27']);
     expect(await db.table('activities').toArray()).toEqual([activity]);
     expect(await db.table('bodyEntries').count()).toBe(0);
   });
 
-  it('preserves v6 body data on upgrade to v7', async () => {
+  it('preserves v6 body data on upgrade to v8', async () => {
     await db.delete();
     const legacy = new Dexie('forge');
     legacy.version(6).stores({
@@ -163,16 +163,56 @@ describe('ForgeDatabase — version chain', () => {
     }
 
     await db.open();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     expect(await db.table('bodyEntries').toArray()).toEqual([body]);
     expect(await db.table('foods').count()).toBe(0);
     expect(await db.table('mealEntries').count()).toBe(0);
   });
 
+  it('preserves v7 foods without a barcode or serving on upgrade to v8', async () => {
+    await db.delete();
+    const legacy = new Dexie('forge');
+    legacy.version(7).stores({
+      profile: 'id',
+      routines: 'id, isActive',
+      trainingDays: 'id, routineId',
+      exercises: 'id, muscleGroup, isCustom, name',
+      sessions: 'id, date, routineId, dayId, status, startedAt',
+      workedSets: 'id, sessionId, exerciseId, isPR',
+      personalRecords: 'id, exerciseId, trackingType, achievedAt',
+      auditEvents: 'id, name, occurredAt, sessionId',
+      activities: 'id, startedAt, importedAt',
+      activityTracks: 'activityId',
+      healthDaily: 'id, syncedAt',
+      bodyEntries: 'id',
+      foods: 'id, &nameKey',
+      mealEntries: 'id, day',
+    });
+    const rice = { id: 'f1', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 9 };
+    const bread = { id: 'f2', name: 'Pan francés', nameKey: 'pan frances', kcalPer100g: 270, proteinPer100g: 8, carbsPer100g: 50, fatPer100g: 1, updatedAt: 10 };
+    const meal = { id: 'm1', day: '2026-11-28', meal: 'lunch', foodId: 'f1', foodName: 'Arroz blanco cocido', grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 11 };
+    try {
+      await legacy.open();
+      await legacy.table('foods').bulkAdd([rice, bread]);
+      await legacy.table('mealEntries').add(meal);
+    } finally {
+      legacy.close();
+    }
+
+    await db.open();
+    expect(db.verno).toBe(8);
+    // Las filas viejas quedan como estaban: sin barcode, sin porción, sin centinelas nuevos.
+    expect(await db.table('foods').toArray()).toEqual([rice, bread]);
+    expect(await db.table('mealEntries').toArray()).toEqual([meal]);
+    expect(db.table('foods').schema.indexes.map(({ name, unique }) => [name, unique])).toEqual([['nameKey', true], ['gtin', true]]);
+    // Y un alimento nuevo sin código puede convivir con los viejos: la ausencia no es un duplicado.
+    await db.table('foods').add({ id: 'f3', name: 'Yogur natural', nameKey: 'yogur natural', kcalPer100g: 60, proteinPer100g: 3.5, carbsPer100g: 4.7, fatPer100g: 3, updatedAt: 12 });
+    expect(await db.table('foods').count()).toBe(3);
+  });
+
   it('should have auditEvents table', () => {
     expect(db.auditEvents).toBeDefined();
   });
-
   it('should persist and retrieve an AuditEventRow', async () => {
     const row: AuditEventRow = {
       id: 'ae-1',

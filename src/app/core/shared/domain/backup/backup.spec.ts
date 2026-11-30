@@ -46,7 +46,7 @@ function sampleBackup(): Backup {
         { id: '2026-11-28', weightKg: null, waistCm: 84, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: null, updatedAt: 1793813400001 },
       ],
       foods: [
-        { id: 'food-1', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 1793813400000 },
+        { id: 'food-1', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: 1793813400000 },
       ],
       mealEntries: [
         { id: 'meal-1', day: '2026-11-27', meal: 'lunch', foodId: 'food-1', foodName: 'Arroz blanco cocido', grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 1793813400000 },
@@ -71,10 +71,10 @@ describe('backup codec', () => {
     expect(Object.keys(parsed.data).sort()).toEqual([...BACKUP_TABLES].sort());
   });
 
-  it('marks the file as a Forge backup, version 5', () => {
+  it('marks the file as a Forge backup, version 6', () => {
     const raw = JSON.parse(serializeBackup(sampleBackup()));
     expect(raw.format).toBe('forge-backup');
-    expect(raw.version).toBe(5);
+    expect(raw.version).toBe(6);
     expect(raw.exportedAt).toBe('2026-11-05T21:30:00.000Z');
   });
 
@@ -125,6 +125,27 @@ describe('backup codec', () => {
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [] } });
   });
 
+  it('reads version 5 and keeps its foods without the barcode or the serving', () => {
+    const legacyFood = {
+      id: 'food-1',
+      name: 'Arroz blanco cocido',
+      nameKey: 'arroz blanco cocido',
+      kcalPer100g: 130,
+      proteinPer100g: 2.7,
+      carbsPer100g: 28,
+      fatPer100g: 0.3,
+      updatedAt: 1793813400000,
+    };
+    const text = tampered((r) => {
+      r.version = 5;
+      delete r.data.foods[0].gtin;
+      delete r.data.foods[0].servingGrams;
+      delete r.data.foods[0].servingLabel;
+    });
+    const backup = sampleBackup();
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood] } });
+  });
+
   it.each<[string, string]>([
     ['not JSON', 'esto no es json'],
     ['not an object', '[]'],
@@ -138,9 +159,20 @@ describe('backup codec', () => {
     ['missing body entries in version 4', tampered((r) => (r.version = 4, delete r.data.bodyEntries))],
     ['missing foods in version 5', tampered((r) => delete r.data.foods)],
     ['missing meal entries in version 5', tampered((r) => delete r.data.mealEntries)],
+    ['missing foods in version 6', tampered((r) => delete r.data.foods)],
+    ['missing meal entries in version 6', tampered((r) => delete r.data.mealEntries)],
     ['a food without id', tampered((r) => delete r.data.foods[0].id)],
     ['a food with an empty id', tampered((r) => (r.data.foods[0].id = ''))],
     ['a meal entry without id', tampered((r) => delete r.data.mealEntries[0].id)],
+    ['a food with a barcode that fails its check digit', tampered((r) => (r.data.foods[0].gtin = '7790040000000'))],
+    ['a food with a barcode written with spaces', tampered((r) => (r.data.foods[0].gtin = '7790 0400 0000 1'))],
+    ['a food with a barcode that is not text', tampered((r) => (r.data.foods[0].gtin = 7790040000001))],
+    ['a food with a null barcode', tampered((r) => (r.data.foods[0].gtin = null))],
+    ['a food with serving grams at zero', tampered((r) => (r.data.foods[0].servingGrams = 0))],
+    ['a food with serving grams over the limit', tampered((r) => (r.data.foods[0].servingGrams = 10001))],
+    ['a food with a blank household measure', tampered((r) => (r.data.foods[0].servingLabel = '   '))],
+    ['a food with a household measure over 40 characters', tampered((r) => (r.data.foods[0].servingLabel = 'a'.repeat(41)))],
+    ['a food with a household measure but no serving grams', tampered((r) => delete r.data.foods[0].servingGrams)],
     ['a meal entry with an empty id', tampered((r) => (r.data.mealEntries[0].id = ''))],
     ['a body entry without id', tampered((r) => delete r.data.bodyEntries[0].id)],
     ['a body entry with an empty id', tampered((r) => (r.data.bodyEntries[0].id = ''))],
@@ -183,7 +215,7 @@ describe('backup codec', () => {
   });
 
   it('rejects a backup from a newer version of Forge with its own message', () => {
-    const text = tampered((r) => (r.version = 6));
+    const text = tampered((r) => (r.version = 7));
     expect(() => parseBackup(text)).toThrow(InvalidBackupError);
     expect(() => parseBackup(text)).toThrow('Este respaldo es de una versión más nueva de Forge. Actualizá la app y probá de nuevo.');
   });
@@ -199,7 +231,7 @@ describe('backup codec', () => {
       expect(() => parseBackup(file(version, original))).toThrow('El archivo no es un respaldo de Forge válido.');
     });
 
-    it.each([6, 1e9])('rejects version %p as newer', (version) => {
+    it.each([7, 1e9])('rejects version %p as newer', (version) => {
       expect(() => parseBackup(file(version, original))).toThrow('versión más nueva');
     });
 
@@ -222,6 +254,12 @@ describe('backup codec', () => {
       const base = { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [] };
       expect(() => parseBackup(file(5, { ...base, mealEntries: [] }))).toThrow('no es un respaldo de Forge válido');
       expect(() => parseBackup(file(5, { ...base, foods: [] }))).toThrow('no es un respaldo de Forge válido');
+    });
+
+    it('rejects a version 6 file that lacks foods or mealEntries', () => {
+      const base = { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [] };
+      expect(() => parseBackup(file(6, { ...base, mealEntries: [] }))).toThrow('no es un respaldo de Forge válido');
+      expect(() => parseBackup(file(6, { ...base, foods: [] }))).toThrow('no es un respaldo de Forge válido');
     });
 
     it('rejects a version 4 file that lacks bodyEntries', () => {

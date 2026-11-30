@@ -20,6 +20,10 @@ export class DexieFoodRepository extends FoodRepository {
     return (await this.db.foods.where('nameKey').equals(nameKey).first()) ?? null;
   }
 
+  async findByGtin(gtin: string): Promise<Food | null> {
+    return (await this.db.foods.where('gtin').equals(gtin).first()) ?? null;
+  }
+
   list(): Promise<Food[]> {
     return this.db.foods.orderBy('nameKey').toArray();
   }

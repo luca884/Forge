@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { DuplicateFoodError, InvalidFoodInputError, type Food } from '../food.entity';
+import { DuplicateFoodBarcodeError, DuplicateFoodError, InvalidFoodInputError, type Food } from '../food.entity';
 import { FoodRepository } from '../food.repository';
 import { InvalidMealEntryInputError, type MealEntry } from '../meal-entry.entity';
 import { MealEntryNotFoundError, MealEntryRepository } from '../meal-entry.repository';
@@ -49,13 +49,14 @@ const meal = (change: Partial<MealEntry> = {}): MealEntry => ({
 });
 
 describe('nutrition use cases', () => {
-  const foods = { save: jest.fn(), get: jest.fn(), findByNameKey: jest.fn(), list: jest.fn(), delete: jest.fn() };
+  const foods = { save: jest.fn(), get: jest.fn(), findByNameKey: jest.fn(), findByGtin: jest.fn(), list: jest.fn(), delete: jest.fn() };
   const meals = { save: jest.fn(), get: jest.fn(), delete: jest.fn(), listRange: jest.fn() };
 
   beforeEach(() => {
     for (const fn of [...Object.values(foods), ...Object.values(meals)]) fn.mockReset().mockResolvedValue(undefined);
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
     foods.findByNameKey.mockResolvedValue(null);
+    foods.findByGtin.mockResolvedValue(null);
     foods.get.mockResolvedValue(null);
     meals.get.mockResolvedValue(null);
     TestBed.configureTestingModule({
@@ -107,6 +108,71 @@ describe('nutrition use cases', () => {
     it('rejects an invalid food without saving', async () => {
       await expect(TestBed.inject(SaveFoodUseCase).execute(foodInput({ kcalPer100g: -1 }))).rejects.toThrow(InvalidFoodInputError);
       expect(foods.save).not.toHaveBeenCalled();
+    });
+
+    it('stores the barcode and the package serving with the food', async () => {
+      const saved = await TestBed.inject(SaveFoodUseCase).execute(
+        foodInput({ gtin: ' 4006 3813 33931 ', servingGrams: 30, servingLabel: ' 2 galletitas ' }),
+      );
+      expect(saved).toEqual({
+        id: 'new-id', name: 'Pollo', nameKey: 'pollo', kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6,
+        gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: NOW,
+      });
+      expect(foods.findByGtin).toHaveBeenCalledWith('4006381333931');
+      expect(foods.save).toHaveBeenCalledWith(saved);
+    });
+
+    it('rejects a barcode that another food already has and saves nothing', async () => {
+      foods.findByGtin.mockResolvedValue(food({ id: 'other', gtin: '4006381333931' }));
+      const run = TestBed.inject(SaveFoodUseCase).execute(foodInput({ gtin: '4006381333931' }));
+      await expect(run).rejects.toThrow(DuplicateFoodBarcodeError);
+      await expect(run).rejects.toThrow('Ya tenés un alimento con ese código de barras.');
+      expect(foods.save).not.toHaveBeenCalled();
+    });
+
+    it('rewrites a food keeping its own barcode', async () => {
+      foods.findByNameKey.mockResolvedValue(food({ id: 'f1' }));
+      foods.findByGtin.mockResolvedValue(food({ id: 'f1' }));
+      const saved = await TestBed.inject(SaveFoodUseCase).execute(foodInput({ id: 'f1', gtin: '4006381333931' }));
+      expect(saved.id).toBe('f1');
+      expect(saved.gtin).toBe('4006381333931');
+      expect(foods.save).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the package data of the stored food when the change does not mention it', async () => {
+      foods.get.mockResolvedValue(food({ id: 'f1', gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas' }));
+      const saved = await TestBed.inject(SaveFoodUseCase).execute(foodInput({ id: 'f1', name: 'Arroz blanco cocido', kcalPer100g: 131 }));
+
+      expect(saved).toEqual({
+        id: 'f1',
+        name: 'Arroz blanco cocido',
+        nameKey: 'arroz blanco cocido',
+        kcalPer100g: 131,
+        proteinPer100g: 31,
+        carbsPer100g: 0,
+        fatPer100g: 3.6,
+        gtin: '4006381333931',
+        servingGrams: 30,
+        servingLabel: '2 galletitas',
+        updatedAt: NOW,
+      });
+      expect(foods.get).toHaveBeenCalledWith('f1');
+      expect(foods.save).toHaveBeenCalledWith(saved);
+    });
+
+    it('removes the package data when the change says so explicitly', async () => {
+      foods.get.mockResolvedValue(food({ id: 'f1', gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas' }));
+      const saved = await TestBed.inject(SaveFoodUseCase).execute(
+        foodInput({ id: 'f1', gtin: undefined, servingGrams: undefined, servingLabel: undefined }),
+      );
+
+      expect(Object.keys(saved)).toEqual(['id', 'name', 'nameKey', 'kcalPer100g', 'proteinPer100g', 'carbsPer100g', 'fatPer100g', 'updatedAt']);
+      expect(foods.findByGtin).not.toHaveBeenCalled();
+    });
+
+    it('does not look up a barcode when the food has none', async () => {
+      await TestBed.inject(SaveFoodUseCase).execute(foodInput());
+      expect(foods.findByGtin).not.toHaveBeenCalled();
     });
   });
 

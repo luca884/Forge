@@ -184,6 +184,12 @@ export interface FoodRow {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  /** Código de barras del envase (GTIN): solo dígitos, único cuando está. Ausente = sin código. */
+  gtin?: string;
+  /** Gramos de la porción que declara el envase. */
+  servingGrams?: number;
+  /** Medida casera tal como la escribe el envase, texto libre. */
+  servingLabel?: string;
   updatedAt: number;
 }
 
@@ -266,6 +272,13 @@ export class ForgeDatabase extends Dexie {
     this.version(7).stores({
       foods: 'id, &nameKey',
       mealEntries: 'id, day',
+    });
+
+    // v8 — el código de barras del envase es opcional y único. Lo es solo cuando está: una fila sin
+    // `gtin` no entra al índice, así que dos alimentos sin código no chocan y las filas v7 siguen
+    // como estaban.
+    this.version(8).stores({
+      foods: 'id, &nameKey, &gtin',
     });
   }
 }

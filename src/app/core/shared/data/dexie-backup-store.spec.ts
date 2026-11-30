@@ -3,7 +3,10 @@
  */
 import { TestBed } from '@angular/core/testing';
 import { ForgeDatabaseService } from '@core/db/forge-database.service';
-import { BACKUP_TABLES, parseBackup, serializeBackup, type BackupData } from '../domain/backup/backup';
+import { DexieFoodRepository } from '@features/nutrition/data/dexie-food.repository';
+import { FoodRepository } from '@features/nutrition/domain/food.repository';
+import { SaveFoodUseCase } from '@features/nutrition/domain/use-cases/save-food.use-case';
+import { BACKUP_TABLES, InvalidBackupError, parseBackup, serializeBackup, type BackupData } from '../domain/backup/backup';
 import { DexieBackupStore } from './dexie-backup-store';
 
 const d = (iso: string) => new Date(iso);
@@ -25,7 +28,7 @@ function dataSet(tag: string): BackupData {
     activityTracks: [{ activityId: `a-${tag}`, points: [{ lat: 0, lon: 0, ele: 0, time: at.getTime() }, { lat: 0, lon: 0.001, ele: null, time: null }] }],
     healthDaily: [{ id: '2026-11-03', steps: 8123, distanceMeters: 6100, caloriesKcal: 2210, heartRate: { avg: 72, min: 51, max: 130, samples: 96 }, oxygenSaturation: null, syncedAt: at.getTime() }],
     bodyEntries: [{ id: '2026-11-03', weightKg: 82.4, waistCm: 84.5, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: 38, updatedAt: at.getTime() }],
-    foods: [{ id: `food-${tag}`, name: `Arroz ${tag}`, nameKey: `arroz ${tag}`, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: at.getTime() }],
+    foods: [{ id: `food-${tag}`, name: `Arroz ${tag}`, nameKey: `arroz ${tag}`, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: at.getTime() }],
     mealEntries: [{ id: `meal-${tag}`, day: '2026-11-03', meal: 'lunch', foodId: `food-${tag}`, foodName: `Arroz ${tag}`, grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: at.getTime() }],
   };
 }
@@ -43,7 +46,16 @@ describe('DexieBackupStore', () => {
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [ForgeDatabaseService, DexieBackupStore] });
+    TestBed.configureTestingModule({
+      providers: [
+        ForgeDatabaseService,
+        DexieBackupStore,
+        // El catálogo real: la prueba de abajo renombra un alimento guardado en esta misma base.
+        DexieFoodRepository,
+        SaveFoodUseCase,
+        { provide: FoodRepository, useClass: DexieFoodRepository },
+      ],
+    });
     db = TestBed.inject(ForgeDatabaseService);
     store = TestBed.inject(DexieBackupStore);
     await db.open();
@@ -123,6 +135,91 @@ describe('DexieBackupStore', () => {
 
     expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [] });
   });
+  it('after restoring a version 6 backup, a rename keeps the barcode and the package serving', async () => {
+    await seed(dataSet('a'));
+    const file = serializeBackup({ exportedAt: new Date(), data: await store.readAll() });
+    await store.replaceAll(dataSet('other'));
+    await store.replaceAll(parseBackup(file).data);
+    const mealsBefore = await db.table('mealEntries').toArray();
+
+    // Lo mismo que manda el formulario de edición al cambiar el nombre: no manda los campos del envase.
+    const foods = TestBed.inject(FoodRepository);
+    const renamed = await TestBed.inject(SaveFoodUseCase).execute({
+      id: 'food-a',
+      name: 'Arroz integral',
+      kcalPer100g: 131,
+      proteinPer100g: 2.8,
+      carbsPer100g: 27,
+      fatPer100g: 0.4,
+    });
+
+    expect(renamed).toEqual({
+      ...dataSet('a').foods[0]!,
+      name: 'Arroz integral',
+      nameKey: 'arroz integral',
+      kcalPer100g: 131,
+      proteinPer100g: 2.8,
+      carbsPer100g: 27,
+      fatPer100g: 0.4,
+      updatedAt: expect.any(Number),
+    });
+    expect(await foods.get('food-a')).toEqual(renamed);
+    // El código del envase sigue encontrando el alimento con su nombre nuevo.
+    expect((await foods.findByGtin('7790040000001'))?.name).toBe('Arroz integral');
+    // Los días ya registrados conservan su copia: renombrar el alimento no toca las comidas.
+    expect(await db.table('mealEntries').toArray()).toEqual(mealsBefore);
+  });
+
+  it('a version 6 backup keeps the barcode and the package serving of a food', async () => {
+    await seed(dataSet('a'));
+    const file = serializeBackup({ exportedAt: new Date(), data: await store.readAll() });
+    expect(parseBackup(file).data.foods).toEqual(dataSet('a').foods);
+
+    await store.replaceAll(dataSet('other'));
+    await store.replaceAll(parseBackup(file).data);
+    expect((await store.readAll()).foods).toEqual(dataSet('a').foods);
+  });
+
+  it('restores a version 5 backup, keeping its foods without a barcode or serving', async () => {
+    await seed(dataSet('current'));
+    const legacyFood = { id: 'food-legacy', name: 'Arroz viejo', nameKey: 'arroz viejo', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 5 };
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: { ...dataSet('legacy'), foods: [legacyFood] } }));
+    raw.version = 5;
+    await store.replaceAll(parseBackup(JSON.stringify(raw)).data);
+
+    expect((await store.readAll()).foods).toEqual([legacyFood]);
+    expect(await db.table('foods').count()).toBe(1);
+  });
+
+  it('a version 6 backup with an invalid barcode is rejected and the previous data stays', async () => {
+    await seed(dataSet('old'));
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
+    raw.data.foods[0].gtin = '7790040000000';
+
+    expect(() => parseBackup(JSON.stringify(raw))).toThrow(InvalidBackupError);
+    expect(await contents()).toEqual(dataSet('old'));
+  });
+
+  it('a backup with two foods sharing a barcode fails to restore and keeps the previous data', async () => {
+    await seed(dataSet('old'));
+    const incoming = dataSet('new');
+    const duplicated: BackupData = { ...incoming, foods: [incoming.foods[0]!, { ...incoming.foods[0]!, id: 'food-other', name: 'Arroz other', nameKey: 'arroz other' }] };
+    const parsed = parseBackup(serializeBackup({ exportedAt: new Date(), data: duplicated })).data;
+
+    await expect(store.replaceAll(parsed)).rejects.toThrow();
+    expect(await contents()).toEqual(dataSet('old'));
+  });
+
+  it('restores foods that carry no barcode: the absence does not collide', async () => {
+    const incoming = dataSet('new');
+    const { gtin: _gtin, servingGrams: _servingGrams, servingLabel: _servingLabel, ...plainFood } = incoming.foods[0]!;
+    const without: BackupData = { ...incoming, foods: [plainFood, { ...plainFood, id: 'food-other', name: 'Pan', nameKey: 'pan' }] };
+
+    await store.replaceAll(without);
+
+    expect(await db.table('foods').count()).toBe(2);
+  });
+
   it('a backup with two foods sharing a name key fails to restore and keeps the previous data', async () => {
     await seed(dataSet('old'));
     const incoming = dataSet('new');

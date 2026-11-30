@@ -1,9 +1,15 @@
 import { DomainError } from '@core/shared/domain/errors/domain-error';
+import { isGtin, normalizeGtin } from './food-barcode';
+import { MAX_MEAL_GRAMS } from './meal-entry.entity';
 
 /**
  * Un alimento del catálogo del usuario. Los valores son siempre cada 100 g; al comer se multiplican
  * por los gramos (ver `nutrientsOf`). `nameKey` es el nombre sin mayúsculas, tildes ni espacios de
  * más: dos alimentos no pueden tener el mismo.
+ *
+ * `gtin`, `servingGrams` y `servingLabel` son lo que dice el envase y son opcionales: un alimento
+ * cargado a mano puede no tener ninguno. Faltan de verdad (el campo no existe), nunca vacíos ni en
+ * cero.
  */
 export interface Food {
   readonly id: string;
@@ -13,6 +19,12 @@ export interface Food {
   readonly proteinPer100g: number;
   readonly carbsPer100g: number;
   readonly fatPer100g: number;
+  /** Código de barras del envase, solo dígitos y con su dígito verificador. Único entre alimentos. */
+  readonly gtin?: string;
+  /** Gramos de la porción que declara el envase ("30 g"). */
+  readonly servingGrams?: number;
+  /** Medida casera tal como la escribe el envase ("2 galletitas"), texto libre. */
+  readonly servingLabel?: string;
   /** Milisegundos desde epoch de la última vez que se guardó. */
   readonly updatedAt: number;
 }
@@ -23,6 +35,7 @@ export const MAX_FOOD_NAME_LENGTH = 80;
 /** La grasa pura tiene unas 900 kcal cada 100 g: nada real pasa de ahí. */
 export const MAX_KCAL_PER_100G = 900;
 export const MAX_MACROS_PER_100G = 100;
+export const MAX_SERVING_LABEL_LENGTH = 40;
 
 export class InvalidFoodInputError extends DomainError {
   constructor(reason: string) {
@@ -33,6 +46,13 @@ export class InvalidFoodInputError extends DomainError {
 export class DuplicateFoodError extends DomainError {
   constructor() {
     super('Ya tenés un alimento con ese nombre.', 'DuplicateFoodError');
+  }
+}
+
+/** Dos alimentos con el mismo código de barras harían que el código no encuentre uno solo. */
+export class DuplicateFoodBarcodeError extends DomainError {
+  constructor() {
+    super('Ya tenés un alimento con ese código de barras.', 'DuplicateFoodBarcodeError');
   }
 }
 
@@ -50,6 +70,34 @@ export function foodNameKey(name: string): string {
 
 function isValue(value: number): boolean {
   return Number.isFinite(value) && value >= 0;
+}
+
+/** `undefined` cuando el envase no lo dice o el campo quedó vacío: sin centinelas. */
+function readGtin(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'string') throw new InvalidFoodInputError('el código de barras no es válido');
+  const gtin = normalizeGtin(raw);
+  if (!isGtin(gtin)) throw new InvalidFoodInputError('el código de barras no es válido');
+  return gtin;
+}
+
+function readServingGrams(raw: number | undefined): number | undefined {
+  if (raw === undefined) return undefined;
+  if (!Number.isFinite(raw) || raw <= 0 || raw > MAX_MEAL_GRAMS) {
+    throw new InvalidFoodInputError(`los gramos de la porción tienen que ser mayores a 0 y hasta ${MAX_MEAL_GRAMS}`);
+  }
+  return raw;
+}
+
+/** Texto libre tal como lo escribe el envase; vacío cuenta como no dicho. */
+function readServingLabel(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const label = collapse(raw);
+  if (label === '') return undefined;
+  if (label.length > MAX_SERVING_LABEL_LENGTH) {
+    throw new InvalidFoodInputError(`la medida casera admite hasta ${MAX_SERVING_LABEL_LENGTH} caracteres`);
+  }
+  return label;
 }
 
 export function createFood(input: FoodInput): Food {
@@ -70,6 +118,12 @@ export function createFood(input: FoodInput): Food {
     );
   }
   if (!Number.isFinite(input.updatedAt)) throw new InvalidFoodInputError('la fecha de actualización no es válida');
+  const gtin = readGtin(input.gtin);
+  const servingGrams = readServingGrams(input.servingGrams);
+  const servingLabel = readServingLabel(input.servingLabel);
+  if (servingLabel !== undefined && servingGrams === undefined) {
+    throw new InvalidFoodInputError('la medida casera necesita los gramos de la porción');
+  }
   // Campo por campo: una propiedad de más en la entrada nunca llega a la base ni al respaldo.
   return {
     id: input.id,
@@ -79,6 +133,10 @@ export function createFood(input: FoodInput): Food {
     proteinPer100g: input.proteinPer100g,
     carbsPer100g: input.carbsPer100g,
     fatPer100g: input.fatPer100g,
+    // Los opcionales del envase solo existen cuando el envase los dice.
+    ...(gtin === undefined ? {} : { gtin }),
+    ...(servingGrams === undefined ? {} : { servingGrams }),
+    ...(servingLabel === undefined ? {} : { servingLabel }),
     updatedAt: input.updatedAt,
   };
 }

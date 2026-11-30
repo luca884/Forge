@@ -93,7 +93,7 @@ test.describe('J27 — Comidas por gramos', () => {
     expect(backup.data.mealEntries).toHaveLength(1);
   });
 
-  test('J27.3 — corregir un alimento no cambia las comidas ya cargadas, y todo viaja en el respaldo (versión 5)', async ({ page }) => {
+  test('J27.3 — corregir un alimento no cambia las comidas ya cargadas, y todo viaja en el respaldo (versión 6)', async ({ page }) => {
     await boot(page);
     await createFood(page, 'Arroz', ['130', '2,7', '28', '0,3']);
     await page.goto('/nutrition/meals/new');
@@ -118,7 +118,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(meals(page).getByRole('button', { name: 'Día siguiente' })).toBeDisabled();
 
     const backup = await exportBackup(page);
-    expect(backup.version).toBe(5);
+    expect(backup.version).toBe(6);
     expect(backup.data.foods).toMatchObject([{ name: 'Arroz', kcalPer100g: 200 }]);
     expect(backup.data.mealEntries).toMatchObject([{ foodName: 'Arroz', grams: 100, kcalPer100g: 130 }]);
   });
