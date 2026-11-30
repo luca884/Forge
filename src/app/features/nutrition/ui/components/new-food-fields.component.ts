@@ -15,11 +15,24 @@ import {
 } from '../format/food-portion';
 
 const NUTRIENTS = [
-  { control: 'kcalPer100g', label: 'Calorías (kcal)' },
-  { control: 'proteinPer100g', label: 'Proteína (g)' },
-  { control: 'carbsPer100g', label: 'Carbohidratos (g)' },
-  { control: 'fatPer100g', label: 'Grasas (g)' },
+  { key: 'kcal', control: 'kcalPer100g', label: 'Calorías (kcal)' },
+  { key: 'protein', control: 'proteinPer100g', label: 'Proteína (g)' },
+  { key: 'carbs', control: 'carbsPer100g', label: 'Carbohidratos (g)' },
+  { key: 'fat', control: 'fatPer100g', label: 'Grasas (g)' },
 ] as const;
+
+type NutrientKey = (typeof NUTRIENTS)[number]['key'];
+
+/** Los cuatro valores escritos tal cual, con la clave con la que se guardan. */
+type NutrientTexts = Record<NutrientKey, string>;
+
+/** Lo que se escribió al pasar a porciones, con el canónico exacto que había detrás de cada campo. */
+interface BasisSwitch {
+  readonly basis: NutrientBasis;
+  readonly texts: NutrientTexts;
+  readonly canonical: NutrientAmounts;
+  readonly serving: number;
+}
 
 export function createNewFoodForm() {
   const blank = () => new FormControl('', { nonNullable: true });
@@ -50,12 +63,22 @@ export function declaredServing(value: NewFoodFormValue): { servingGrams?: numbe
 }
 
 /** Los cuatro valores tal como están escritos, en la base elegida. */
-function writtenNutrients(value: NewFoodFormValue): NutrientAmounts {
+function writtenTexts(value: NewFoodFormValue): NutrientTexts {
   return {
-    kcal: parseDecimal(value.kcalPer100g),
-    protein: parseDecimal(value.proteinPer100g),
-    carbs: parseDecimal(value.carbsPer100g),
-    fat: parseDecimal(value.fatPer100g),
+    kcal: value.kcalPer100g,
+    protein: value.proteinPer100g,
+    carbs: value.carbsPer100g,
+    fat: value.fatPer100g,
+  };
+}
+
+function writtenNutrients(value: NewFoodFormValue): NutrientAmounts {
+  const texts = writtenTexts(value);
+  return {
+    kcal: parseDecimal(texts.kcal),
+    protein: parseDecimal(texts.protein),
+    carbs: parseDecimal(texts.carbs),
+    fat: parseDecimal(texts.fat),
   };
 }
 
@@ -65,6 +88,10 @@ function asInputFields({ kcal, protein, carbs, fat }: NutrientAmounts) {
 
 function text(value: number): string {
   return Number.isFinite(value) ? formatDecimal(value) : '';
+}
+
+function asTexts(values: NutrientAmounts): NutrientTexts {
+  return { kcal: text(values.kcal), protein: text(values.protein), carbs: text(values.carbs), fat: text(values.fat) };
 }
 
 /** Los valores en la forma canónica de 100 g; el envase puede venir escrito por porción. */
@@ -168,6 +195,12 @@ export class NewFoodFieldsComponent implements OnChanges, OnDestroy {
   protected readonly nutrients = NUTRIENTS;
   protected readonly bases = NUTRIENT_BASIS;
 
+  /**
+   * Lo que se escribió al pasar a valores por porción, por campo, con el canónico exacto que había
+   * detrás: un campo que sigue con el mismo texto no se editó y vuelve a su canónico sin redondear.
+   */
+  private readonly switched = signal<BasisSwitch | null>(null);
+
   protected readonly perServing = computed(() => this.current().nutrientBasis === NUTRIENT_BASIS.PER_SERVING);
   protected readonly serving = computed(() => servingOf(declaredServing(this.current())));
   protected readonly missingServing = computed(() => this.perServing() && this.serving() === null);
@@ -212,20 +245,48 @@ export class NewFoodFieldsComponent implements OnChanges, OnDestroy {
   /**
    * Cambia la base convirtiendo lo escrito, así el número que se ve nunca cambia de significado: con
    * los últimos gramos de porción válidos se puede volver a cada 100 g aunque el envase ya no los diga.
+   * Al volver, cada campo que no se editó recupera su canónico exacto: ir y venir no lo mueve.
    */
   protected useBasis(basis: NutrientBasis): void {
     const value = this.current();
     const grams = this.convertServing();
     if (basis === value.nutrientBasis || grams === null) return;
-    const written = writtenNutrients(value);
-    const converted = basis === NUTRIENT_BASIS.PER_SERVING
-      ? perServingFrom100g(written, grams)
-      : per100gFromServing(written, grams);
+    if (basis === NUTRIENT_BASIS.PER_SERVING) {
+      const canonical = writtenNutrients(value);
+      const shown = asTexts(perServingFrom100g(canonical, grams));
+      this.writeNutrients(shown);
+      this.setBasis(basis);
+      this.switched.set({ basis, texts: shown, canonical, serving: grams });
+      return;
+    }
+    const previous = this.switched();
+    // Solo sirve el recuerdo de la misma porción: si la masa cambió, la conversión visible manda.
+    const kept = previous !== null && previous.basis === NUTRIENT_BASIS.PER_SERVING && previous.serving === grams
+      ? previous
+      : null;
+    const texts = writtenTexts(value);
+    const converted = per100gFromServing(writtenNutrients(value), grams);
+    const pick = (key: NutrientKey, fallback: number): number =>
+      kept !== null && texts[key] === kept.texts[key] ? kept.canonical[key] : fallback;
+    this.writeNutrients(asTexts({
+      kcal: pick('kcal', converted.kcal),
+      protein: pick('protein', converted.protein),
+      carbs: pick('carbs', converted.carbs),
+      fat: pick('fat', converted.fat),
+    }));
+    this.switched.set(null);
+    this.setBasis(basis);
+  }
+
+  private writeNutrients(texts: NutrientTexts): void {
     const controls = this.form().controls;
-    controls.kcalPer100g.setValue(text(converted.kcal));
-    controls.proteinPer100g.setValue(text(converted.protein));
-    controls.carbsPer100g.setValue(text(converted.carbs));
-    controls.fatPer100g.setValue(text(converted.fat));
-    controls.nutrientBasis.setValue(basis);
+    controls.kcalPer100g.setValue(texts.kcal);
+    controls.proteinPer100g.setValue(texts.protein);
+    controls.carbsPer100g.setValue(texts.carbs);
+    controls.fatPer100g.setValue(texts.fat);
+  }
+
+  private setBasis(basis: NutrientBasis): void {
+    this.form().controls.nutrientBasis.setValue(basis);
   }
 }

@@ -1,8 +1,6 @@
 import { localDayId } from '@features/health/domain/local-day';
 import { createFood } from '../../domain/food.entity';
-import {
-  click, currentUrl, field, openCatalog, renderCatalog, rice, riceSummary, seedCatalog, typeIn, view,
-} from './catalog.testing';
+import { click, currentUrl, field, openCatalog, rice, riceSummary, seedCatalog, typeIn, view } from './catalog.testing';
 import { alertText, editDay, enterFood, foodCatalog, moment, newMealUrl, savedMeals, setupMealForm } from './meal-form.testing';
 
 const chicken = createFood({
@@ -219,28 +217,51 @@ describe('MealFormPage: new meal', () => {
     expect((await savedMeals())[0]?.grams).toBe(50);
   });
 
-  it('si el alimento nuevo pierde su porción sigue en gramos con lo ya medido', async () => {
+  it.each([['30', '0,5', '15'], ['300', '', '50'], ['100', '2', '200']])(
+    'si el alimento nuevo pierde su porción de %s g, los gramos medidos no derivan',
+    async (serving, portion, grams) => {
+      const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+      await enterFood(page, 'Pollo');
+      typeIn(page, 'Porción del envase (g)', serving);
+      if (portion === '') typeIn(page, 'Gramos', grams);
+      page.detectChanges();
+      await click(page, 'Porciones');
+      if (portion !== '') typeIn(page, 'Porciones', portion);
+      page.detectChanges();
+      expect(view(page).textContent).toContain(`= ${grams} g`);
+
+      typeIn(page, 'Porción del envase (g)', '');
+      page.detectChanges();
+      expect(field(page, 'Gramos').value).toBe(grams);
+      expect(view(page).textContent).not.toContain('Porciones');
+      await click(page, 'Guardar');
+
+      expect(currentUrl()).toBe('/health');
+      const [saved] = await foodCatalog().list();
+      expect(saved).toEqual({ ...chicken, updatedAt: expect.any(Number) });
+      expect(saved).not.toHaveProperty('servingGrams');
+      expect(saved).not.toHaveProperty('servingLabel');
+      expect((await savedMeals())[0]?.grams).toBe(Number(grams));
+    },
+  );
+
+  it('al editar la porción a mano, la vuelta a gramos usa la última porción válida', async () => {
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
     await enterFood(page, 'Pollo');
-    typeIn(page, 'Porción del envase (g)', '100');
+    typeIn(page, 'Porción del envase (g)', '300');
+    typeIn(page, 'Gramos', '50');
     page.detectChanges();
     await click(page, 'Porciones');
-    typeIn(page, 'Porciones', '2');
+    expect(field(page, 'Porciones').value).toBe('0,167');
+    expect(view(page).textContent).toContain('= 50 g');
+
+    typeIn(page, 'Porciones', '0,2');
     page.detectChanges();
-    expect(view(page).textContent).toContain('Aporta: 330 kcal · P 62 g · C 0 g · G 7,2 g');
+    expect(view(page).textContent).toContain('= 60 g');
 
     typeIn(page, 'Porción del envase (g)', '');
-    await renderCatalog(page);
-    expect(field(page, 'Gramos').value).toBe('200');
-    expect(view(page).textContent).not.toContain('Porciones');
-    await click(page, 'Guardar');
-
-    expect(currentUrl()).toBe('/health');
-    const [saved] = await foodCatalog().list();
-    expect(saved).toEqual({ ...chicken, updatedAt: expect.any(Number) });
-    expect(Object.keys(saved ?? {})).not.toContain('servingGrams');
-    expect(Object.keys(saved ?? {})).not.toContain('servingLabel');
-    expect((await savedMeals())[0]?.grams).toBe(200);
+    page.detectChanges();
+    expect(field(page, 'Gramos').value).toBe('60');
   });
 
   it('no inventa una cantidad cuando lo escrito no es un número', async () => {

@@ -95,7 +95,14 @@ export function createMealFormDraft(query: ParamMap, entry: Signal<MealEntry | n
     if (remembered === null) return;
     lastServing.set(null);
     if (chosenBasis() !== PORTION_BASIS.PORTIONS) return;
-    const measured = gramsOfPortions(parseDecimal(form.getRawValue().portions), remembered);
+    const { portions } = form.getRawValue();
+    const kept = switched();
+    // Si la fracción no se tocó, el monto medido antes del cambio de base sigue siendo el válido: la
+    // fracción redondeada (0,167 de 300 g) no puede decidir los gramos que ya se habían medido (50 g).
+    const measured = kept !== null && kept.basis === PORTION_BASIS.PORTIONS
+      && kept.text === portions && kept.serving === remembered
+      ? kept.grams
+      : gramsOfPortions(parseDecimal(portions), remembered);
     chosenBasis.set(PORTION_BASIS.GRAMS);
     switched.set(null);
     form.controls.grams.setValue(Number.isFinite(measured) && measured > 0 ? formatDecimal(measured) : '');

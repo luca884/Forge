@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { RouterTestingHarness } from '@angular/router/testing';
 import { DexieFoodRepository } from '../../data/dexie-food.repository';
 import { click, currentUrl, field, openCatalog, rice, riceSummary, rows, seedCatalog, setupCatalog, typeIn, view } from './catalog.testing';
+import { mealStorage, riceMeal, savedMeals } from './meal-form.testing';
 
 const catalogUrl = '/nutrition/foods';
 const newUrl = `${catalogUrl}/new`;
@@ -246,6 +247,37 @@ describe('FoodFormPage', () => {
     expect(Object.keys(saved ?? {})).not.toContain('servingGrams');
     expect(Object.keys(saved ?? {})).not.toContain('servingLabel');
   });
+
+  it.each([['30', 130], ['3', 130.2]])(
+    'quita la porción de %s g y guarda el mismo canónico sin tocar el código de barras',
+    async (serving, kcalPer100g) => {
+      await seedCatalog({
+        ...rice, gtin: '4006381333931', kcalPer100g, servingGrams: Number(serving), servingLabel: '1 cucharadita',
+      });
+      await mealStorage().save(riceMeal);
+      const harness = await openCatalog(editUrl);
+
+      await click(harness, 'Por porción');
+      typeIn(harness, 'Porción del envase (g)', '');
+      typeIn(harness, 'Medida casera', '');
+      await click(harness, 'Guardar');
+      expect(error(harness)).toBe(
+        'Alimento no válido: para cargar los valores por porción, poné los gramos de la porción',
+      );
+      expect(currentUrl()).toBe(editUrl);
+      expect(await foods().get('arroz')).toMatchObject({ gtin: '4006381333931', kcalPer100g, servingGrams: Number(serving) });
+
+      await click(harness, 'Cada 100 g');
+      await click(harness, 'Guardar');
+
+      expect(currentUrl()).toBe(catalogUrl);
+      const saved = await foods().get('arroz');
+      expect(saved).toMatchObject({ gtin: '4006381333931', kcalPer100g });
+      expect(saved).not.toHaveProperty('servingGrams');
+      expect(saved).not.toHaveProperty('servingLabel');
+      expect(await savedMeals()).toEqual([riceMeal]);
+    },
+  );
 
   it('avisa que la medida casera necesita los gramos de la porción', async () => {
     const harness = await openCatalog(newUrl);

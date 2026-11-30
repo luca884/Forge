@@ -209,6 +209,43 @@ describe('NewFoodFieldsComponent', () => {
       .toThrow('Alimento no válido: para cargar los valores por porción, poné los gramos de la porción');
   });
 
+  it('al volver a cada 100 g conserva el canónico exacto que no se editó', () => {
+    const fields = render();
+    fields.type('Porción del envase (g)', '3');
+    fields.type('Calorías (kcal)', '130,2');
+    fields.type('Proteína (g)', '10');
+    fields.type('Carbohidratos (g)', '20');
+    fields.type('Grasas (g)', '5');
+
+    fields.press('Por porción');
+    expect(inputByLabel(fields.root, 'Calorías (kcal)').value).toBe('3,91');
+
+    fields.type('Porción del envase (g)', '');
+    fields.press('Cada 100 g');
+    expect(inputByLabel(fields.root, 'Calorías (kcal)').value).toBe('130,2');
+    expect(inputByLabel(fields.root, 'Proteína (g)').value).toBe('10');
+    expect(inputByLabel(fields.root, 'Carbohidratos (g)').value).toBe('20');
+    expect(inputByLabel(fields.root, 'Grasas (g)').value).toBe('5');
+    expect(newFoodInput(fields.form.getRawValue()).kcalPer100g).toBe(130.2);
+  });
+
+  it('convierte solo el valor por porción que se editó y conserva los demás', () => {
+    const fields = render();
+    fields.type('Porción del envase (g)', '3');
+    fields.type('Calorías (kcal)', '130,2');
+    fields.type('Proteína (g)', '10');
+    fields.type('Carbohidratos (g)', '20');
+    fields.type('Grasas (g)', '5');
+
+    fields.press('Por porción');
+    fields.type('Calorías (kcal)', '4');
+    fields.press('Cada 100 g');
+    expect(inputByLabel(fields.root, 'Calorías (kcal)').value).toBe('133,3');
+    expect(inputByLabel(fields.root, 'Proteína (g)').value).toBe('10');
+    expect(inputByLabel(fields.root, 'Carbohidratos (g)').value).toBe('20');
+    expect(inputByLabel(fields.root, 'Grasas (g)').value).toBe('5');
+  });
+
   it('si los gramos de la porción cambian, mantiene la base y muestra la conversión', () => {
     const fields = render();
 
