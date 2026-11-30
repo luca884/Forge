@@ -34,10 +34,35 @@
           <fg-new-food-fields [form]="draft.foodForm" />
           <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
         } @else {
-          <fg-food-picker [foods]="foods() ?? []" (chosen)="draft.selectedFood.set($event)" (newFood)="onNewFood()" />
+          <fg-food-picker [foods]="foods() ?? []" (chosen)="onChosen($event)" (newFood)="onNewFood()" />
         }
 
-        <fg-input label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
+        @if (draft.servingReference(); as reference) {
+          <p class="t-caption text-ink-2">Porción del envase: {{ reference }}</p>
+        }
+
+        @if (draft.servingReference() !== null) {
+          <div class="flex gap-2" role="group" aria-label="Cómo registrás la cantidad">
+            <button type="button" fg-button size="sm"
+              [variant]="draft.portionBasis() === bases.PORTIONS ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="draft.portionBasis() === bases.PORTIONS"
+              (click)="draft.usePortions()">Porciones</button>
+            <button type="button" fg-button size="sm"
+              [variant]="draft.portionBasis() === bases.GRAMS ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="draft.portionBasis() === bases.GRAMS"
+              (click)="draft.useGrams()">Gramos</button>
+          </div>
+        }
+
+        @if (draft.portionBasis() === bases.PORTIONS) {
+          <fg-input label="Porciones" inputmode="decimal" [tabularNums]="true" formControlName="portions" />
+          @if (draft.portionHint(); as hint) {
+            <p class="t-body-sm text-ink-2 tabular-nums">{{ hint }}</p>
+          }
+        } @else {
+          <fg-input label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
+        }
+
         @if (draft.preview(); as text) {
           <p class="t-body-sm text-ink-2 tabular-nums" aria-live="polite">{{ text }}</p>
         }

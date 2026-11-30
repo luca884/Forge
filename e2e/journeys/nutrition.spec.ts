@@ -123,3 +123,40 @@ test.describe('J27 — Comidas por gramos', () => {
     expect(backup.data.mealEntries).toMatchObject([{ foodName: 'Arroz', grams: 100, kcalPer100g: 130 }]);
   });
 });
+
+test.describe('J28 — Porciones del envase', () => {
+  test('J28.1 — carga los valores como los imprime el envase y registra media porción', async ({ page }) => {
+    await boot(page);
+    await page.goto('/nutrition/foods/new');
+    await page.getByLabel('Nombre').fill('Galletitas de agua');
+    await page.getByLabel('Porción del envase (g)').fill('30');
+    await page.getByLabel('Medida casera').fill('2 galletitas');
+    await page.getByRole('button', { name: 'Por porción' }).click();
+    await expect(page.getByText('Valores por porción (30 g)')).toBeVisible();
+
+    await page.getByLabel('Calorías (kcal)').fill('100');
+    await page.getByLabel('Proteína (g)').fill('10');
+    await page.getByLabel('Carbohidratos (g)').fill('18');
+    await page.getByLabel('Grasas (g)').fill('2');
+    await expect(page.getByText('Equivale a 333,3 kcal · P 33,3 g · C 60 g · G 6,7 g cada 100 g')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+
+    await expect(page).toHaveURL(/\/nutrition\/foods$/);
+    await expect(page.getByText('333,3 kcal · P 33,3 g · C 60 g · G 6,7 g cada 100 g')).toBeVisible();
+
+    await page.goto('/nutrition/meals/new');
+    await page.getByRole('button', { name: 'Galletitas de agua', exact: true }).click();
+    await expect(page.getByText('Porción del envase: 2 galletitas · 30 g')).toBeVisible();
+    await expect(page.getByLabel('Porciones', { exact: true })).toHaveValue('1');
+    await expect(page.getByText('Aporta: 100 kcal · P 10 g · C 18 g · G 2 g')).toBeVisible();
+
+    await page.getByLabel('Porciones', { exact: true }).fill('0,5');
+    await expect(page.getByText('Aporta: 50 kcal · P 5 g · C 9 g · G 1 g')).toBeVisible();
+    await page.getByRole('button', { name: 'Gramos', exact: true }).click();
+    await expect(page.getByLabel('Gramos', { exact: true })).toHaveValue('15');
+
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(meals(page).getByText('Galletitas de agua · 15 g · 50 kcal')).toBeVisible();
+  });
+});

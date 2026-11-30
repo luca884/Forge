@@ -1,24 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
+import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { FoodRepository } from '../../domain/food.repository';
 import { DeleteFoodUseCase } from '../../domain/use-cases/delete-food.use-case';
 import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
-import { formatDecimal, parseDecimal } from '../format/food-format';
-
-const NUTRIENTS = [
-  { control: 'kcalPer100g', label: 'Calorías (kcal)' },
-  { control: 'proteinPer100g', label: 'Proteína (g)' },
-  { control: 'carbsPer100g', label: 'Carbohidratos (g)' },
-  { control: 'fatPer100g', label: 'Grasas (g)' },
-] as const;
+import { createNewFoodForm, newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
+import { formatDecimal } from '../format/food-format';
+import { NUTRIENT_BASIS } from '../format/food-portion';
 
 @Component({
   selector: 'fg-food-form-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FgPageHeaderComponent, FgInputComponent, FgButtonComponent, FgCardComponent],
+  imports: [ReactiveFormsModule, FgPageHeaderComponent, FgButtonComponent, FgCardComponent, NewFoodFieldsComponent],
   template: `
     <fg-page-header
       [title]="editingId === null ? 'Nuevo alimento' : 'Editar alimento'"
@@ -32,22 +27,7 @@ const NUTRIENTS = [
       } @else if (isReady()) {
         <fg-card>
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-            <fg-input label="Nombre" formControlName="name" required />
-
-            <fieldset>
-              <legend class="t-caption text-ink-2 mb-1.5">Valores cada 100 g</legend>
-              <div class="grid grid-cols-2 gap-3">
-                @for (nutrient of nutrients; track nutrient.control) {
-                  <fg-input
-                    [label]="nutrient.label"
-                    inputmode="decimal"
-                    [tabularNums]="true"
-                    [formControlName]="nutrient.control"
-                    required
-                  />
-                }
-              </div>
-            </fieldset>
+            <fg-new-food-fields [form]="form" />
 
             <button type="submit" fg-button variant="primary" size="lg" class="w-full" [disabled]="isBusy()">
               Guardar
@@ -83,19 +63,12 @@ export class FoodFormPage implements OnInit {
   private readonly deleteFood = inject(DeleteFoodUseCase);
 
   protected readonly editingId = inject(ActivatedRoute).snapshot.paramMap.get('id');
-  protected readonly nutrients = NUTRIENTS;
   protected readonly isLoading = signal(this.editingId !== null);
   protected readonly isReady = signal(this.editingId === null);
   protected readonly isBusy = signal(false);
   protected readonly formError = signal<string | null>(null);
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    name: '',
-    kcalPer100g: '',
-    proteinPer100g: '',
-    carbsPer100g: '',
-    fatPer100g: '',
-  });
+  protected readonly form = createNewFoodForm();
 
   ngOnInit(): void {
     if (this.editingId !== null) void this.load(this.editingId);
@@ -108,12 +81,16 @@ export class FoodFormPage implements OnInit {
         this.formError.set('No existe ese alimento.');
         return;
       }
+      // El código de barras no se edita en esta pantalla (llega con el escaneo): no se toca.
       this.form.setValue({
         name: food.name,
+        nutrientBasis: NUTRIENT_BASIS.PER_100G,
         kcalPer100g: formatDecimal(food.kcalPer100g),
         proteinPer100g: formatDecimal(food.proteinPer100g),
         carbsPer100g: formatDecimal(food.carbsPer100g),
         fatPer100g: formatDecimal(food.fatPer100g),
+        servingGrams: food.servingGrams === undefined ? '' : formatDecimal(food.servingGrams),
+        servingLabel: food.servingLabel ?? '',
       });
       this.isReady.set(true);
     } catch (err) {
@@ -128,12 +105,8 @@ export class FoodFormPage implements OnInit {
     // El caso de uso valida también los campos vacíos y devuelve el mensaje del dominio.
     void this.commit(
       () => this.saveFood.execute({
-        id: this.editingId ?? undefined,
-        name: value.name,
-        kcalPer100g: parseDecimal(value.kcalPer100g),
-        proteinPer100g: parseDecimal(value.proteinPer100g),
-        carbsPer100g: parseDecimal(value.carbsPer100g),
-        fatPer100g: parseDecimal(value.fatPer100g),
+        ...newFoodInput(value),
+        ...(this.editingId === null ? {} : { id: this.editingId }),
       }),
       'No se pudo guardar el alimento.',
     );

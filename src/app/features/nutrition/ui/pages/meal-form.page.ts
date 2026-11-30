@@ -14,7 +14,8 @@ import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
 import { UpdateMealEntryUseCase } from '../../domain/use-cases/update-meal-entry.use-case';
 import { FoodPickerComponent } from '../components/food-picker.component';
 import { newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
-import { formatDecimal, formatFoodNutrients, parseDecimal } from '../format/food-format';
+import { formatDecimal, formatFoodNutrients } from '../format/food-format';
+import { PORTION_BASIS } from '../format/food-portion';
 import { MEAL_LABELS } from '../format/meal-format';
 import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
 
@@ -39,6 +40,7 @@ export class MealFormPage implements OnInit {
   protected readonly editingId = this.route.paramMap.get('id');
   protected readonly meals = MEALS;
   protected readonly mealLabels = MEAL_LABELS;
+  protected readonly bases = PORTION_BASIS;
   protected readonly formatNutrients = formatFoodNutrients;
   protected readonly foods = signal<Food[] | null>(null);
   protected readonly entry = signal<MealEntry | null>(null);
@@ -58,7 +60,10 @@ export class MealFormPage implements OnInit {
       else {
         const entry = await this.getEntry.execute(this.editingId);
         if (entry === null) throw new MealEntryNotFoundError();
-        this.draft.form.setValue({ day: entry.day, meal: entry.meal, grams: formatDecimal(entry.grams) });
+        // Los gramos se editan tal como se guardaron: la porción del catálogo no los vuelve a resolver.
+        this.draft.form.setValue({
+          day: entry.day, meal: entry.meal, grams: formatDecimal(entry.grams), portions: '',
+        });
         this.entry.set(entry);
       }
     } catch (err) {
@@ -66,6 +71,11 @@ export class MealFormPage implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  /** Un alimento con porción del envase arranca en una porción; el resto, en gramos. */
+  protected onChosen(food: Food): void {
+    this.draft.choose(food);
   }
 
   protected onNewFood(): void {
@@ -78,10 +88,10 @@ export class MealFormPage implements OnInit {
   }
 
   private async save(): Promise<void> {
-    const { form, foodForm, selectedFood, inlineFood } = this.draft;
-    const { day, meal, grams } = form.getRawValue();
+    const { form, foodForm, selectedFood, inlineFood, grams } = this.draft;
+    const { day, meal } = form.getRawValue();
     if (day > localDayId(new Date())) throw new Error('La fecha no puede ser futura.');
-    const change = { day, meal, grams: parseDecimal(grams) };
+    const change = { day, meal, grams: grams() };
     if (this.editingId !== null) {
       await this.updateEntry.execute(this.editingId, change);
       return;

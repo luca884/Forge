@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import type { RouterTestingHarness } from '@angular/router/testing';
+import { DexieFoodRepository } from '../../data/dexie-food.repository';
 import { click, currentUrl, field, openCatalog, rice, riceSummary, rows, seedCatalog, setupCatalog, typeIn, view } from './catalog.testing';
 
 const catalogUrl = '/nutrition/foods';
@@ -18,6 +20,10 @@ function fill(harness: RouterTestingHarness, overrides: Partial<typeof values> =
 
 function error(harness: RouterTestingHarness): string | undefined {
   return view(harness).querySelector('[role="alert"]')?.textContent?.trim();
+}
+
+function foods(): DexieFoodRepository {
+  return TestBed.inject(DexieFoodRepository);
 }
 
 describe('FoodFormPage', () => {
@@ -121,5 +127,135 @@ describe('FoodFormPage', () => {
     await click(harness, 'Volver');
     expect(currentUrl()).toBe(catalogUrl);
     expect(rows(harness)).toEqual([]);
+  });
+
+  it('guarda la porción del envase y la medida casera tal como las escribe el envase', async () => {
+    const harness = await openCatalog(newUrl);
+    fill(harness);
+    typeIn(harness, 'Porción del envase (g)', '30');
+    typeIn(harness, 'Medida casera', '2 galletitas');
+
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(catalogUrl);
+    expect(error(harness)).toBeUndefined();
+    expect(rows(harness)).toEqual([`Arroz ${riceSummary}`]);
+    expect(await foods().get('nuevo')).toMatchObject({ servingGrams: 30, servingLabel: '2 galletitas' });
+  });
+
+  it('edita la porción sin tocar el código de barras', async () => {
+    await seedCatalog({ ...rice, gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas' });
+    const harness = await openCatalog(editUrl);
+    expect(field(harness, 'Porción del envase (g)').value).toBe('30');
+    expect(field(harness, 'Medida casera').value).toBe('2 galletitas');
+
+    typeIn(harness, 'Porción del envase (g)', '35');
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(catalogUrl);
+    expect(await foods().get('arroz')).toMatchObject({
+      gtin: '4006381333931', servingGrams: 35, servingLabel: '2 galletitas', kcalPer100g: 130,
+    });
+  });
+
+  it('borra la porción del envase solo cuando los campos se vacían', async () => {
+    await seedCatalog({ ...rice, gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas' });
+    const harness = await openCatalog(editUrl);
+
+    typeIn(harness, 'Porción del envase (g)', '');
+    typeIn(harness, 'Medida casera', '');
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(catalogUrl);
+    const saved = await foods().get('arroz');
+    expect(saved).toMatchObject({ gtin: '4006381333931' });
+    expect(Object.keys(saved ?? {})).not.toContain('servingGrams');
+    expect(Object.keys(saved ?? {})).not.toContain('servingLabel');
+  });
+
+  it('carga los valores como los imprime el envase y los guarda cada 100 g', async () => {
+    const harness = await openCatalog(newUrl);
+    typeIn(harness, 'Nombre', 'Yogur entero');
+    typeIn(harness, 'Porción del envase (g)', '190');
+    harness.detectChanges();
+
+    await click(harness, 'Por porción');
+    expect(view(harness).querySelector('legend')?.textContent).toBe('Valores por porción (190 g)');
+    typeIn(harness, 'Calorías (kcal)', '100');
+    typeIn(harness, 'Proteína (g)', '5');
+    typeIn(harness, 'Carbohidratos (g)', '12');
+    typeIn(harness, 'Grasas (g)', '3');
+
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(catalogUrl);
+    expect(error(harness)).toBeUndefined();
+    expect(rows(harness)).toEqual(['Yogur entero 52,6 kcal · P 2,6 g · C 6,3 g · G 1,6 g cada 100 g']);
+    expect(await foods().get('nuevo')).toMatchObject({
+      kcalPer100g: 52.6, proteinPer100g: 2.6, carbsPer100g: 6.3, fatPer100g: 1.6, servingGrams: 190,
+    });
+  });
+
+  it('no deja cargar valores por porción sin los gramos de la porción y avisa', async () => {
+    const harness = await openCatalog(newUrl);
+    typeIn(harness, 'Nombre', 'Yogur entero');
+    typeIn(harness, 'Porción del envase (g)', '190');
+    harness.detectChanges();
+    await click(harness, 'Por porción');
+    typeIn(harness, 'Calorías (kcal)', '100');
+    typeIn(harness, 'Porción del envase (g)', '');
+    harness.detectChanges();
+    expect(view(harness).textContent).toContain('Poné los gramos de la porción para cargar los valores por porción.');
+
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(newUrl);
+    expect(error(harness)).toBe(
+      'Alimento no válido: para cargar los valores por porción, poné los gramos de la porción',
+    );
+    expect(await foods().list()).toEqual([]);
+
+    await click(harness, 'Volver');
+    expect(rows(harness)).toEqual([]);
+    expect(view(harness).textContent).toContain('Todavía no cargaste alimentos.');
+  });
+
+  it('vuelve a cada 100 g con la última porción válida y quita el envase sin tocar el código de barras', async () => {
+    await seedCatalog({ ...rice, gtin: '4006381333931', servingGrams: 30, servingLabel: '2 galletitas' });
+    const harness = await openCatalog(editUrl);
+
+    await click(harness, 'Por porción');
+    expect(field(harness, 'Calorías (kcal)').value).toBe('39');
+
+    typeIn(harness, 'Porción del envase (g)', '');
+    typeIn(harness, 'Medida casera', '');
+    harness.detectChanges();
+    expect(view(harness).textContent).toContain('Poné los gramos de la porción para cargar los valores por porción.');
+    await click(harness, 'Cada 100 g');
+    expect(field(harness, 'Calorías (kcal)').value).toBe('130');
+    expect(field(harness, 'Proteína (g)').value).toBe('2,7');
+    expect(field(harness, 'Carbohidratos (g)').value).toBe('28');
+    expect(field(harness, 'Grasas (g)').value).toBe('0,3');
+
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(catalogUrl);
+    expect(error(harness)).toBeUndefined();
+    const saved = await foods().get('arroz');
+    expect(saved).toMatchObject({ gtin: '4006381333931', kcalPer100g: 130, proteinPer100g: 2.7 });
+    expect(Object.keys(saved ?? {})).not.toContain('servingGrams');
+    expect(Object.keys(saved ?? {})).not.toContain('servingLabel');
+  });
+
+  it('avisa que la medida casera necesita los gramos de la porción', async () => {
+    const harness = await openCatalog(newUrl);
+    fill(harness);
+    typeIn(harness, 'Medida casera', '2 galletitas');
+
+    await click(harness, 'Guardar');
+
+    expect(currentUrl()).toBe(newUrl);
+    expect(error(harness)).toBe('Alimento no válido: la medida casera necesita los gramos de la porción');
+    expect(await foods().list()).toEqual([]);
   });
 });

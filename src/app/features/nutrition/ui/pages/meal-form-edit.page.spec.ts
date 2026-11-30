@@ -32,6 +32,24 @@ describe('MealFormPage: editing', () => {
     expect(await foodCatalog().list()).toEqual([createFood(correctedRice)]);
   });
 
+  it('no vuelve a resolver los gramos desde el catálogo al editar', async () => {
+    await seedCatalog({ ...rice, servingGrams: 30, servingLabel: '2 galletitas' });
+    await mealStorage().save({ ...riceMeal, grams: 75 });
+    const page = await openCatalog(editMealUrl);
+    expect(field(page, 'Gramos').value).toBe('75');
+    expect(view(page).textContent).not.toContain('2 galletitas');
+    expect(field(page, 'Día').value).toBe(riceMeal.day);
+
+    typeIn(page, 'Gramos', '90');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await savedMeals()).toEqual([{ ...riceMeal, grams: 90, updatedAt: expect.any(Number) }]);
+    expect(await foodCatalog().list()).toEqual([
+      createFood({ ...rice, servingGrams: 30, servingLabel: '2 galletitas' }),
+    ]);
+  });
+
   it('deletes only the meal and returns to health', async () => {
     await seedCatalog(rice);
     await mealStorage().save(riceMeal);

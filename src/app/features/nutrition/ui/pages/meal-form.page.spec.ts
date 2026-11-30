@@ -1,10 +1,20 @@
 import { localDayId } from '@features/health/domain/local-day';
 import { createFood } from '../../domain/food.entity';
-import { click, currentUrl, field, openCatalog, rice, riceSummary, seedCatalog, typeIn, view } from './catalog.testing';
+import {
+  click, currentUrl, field, openCatalog, renderCatalog, rice, riceSummary, seedCatalog, typeIn, view,
+} from './catalog.testing';
 import { alertText, editDay, enterFood, foodCatalog, moment, newMealUrl, savedMeals, setupMealForm } from './meal-form.testing';
 
 const chicken = createFood({
   ...rice, id: 'nuevo', name: 'Pollo', kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6,
+});
+const biscuits = createFood({
+  ...rice, id: 'galletitas', name: 'Galletitas', kcalPer100g: 400, proteinPer100g: 6,
+  carbsPer100g: 60, fatPer100g: 12, servingGrams: 30, servingLabel: '2 galletitas',
+});
+const bulkCereals = createFood({
+  ...rice, id: 'cereales', name: 'Cereales', kcalPer100g: 370, proteinPer100g: 8,
+  carbsPer100g: 80, fatPer100g: 3, servingGrams: 40,
 });
 const gramsError = 'Comida no válida: los gramos deben ser mayores a 0 y de hasta 10000';
 
@@ -91,6 +101,162 @@ describe('MealFormPage: new meal', () => {
     expect(currentUrl()).toBe(newMealUrl);
     expect(await savedMeals()).toEqual([]);
     expect(await foodCatalog().list()).toEqual([createFood(rice)]);
+  });
+
+  it('arranca en una porción del envase y registra su fracción con coma decimal', async () => {
+    await seedCatalog(biscuits);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
+
+    await click(page, 'Galletitas');
+    expect(field(page, 'Porciones').value).toBe('1');
+    expect(view(page).textContent).toContain('2 galletitas · 30 g');
+    expect(view(page).textContent).toContain('Aporta: 120 kcal · P 1,8 g · C 18 g · G 3,6 g');
+
+    typeIn(page, 'Porciones', '0,5');
+    page.detectChanges();
+    expect(field(page, 'Porciones').inputMode).toBe('decimal');
+    expect(view(page).textContent).toContain('Aporta: 60 kcal · P 0,9 g · C 9 g · G 1,8 g');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await savedMeals()).toEqual([{
+      id: 'nuevo', foodId: 'galletitas', foodName: 'Galletitas', day: editDay, meal: 'dinner', grams: 15,
+      kcalPer100g: 400, proteinPer100g: 6, carbsPer100g: 60, fatPer100g: 12, updatedAt: expect.any(Number),
+    }]);
+  });
+
+  it('pasa de porciones a gramos medidos sin reinterpretar la cantidad', async () => {
+    await seedCatalog(bulkCereals);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
+    await click(page, 'Cereales');
+    expect(field(page, 'Porciones').value).toBe('1');
+
+    typeIn(page, 'Porciones', '0,5');
+    page.detectChanges();
+    await click(page, 'Gramos');
+    expect(field(page, 'Gramos').value).toBe('20');
+
+    typeIn(page, 'Gramos', '45');
+    page.detectChanges();
+    expect(view(page).textContent).toContain('Aporta: 166,5 kcal · P 3,6 g · C 36 g · G 1,4 g');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await savedMeals()).toEqual([{
+      id: 'nuevo', foodId: 'cereales', foodName: 'Cereales', day: editDay, meal: 'dinner', grams: 45,
+      kcalPer100g: 370, proteinPer100g: 8, carbsPer100g: 80, fatPer100g: 3, updatedAt: expect.any(Number),
+    }]);
+  });
+
+  it('con un alimento sin porción del envase sigue pidiendo gramos', async () => {
+    await seedCatalog(rice);
+    const page = await openCatalog(newMealUrl);
+
+    await click(page, 'Arroz');
+    expect(field(page, 'Gramos').value).toBe('');
+    expect(view(page).textContent).not.toContain('Porciones');
+  });
+
+  it('carga el alimento nuevo con su porción del envase y registra los gramos medidos', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await enterFood(page, 'Pollo');
+    typeIn(page, 'Porción del envase (g)', '100');
+    typeIn(page, 'Medida casera', '1 pechuga');
+    typeIn(page, 'Gramos', '150');
+    page.detectChanges();
+    expect(view(page).textContent).toContain('Aporta: 247,5 kcal · P 46,5 g · C 0 g · G 5,4 g');
+
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    expect(await foodCatalog().list()).toEqual([
+      { ...chicken, servingGrams: 100, servingLabel: '1 pechuga', updatedAt: expect.any(Number) },
+    ]);
+    expect(await savedMeals()).toEqual([{
+      id: 'nuevo', foodId: chicken.id, foodName: chicken.name, day: editDay, meal: 'lunch', grams: 150,
+      kcalPer100g: 165, proteinPer100g: 31, carbsPer100g: 0, fatPer100g: 3.6, updatedAt: expect.any(Number),
+    }]);
+  });
+
+  it('conserva la cantidad exacta al ir y volver entre porciones y gramos', async () => {
+    await seedCatalog(biscuits);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
+    await click(page, 'Galletitas');
+
+    typeIn(page, 'Porciones', '0,25');
+    page.detectChanges();
+    expect(view(page).textContent).toContain('Aporta: 30 kcal · P 0,5 g · C 4,5 g · G 0,9 g');
+
+    await click(page, 'Gramos');
+    expect(field(page, 'Gramos').value).toBe('7,5');
+
+    await click(page, 'Porciones');
+    expect(field(page, 'Porciones').value).toBe('0,25');
+    expect(view(page).textContent).toContain('= 7,5 g');
+
+    await click(page, 'Guardar');
+    expect(await savedMeals()).toEqual([{
+      id: 'nuevo', foodId: 'galletitas', foodName: 'Galletitas', day: editDay, meal: 'dinner', grams: 7.5,
+      kcalPer100g: 400, proteinPer100g: 6, carbsPer100g: 60, fatPer100g: 12, updatedAt: expect.any(Number),
+    }]);
+  });
+
+  it('una división que no termina no mueve los gramos medidos', async () => {
+    await seedCatalog(biscuits);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
+    await click(page, 'Galletitas');
+    await click(page, 'Gramos');
+
+    typeIn(page, 'Gramos', '50');
+    page.detectChanges();
+    await click(page, 'Porciones');
+    expect(field(page, 'Porciones').value).toBe('1,667');
+    expect(view(page).textContent).toContain('= 50 g');
+
+    await click(page, 'Gramos');
+    expect(field(page, 'Gramos').value).toBe('50');
+    await click(page, 'Guardar');
+    expect((await savedMeals())[0]?.grams).toBe(50);
+  });
+
+  it('si el alimento nuevo pierde su porción sigue en gramos con lo ya medido', async () => {
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
+    await enterFood(page, 'Pollo');
+    typeIn(page, 'Porción del envase (g)', '100');
+    page.detectChanges();
+    await click(page, 'Porciones');
+    typeIn(page, 'Porciones', '2');
+    page.detectChanges();
+    expect(view(page).textContent).toContain('Aporta: 330 kcal · P 62 g · C 0 g · G 7,2 g');
+
+    typeIn(page, 'Porción del envase (g)', '');
+    await renderCatalog(page);
+    expect(field(page, 'Gramos').value).toBe('200');
+    expect(view(page).textContent).not.toContain('Porciones');
+    await click(page, 'Guardar');
+
+    expect(currentUrl()).toBe('/health');
+    const [saved] = await foodCatalog().list();
+    expect(saved).toEqual({ ...chicken, updatedAt: expect.any(Number) });
+    expect(Object.keys(saved ?? {})).not.toContain('servingGrams');
+    expect(Object.keys(saved ?? {})).not.toContain('servingLabel');
+    expect((await savedMeals())[0]?.grams).toBe(200);
+  });
+
+  it('no inventa una cantidad cuando lo escrito no es un número', async () => {
+    await seedCatalog(biscuits);
+    const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
+    await click(page, 'Galletitas');
+
+    typeIn(page, 'Porciones', 'dos');
+    page.detectChanges();
+    expect(view(page).textContent).not.toContain('Aporta:');
+
+    await click(page, 'Gramos');
+    expect(field(page, 'Gramos').value).toBe('');
+    await click(page, 'Guardar');
+    expect(alertText(page)).toBe(gramsError);
+    expect(await savedMeals()).toEqual([]);
   });
 
   it('rejects a future day before creating food or meal', async () => {
