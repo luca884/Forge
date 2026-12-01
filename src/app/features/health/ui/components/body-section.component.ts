@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { FgButtonComponent, FgCardComponent } from '@core/shared/ui';
 import type { BodyEntry, BodyMeasurement } from '../../domain/body-entry.entity';
@@ -28,12 +28,13 @@ interface BodyData {
 /**
  * Peso y medidas cargados a mano (odd/tasks/peso-cuerpo.md S1, S4): el último registro, accesos para
  * cargar o editar, y la evolución en el mismo período que la tendencia de la pantalla Salud.
+ * The history is independent of that period.
  */
 @Component({
   selector: 'fg-body-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FgButtonComponent, FgCardComponent, FgTrendChartComponent],
+  imports: [FgButtonComponent, FgCardComponent, FgTrendChartComponent, RouterLink],
   template: `
     <section class="flex flex-col gap-3" aria-labelledby="body-title">
       <fg-card>
@@ -66,6 +67,32 @@ interface BodyData {
                 </div>
               }
             </dl>
+            <details #historyDetails class="mt-3 border-t border-line" (toggle)="onHistoryToggle(historyDetails.open)">
+              <summary class="cursor-pointer py-2 text-sm font-medium text-ink">Historial de registros</summary>
+              @if (history(); as entries) {
+                <ul class="divide-y divide-line">
+                  @for (entry of entries; track entry.id) {
+                    <li>
+                      <a class="block py-2 text-sm text-ink" [routerLink]="['/health', 'body', entry.id, 'edit']">
+                        <time class="font-medium underline" [attr.datetime]="entry.id">{{ day(entry.id) }} {{ entry.id.slice(0, 4) }}</time>
+                        @if (entry.weightKg !== null) {
+                          <span class="block text-xs text-ink-2">Peso: {{ weight(entry.weightKg) }}</span>
+                        }
+                        @for (m of measurementsOf(entry); track m.label) {
+                          <span class="block text-xs text-ink-2">{{ m.label }}: {{ m.value }}</span>
+                        }
+                      </a>
+                    </li>
+                  } @empty {
+                    <li class="text-sm text-ink-2">No hay registros guardados.</li>
+                  }
+                </ul>
+              } @else if (historyError()) {
+                <p role="alert" class="text-sm text-danger">No se pudo cargar el historial. Cerralo y volvé a abrirlo para reintentar.</p>
+              } @else {
+                <p role="status" class="text-sm text-ink-2">Cargando historial…</p>
+              }
+            </details>
           } @else {
             <p class="mt-2 text-sm text-ink-2">Todavía no cargaste tu peso ni tus medidas.</p>
           }
@@ -95,7 +122,10 @@ export class BodySectionComponent {
 
   protected readonly data = signal<BodyData | null>(null);
   protected readonly loadError = signal(false);
+  protected readonly history = signal<readonly BodyEntry[] | null>(null);
+  protected readonly historyError = signal(false);
   protected readonly day = formatDayShort;
+  private historyLoading = false;
 
   /** Una serie por medida con al menos un dato en el período; el peso va en la unidad del perfil. */
   protected readonly trend = computed(() => {
@@ -137,6 +167,21 @@ export class BodySectionComponent {
 
   protected onEdit(id: string): void {
     void this.router.navigate(['/health', 'body', id, 'edit']);
+  }
+
+  protected async onHistoryToggle(open: boolean): Promise<void> {
+    if (!open || this.historyLoading || this.history() !== null) return;
+    this.historyLoading = true;
+    this.historyError.set(false);
+    try {
+      // Include the entire four-digit day-key range, independent of the chart period.
+      const entries = await this.list.execute('0000-01-01', '9999-12-31');
+      this.history.set([...entries].reverse());
+    } catch {
+      this.historyError.set(true);
+    } finally {
+      this.historyLoading = false;
+    }
   }
 
   private async load(range: 7 | 30): Promise<void> {

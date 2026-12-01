@@ -3,7 +3,9 @@
  */
 import { TestBed } from '@angular/core/testing';
 import { ForgeDatabaseService } from '@core/db/forge-database.service';
-import { BACKUP_TABLES, parseBackup, serializeBackup, type BackupData } from '../domain/backup/backup';
+import { BACKUP_TABLES, serializeBackup, type BackupData, type BackupRow } from '../domain/backup/backup';
+import { BackupStore } from '../domain/backup/backup-store';
+import { ExportBackupUseCase, RestoreBackupUseCase } from '../domain/use-cases/backup.use-cases';
 import { DexieBackupStore } from './dexie-backup-store';
 
 const d = (iso: string) => new Date(iso);
@@ -30,9 +32,26 @@ function dataSet(tag: string): BackupData {
   };
 }
 
+const emptyBodyEntry = {
+  id: '2024-02-29',
+  weightKg: null,
+  waistCm: null,
+  hipCm: null,
+  chestCm: null,
+  armCm: null,
+  thighCm: null,
+  calfCm: null,
+  updatedAt: 1709215200000,
+};
+
 describe('DexieBackupStore', () => {
   let db: ForgeDatabaseService;
   let store: DexieBackupStore;
+
+  async function restoreFile(file: string): Promise<void> {
+    const restore = TestBed.inject(RestoreBackupUseCase);
+    await restore.execute(restore.read(file));
+  }
 
   async function seed(data: BackupData): Promise<void> {
     for (const table of BACKUP_TABLES) await db.table(table).bulkAdd([...data[table]]);
@@ -43,7 +62,11 @@ describe('DexieBackupStore', () => {
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [ForgeDatabaseService, DexieBackupStore] });
+    TestBed.configureTestingModule({
+      providers: [ForgeDatabaseService, DexieBackupStore, ExportBackupUseCase, RestoreBackupUseCase, {
+        provide: BackupStore, useExisting: DexieBackupStore,
+      }],
+    });
     db = TestBed.inject(ForgeDatabaseService);
     store = TestBed.inject(DexieBackupStore);
     await db.open();
@@ -75,13 +98,52 @@ describe('DexieBackupStore', () => {
     expect(await contents()).toEqual(dataSet('old'));
   });
 
-  it('a new backup restores the database including activities and their exact tracks', async () => {
-    await seed(dataSet('a'));
-    const file = serializeBackup({ exportedAt: new Date(), data: await store.readAll() });
-    await store.replaceAll(dataSet('other'));
+  it('restores a v4 backup with exact v4 body values and every other table', async () => {
+    const other = dataSet('other');
+    const data: BackupData = {
+      ...other,
+      profile: other.profile.map((profile) => ({ ...profile, preferredUnit: 'lb' })),
+      bodyEntries: [
+        { ...emptyBodyEntry, weightKg: 82.4267 },
+        { ...emptyBodyEntry, id: '2024-03-01', waistCm: 84.125, calfCm: 300, updatedAt: 1709301600000 },
+        ...other.bodyEntries,
+      ],
+    };
+    await seed(data);
+    const exporter = TestBed.inject(ExportBackupUseCase);
+    const file = await exporter.execute();
+    await store.replaceAll(dataSet('current'));
 
-    await store.replaceAll(parseBackup(file).data);
-    expect(await contents()).toEqual(dataSet('a'));
+    await restoreFile(file);
+
+    expect(await store.readAll()).toEqual(data);
+    expect(JSON.parse(await exporter.execute()).data).toEqual(JSON.parse(file).data);
+  });
+
+  it.each<[string, BackupRow<'bodyEntries'>]>([
+    ['no weight or measurements', emptyBodyEntry],
+    ['a calf measurement above 300 cm', { ...emptyBodyEntry, calfCm: 300.01 }],
+    ['an impossible calendar day', { ...emptyBodyEntry, id: '2024-02-30', weightKg: 82 }],
+    ['a weight supplied as text', { ...emptyBodyEntry, weightKg: '82' }],
+    ['zero weight', { ...emptyBodyEntry, weightKg: 0 }],
+    ['a non-numeric update timestamp', { ...emptyBodyEntry, weightKg: 82, updatedAt: null }],
+  ])('rejects a v4 body row with %s without changing the database', async (_case, invalidRow) => {
+    const original = dataSet('current');
+    await seed(original);
+    const exporter = TestBed.inject(ExportBackupUseCase);
+    const before = JSON.parse(await exporter.execute()).data;
+    const replacement = dataSet('replacement');
+    const file = serializeBackup({
+      exportedAt: d('2026-11-04T18:00:00Z'),
+      data: { ...replacement, bodyEntries: [...replacement.bodyEntries, invalidRow] },
+    });
+
+    await expect(restoreFile(file)).rejects.toMatchObject({
+      name: 'InvalidBackupError',
+      message: 'El archivo no es un respaldo de Forge válido.',
+    });
+    expect(await store.readAll()).toEqual(original);
+    expect(JSON.parse(await exporter.execute()).data).toEqual(before);
   });
 
   it('restores a version 1 backup and clears the activity and health tables', async () => {
@@ -89,7 +151,7 @@ describe('DexieBackupStore', () => {
     const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 1, exportedAt: new Date(), data: legacy });
 
-    await store.replaceAll(parseBackup(file).data);
+    await restoreFile(file);
 
     expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] });
   });
@@ -99,7 +161,7 @@ describe('DexieBackupStore', () => {
     const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 2, exportedAt: new Date(), data: legacy });
 
-    await store.replaceAll(parseBackup(file).data);
+    await restoreFile(file);
 
     expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] });
   });
@@ -109,7 +171,7 @@ describe('DexieBackupStore', () => {
     const { bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 3, exportedAt: new Date(), data: legacy });
 
-    await store.replaceAll(parseBackup(file).data);
+    await restoreFile(file);
 
     expect(await contents()).toEqual({ ...legacy, bodyEntries: [], foods: [], mealEntries: [] });
   });
