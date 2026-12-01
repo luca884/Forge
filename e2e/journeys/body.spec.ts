@@ -121,4 +121,34 @@ test.describe('J26 — Peso y medidas', () => {
 
     expect((await exportBackup(page)).data.bodyEntries).toEqual([]);
   });
+
+  test('J26.5 — abre y edita un registro anterior al período de los gráficos', async ({ page }) => {
+    await boot(page);
+    const days = await recentDayIds(page, 61);
+    const today = days[0]!;
+    const older = days[60]!;
+    await seedBodyEntries(page, [entry(older, { waistCm: 84.5 }), entry(today, { weightKg: 82.4 })]);
+
+    await page.goto('/health');
+    await expect(page.getByRole('img', { name: 'Peso por día, últimos 7 días' })).toBeVisible();
+    await page.getByRole('button', { name: '30 días' }).click();
+    await expect(page.getByRole('img', { name: 'Peso por día, últimos 30 días' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Cintura por día, últimos 30 días' })).toHaveCount(0);
+
+    await body(page).getByText('Historial de registros', { exact: true }).click();
+    const olderLink = body(page).getByRole('link', { name: /Cintura: 84,5 cm/ });
+    await expect(olderLink).toHaveAttribute('href', `/health/body/${older}/edit`);
+    await olderLink.click();
+    await expect(page).toHaveURL(new RegExp(`/health/body/${older}/edit$`));
+    await expect(page.getByRole('heading', { name: 'Editar registro', level: 1 })).toBeVisible();
+    await expect(page.getByLabel('Peso')).toHaveValue('');
+    await expect(page.getByLabel('Cintura')).toHaveValue('84.5');
+    await page.getByLabel('Cintura').fill('85');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+
+    await expect(page).toHaveURL(/\/health$/);
+    await body(page).getByText('Historial de registros', { exact: true }).click();
+    await expect(body(page).getByRole('link', { name: /Cintura: 85 cm/ })).toHaveAttribute('href', `/health/body/${older}/edit`);
+    await expect(body(page).getByText('Último registro:', { exact: false })).toBeVisible();
+  });
 });
