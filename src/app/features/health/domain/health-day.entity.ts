@@ -1,4 +1,7 @@
 import { DomainError } from '@core/shared/domain/errors/domain-error';
+import { isDayId } from '@core/shared/domain/value-objects/day-id';
+
+export { isDayId } from '@core/shared/domain/value-objects/day-id';
 
 /** Resumen de las muestras de un día: promedio, extremos y cuántas muestras lo respaldan. */
 export interface HealthRange {
@@ -27,16 +30,6 @@ export class InvalidHealthDayInputError extends DomainError {
   constructor(reason: string) {
     super(`Día de salud no válido: ${reason}`, 'InvalidHealthDayInputError');
   }
-}
-
-const DAY_ID = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-export function isDayId(value: string): boolean {
-  const match = DAY_ID.exec(value);
-  if (!match) return false;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 function isNonNegative(value: number | null): boolean {
