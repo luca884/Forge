@@ -3,7 +3,7 @@
  */
 import { TestBed } from '@angular/core/testing';
 import { ForgeDatabaseService } from '@core/db/forge-database.service';
-import { BACKUP_TABLES, serializeBackup, type BackupData, type BackupRow } from '../domain/backup/backup';
+import { BACKUP_TABLES, parseBackup, serializeBackup, type BackupData, type BackupRow } from '../domain/backup/backup';
 import { BackupStore } from '../domain/backup/backup-store';
 import { ExportBackupUseCase, RestoreBackupUseCase } from '../domain/use-cases/backup.use-cases';
 import { DexieBackupStore } from './dexie-backup-store';
@@ -120,30 +120,35 @@ describe('DexieBackupStore', () => {
     expect(JSON.parse(await exporter.execute()).data).toEqual(JSON.parse(file).data);
   });
 
-  it.each<[string, BackupRow<'bodyEntries'>]>([
-    ['no weight or measurements', emptyBodyEntry],
-    ['a calf measurement above 300 cm', { ...emptyBodyEntry, calfCm: 300.01 }],
-    ['an impossible calendar day', { ...emptyBodyEntry, id: '2024-02-30', weightKg: 82 }],
-    ['a weight supplied as text', { ...emptyBodyEntry, weightKg: '82' }],
-    ['zero weight', { ...emptyBodyEntry, weightKg: 0 }],
-    ['a non-numeric update timestamp', { ...emptyBodyEntry, weightKg: 82, updatedAt: null }],
-  ])('rejects a v4 body row with %s without changing the database', async (_case, invalidRow) => {
-    const original = dataSet('current');
-    await seed(original);
-    const exporter = TestBed.inject(ExportBackupUseCase);
-    const before = JSON.parse(await exporter.execute()).data;
-    const replacement = dataSet('replacement');
-    const file = serializeBackup({
-      exportedAt: d('2026-11-04T18:00:00Z'),
-      data: { ...replacement, bodyEntries: [...replacement.bodyEntries, invalidRow] },
-    });
+  describe.each([4, 5])('backup v%i', (version) => {
+    it.each<[string, BackupRow<'bodyEntries'>]>([
+      ['no weight or measurements', emptyBodyEntry],
+      ['a calf measurement above 300 cm', { ...emptyBodyEntry, calfCm: 300.01 }],
+      ['an impossible calendar day', { ...emptyBodyEntry, id: '2024-02-30', weightKg: 82 }],
+      ['a weight supplied as text', { ...emptyBodyEntry, weightKg: '82' }],
+      ['zero weight', { ...emptyBodyEntry, weightKg: 0 }],
+      ['a non-numeric update timestamp', { ...emptyBodyEntry, weightKg: 82, updatedAt: null }],
+    ])('rejects a body row with %s without changing the database', async (_case, invalidRow) => {
+      const original = dataSet('current');
+      await seed(original);
+      const exporter = TestBed.inject(ExportBackupUseCase);
+      const before = JSON.parse(await exporter.execute()).data;
+      const replacement = dataSet('replacement');
+      const data = { ...replacement, bodyEntries: [...replacement.bodyEntries, invalidRow] };
+      const exportedAt = d('2026-11-04T18:00:00Z');
+      const { foods: _foods, mealEntries: _mealEntries, ...legacy } = data;
+      const file = version === 4
+        ? JSON.stringify({ format: 'forge-backup', version, exportedAt, data: legacy })
+        : serializeBackup({ exportedAt, data });
 
-    await expect(restoreFile(file)).rejects.toMatchObject({
-      name: 'InvalidBackupError',
-      message: 'El archivo no es un respaldo de Forge válido.',
+      expect(JSON.parse(file).version).toBe(version);
+      await expect(restoreFile(file)).rejects.toMatchObject({
+        name: 'InvalidBackupError',
+        message: 'El archivo no es un respaldo de Forge válido.',
+      });
+      expect(await store.readAll()).toEqual(original);
+      expect(JSON.parse(await exporter.execute()).data).toEqual(before);
     });
-    expect(await store.readAll()).toEqual(original);
-    expect(JSON.parse(await exporter.execute()).data).toEqual(before);
   });
 
   it('restores a version 1 backup and clears the activity and health tables', async () => {
