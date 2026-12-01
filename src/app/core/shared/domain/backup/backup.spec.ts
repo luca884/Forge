@@ -41,6 +41,10 @@ function sampleBackup(): Backup {
         { id: '2026-11-27', steps: 8123, distanceMeters: 6100, caloriesKcal: 2210, heartRate: { avg: 72, min: 51, max: 130, samples: 96 }, oxygenSaturation: { avg: 97, min: 94, max: 99, samples: 12 }, syncedAt: 1793813400000 },
         { id: '2026-11-28', steps: null, distanceMeters: null, caloriesKcal: null, heartRate: null, oxygenSaturation: null, syncedAt: 1793813400001 },
       ],
+      bodyEntries: [
+        { id: '2026-11-27', weightKg: 82.4, waistCm: 84.5, hipCm: 98, chestCm: 104, armCm: 36.5, thighCm: 58, calfCm: 38, updatedAt: 1793813400000 },
+        { id: '2026-11-28', weightKg: null, waistCm: 84, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: null, updatedAt: 1793813400001 },
+      ],
     },
   };
 }
@@ -61,10 +65,10 @@ describe('backup codec', () => {
     expect(Object.keys(parsed.data).sort()).toEqual([...BACKUP_TABLES].sort());
   });
 
-  it('marks the file as a Forge backup, version 3', () => {
+  it('marks the file as a Forge backup, version 4', () => {
     const raw = JSON.parse(serializeBackup(sampleBackup()));
     expect(raw.format).toBe('forge-backup');
-    expect(raw.version).toBe(3);
+    expect(raw.version).toBe(4);
     expect(raw.exportedAt).toBe('2026-11-05T21:30:00.000Z');
   });
 
@@ -74,18 +78,29 @@ describe('backup codec', () => {
       delete r.data.activities;
       delete r.data.activityTracks;
       delete r.data.healthDaily;
+      delete r.data.bodyEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [] } });
   });
 
-  it('reads version 2 and supplies an empty health table, keeping its activities', () => {
+  it('reads version 2 and supplies empty health and body tables, keeping its activities', () => {
     const text = tampered((r) => {
       r.version = 2;
       delete r.data.healthDaily;
+      delete r.data.bodyEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [] } });
+  });
+
+  it('reads version 3 and supplies an empty body table, keeping its health days', () => {
+    const text = tampered((r) => {
+      r.version = 3;
+      delete r.data.bodyEntries;
+    });
+    const backup = sampleBackup();
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [] } });
   });
 
   it.each<[string, string]>([
@@ -96,7 +111,11 @@ describe('backup codec', () => {
     ['a missing table', tampered((r) => delete r.data.sessions)],
     ['missing activities in version 2', tampered((r) => delete r.data.activities)],
     ['missing tracks in version 2', tampered((r) => (r.version = 2, delete r.data.activityTracks))],
-    ['missing health days in version 3', tampered((r) => delete r.data.healthDaily)],
+    ['missing health days in version 3', tampered((r) => (r.version = 3, delete r.data.healthDaily))],
+    ['missing health days in version 4', tampered((r) => delete r.data.healthDaily)],
+    ['missing body entries in version 4', tampered((r) => delete r.data.bodyEntries)],
+    ['a body entry without id', tampered((r) => delete r.data.bodyEntries[0].id)],
+    ['a body entry with an empty id', tampered((r) => (r.data.bodyEntries[0].id = ''))],
     ['a health day without id', tampered((r) => delete r.data.healthDaily[0].id)],
     ['a health day with an empty id', tampered((r) => (r.data.healthDaily[0].id = ''))],
     ['missing tracks primary key', tampered((r) => delete r.data.activityTracks[0].activityId)],
@@ -107,6 +126,7 @@ describe('backup codec', () => {
       delete r.data.activities;
       delete r.data.activityTracks;
       delete r.data.healthDaily;
+      delete r.data.bodyEntries;
     })],
     ['a table that is not a list', tampered((r) => (r.data.routines = {}))],
     ['a row that is not an object', tampered((r) => r.data.exercises.push('x'))],
@@ -133,7 +153,7 @@ describe('backup codec', () => {
   });
 
   it('rejects a backup from a newer version of Forge with its own message', () => {
-    const text = tampered((r) => (r.version = 4));
+    const text = tampered((r) => (r.version = 5));
     expect(() => parseBackup(text)).toThrow(InvalidBackupError);
     expect(() => parseBackup(text)).toThrow('Este respaldo es de una versión más nueva de Forge. Actualizá la app y probá de nuevo.');
   });
@@ -149,13 +169,22 @@ describe('backup codec', () => {
       expect(() => parseBackup(file(version, original))).toThrow('El archivo no es un respaldo de Forge válido.');
     });
 
-    it.each([4, 1e9])('rejects version %p as newer', (version) => {
+    it.each([5, 1e9])('rejects version %p as newer', (version) => {
       expect(() => parseBackup(file(version, original))).toThrow('versión más nueva');
     });
 
-    it('restores version 1 with the activity and health tables empty, ignoring garbage there', () => {
-      const { data } = parseBackup(file(1, { ...original, activities: 5, healthDaily: 5 }));
-      expect([data.activities, data.activityTracks, data.healthDaily]).toEqual([[], [], []]);
+    it('restores version 1 with the activity, health and body tables empty, ignoring garbage there', () => {
+      const { data } = parseBackup(file(1, { ...original, activities: 5, healthDaily: 5, bodyEntries: 5 }));
+      expect([data.activities, data.activityTracks, data.healthDaily, data.bodyEntries]).toEqual([[], [], [], []]);
+    });
+
+    it('restores version 3 with the body table empty, ignoring garbage there', () => {
+      const { data } = parseBackup(file(3, { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: 5 }));
+      expect(data.bodyEntries).toEqual([]);
+    });
+
+    it('rejects a version 4 file that lacks bodyEntries', () => {
+      expect(() => parseBackup(file(4, { ...original, activities: [], activityTracks: [], healthDaily: [] }))).toThrow('no es un respaldo de Forge válido');
     });
 
     it('rejects a version 3 file that lacks healthDaily', () => {

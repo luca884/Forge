@@ -49,6 +49,39 @@ describe('lineGeometry', () => {
     expect(dots).toHaveLength(3);
   });
 
+  it('joins the days with data across the gaps when asked, keeping each point in its day', () => {
+    const { segments, dots } = lineGeometry([null, 60, null, null, 80, null], 500, 100, 0, true);
+    expect(segments).toEqual([
+      [
+        { x: 100, y: 100 },
+        { x: 400, y: 0 },
+      ],
+    ]);
+    expect(dots).toEqual(segments[0]);
+  });
+
+  it('gives the same geometry with connectGaps omitted, undefined or false, and the same dots when true', () => {
+    const series: (number | null)[][] = [
+      [null, null, 60, 61, 62, null, 64],
+      [60, null, null, 62, 63, null, 65],
+      [60, 61, 62, null, null],
+      [5],
+      [3, 3, 3, 3],
+      [null, null, null],
+    ];
+    for (const values of series) {
+      const base = lineGeometry(values, 300, 80, 6);
+      expect(lineGeometry(values, 300, 80, 6, undefined)).toEqual(base);
+      expect(lineGeometry(values, 300, 80, 6, false)).toEqual(base);
+      expect(lineGeometry(values, 300, 80, 6, true).dots).toEqual(base.dots);
+    }
+  });
+
+  it('still breaks the line by default, as the health trend expects', () => {
+    expect(lineGeometry([60, null, 70], 200, 100, 0).segments).toHaveLength(2);
+    expect(lineGeometry([60, null, 70], 200, 100, 0, false).segments).toHaveLength(2);
+  });
+
   it('centers a flat series and a single point', () => {
     expect(lineGeometry([70, 70], 100, 100, 10).dots).toEqual([
       { x: 0, y: 50 },

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/db-reset';
-import { seedHealthDays } from '../fixtures/seed';
+import { seedBodyEntries, seedHealthDays } from '../fixtures/seed';
 import { FIXED_NOW, seedVisualData, type SeedOptions } from './visual-data';
 
 /**
@@ -27,6 +27,54 @@ interface Screen {
 }
 
 const THEMES: readonly Theme[] = ['light', 'dark'];
+
+/**
+ * Scroll back after bringing the Cuerpo card to the top: the sticky page header is about 105 px tall,
+ * plus about 35 px of breathing room so the card's top border and padding show above its title.
+ */
+const BODY_CARD_SCROLL_OFFSET_PX = 140;
+
+/** Salud with ten days of health data and a week of weight and tape measurements. */
+async function openHealthWithData(page: Page): Promise<void> {
+  // The clock is fixed, so "today" is the same day in every run.
+  const ids = await page.evaluate(() => {
+    const pad = (v: number): string => String(v).padStart(2, '0');
+    const now = new Date();
+    return Array.from({ length: 10 }, (_, back) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    });
+  });
+  const steps = [8123, 6400, 9100, 5200, 10400, 7300, null, 8800, 6900, 7700];
+  const heartRate = [72, 70, 75, 68, 74, 71, null, 73, 69, 72];
+  const oxygen = [97, 96, 98, 95, 97, 96, null, 97, 98, 96];
+  await seedHealthDays(
+    page,
+    ids.map((id, i) => ({
+      id,
+      steps: steps[i] ?? null,
+      distanceMeters: steps[i] == null ? null : steps[i]! * 0.75,
+      caloriesKcal: steps[i] == null ? null : 2000 + i * 25,
+      heartRate: heartRate[i] == null ? null : { avg: heartRate[i]!, min: 51, max: 130, samples: 96 },
+      oxygenSaturation: oxygen[i] == null ? null : { avg: oxygen[i]!, min: 94, max: 99, samples: 12 },
+      syncedAt: 1,
+    })),
+  );
+  const weights = [82.4, null, 82.9, null, 83.1, null, 83.4];
+  const waist = [84, null, null, null, 85, null, 85.5];
+  await seedBodyEntries(
+    page,
+    ids.slice(0, 7).flatMap((id, i) =>
+      weights[i] == null && waist[i] == null
+        ? []
+        : [{ id, weightKg: weights[i] ?? null, waistCm: waist[i] ?? null, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: i === 0 ? 38 : null, updatedAt: 1 }],
+    ),
+  );
+  await page.goto('/health');
+  await expect(page.getByRole('heading', { name: 'Salud', level: 1, exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Pasos por día, últimos 7 días' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Peso por día, últimos 7 días' })).toBeVisible();
+}
 
 const SCREENS: readonly Screen[] = [
   {
@@ -119,36 +167,32 @@ const SCREENS: readonly Screen[] = [
       await expect(page.getByRole('heading', { name: 'Historial' })).toBeVisible();
     },
   },
+  { name: 'salud', open: openHealthWithData },
   {
-    name: 'salud',
+    name: 'registro-corporal',
     open: async (page) => {
-      // The clock is fixed, so "today" is the same day in every run.
-      const ids = await page.evaluate(() => {
-        const pad = (v: number): string => String(v).padStart(2, '0');
-        const now = new Date();
-        return Array.from({ length: 10 }, (_, back) => {
-          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-        });
-      });
-      const steps = [8123, 6400, 9100, 5200, 10400, 7300, null, 8800, 6900, 7700];
-      const heartRate = [72, 70, 75, 68, 74, 71, null, 73, 69, 72];
-      const oxygen = [97, 96, 98, 95, 97, 96, null, 97, 98, 96];
-      await seedHealthDays(
-        page,
-        ids.map((id, i) => ({
-          id,
-          steps: steps[i] ?? null,
-          distanceMeters: steps[i] == null ? null : steps[i]! * 0.75,
-          caloriesKcal: steps[i] == null ? null : 2000 + i * 25,
-          heartRate: heartRate[i] == null ? null : { avg: heartRate[i]!, min: 51, max: 130, samples: 96 },
-          oxygenSaturation: oxygen[i] == null ? null : { avg: oxygen[i]!, min: 94, max: 99, samples: 12 },
-          syncedAt: 1,
-        })),
-      );
-      await page.goto('/health');
-      await expect(page.getByRole('heading', { name: 'Salud', level: 1, exact: true })).toBeVisible();
-      await expect(page.getByRole('img', { name: 'Pasos por día, últimos 7 días' })).toBeVisible();
+      await page.goto('/health/body/new');
+      await expect(page.getByRole('heading', { name: 'Nuevo registro', level: 1 })).toBeVisible();
+      await expect(page.getByLabel('Gemelo')).toBeVisible();
+    },
+  },
+  {
+    // The Cuerpo section sits below the fold of `salud`: same data, scrolled to it.
+    name: 'salud-cuerpo',
+    open: async (page) => {
+      await openHealthWithData(page);
+      await page.locator('#body-title').evaluate((el, offset) => {
+        el.scrollIntoView({ block: 'start' });
+        let scroller = el.parentElement;
+        const scrolls = (node: HTMLElement) =>
+          ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight;
+        while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
+        (scroller ?? document.scrollingElement)?.scrollBy(0, -offset);
+      }, BODY_CARD_SCROLL_OFFSET_PX);
+      // The whole card, not just a line of it, must be clear of the sticky header.
+      const header = await page.locator('fg-page-header').boundingBox();
+      const card = await page.locator('fg-body-section fg-card').first().boundingBox();
+      expect(card!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
     },
   },
   {

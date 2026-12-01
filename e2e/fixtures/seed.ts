@@ -12,7 +12,7 @@ import { expect, type Page } from '@playwright/test';
  *   will trigger `onupgradeneeded` on a fresh DB (version 0 → 1 with no stores),
  *   and `objectStore(...)` will throw `NotFoundError`.
  *
- * Schema reference: src/app/core/db/database.ts (v3)
+ * Schema reference: src/app/core/db/database.ts (v6)
  * Row shapes: src/app/features/routines/data/routine.mapper.ts
  *             src/app/features/routines/data/training-day.mapper.ts
  *             src/app/features/exercises/data/exercise.mapper.ts (if exists)
@@ -251,6 +251,24 @@ export interface SeedHealthDay {
  */
 export async function seedHealthDays(page: Page, rows: readonly SeedHealthDay[]): Promise<void> {
   await putRows(page, 'healthDaily', rows);
+}
+
+/** Peso (kg) y medidas (cm) cargados a mano; `id` es el día local AAAA-MM-DD. */
+export interface SeedBodyEntry {
+  id: string;
+  weightKg: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  chestCm: number | null;
+  armCm: number | null;
+  thighCm: number | null;
+  calfCm: number | null;
+  updatedAt: number;
+}
+
+/** Seeds manual body entries into the `bodyEntries` store. */
+export async function seedBodyEntries(page: Page, rows: readonly SeedBodyEntry[]): Promise<void> {
+  await putRows(page, 'bodyEntries', rows);
 }
 
 // ─── Time helper ─────────────────────────────────────────────────────────────

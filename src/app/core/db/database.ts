@@ -162,6 +162,19 @@ export interface HealthDayRow {
   syncedAt: number;
 }
 
+/** Peso y medidas cargados a mano; `id` es el día local AAAA-MM-DD, uno por día. */
+export interface BodyEntryRow {
+  id: string;
+  weightKg: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  chestCm: number | null;
+  armCm: number | null;
+  thighCm: number | null;
+  calfCm: number | null;
+  updatedAt: number;
+}
+
 export class ForgeDatabase extends Dexie {
   profile!: Table<ProfileRow, string>;
   routines!: Table<RoutineRow, string>;
@@ -174,6 +187,7 @@ export class ForgeDatabase extends Dexie {
   activities!: Table<ActivityRow, string>;
   activityTracks!: Table<ActivityTrackRow, string>;
   healthDaily!: Table<HealthDayRow, string>;
+  bodyEntries!: Table<BodyEntryRow, string>;
 
   constructor() {
     super('forge');
@@ -212,6 +226,11 @@ export class ForgeDatabase extends Dexie {
     // v5 — solo agrega la tabla de resúmenes diarios de salud.
     this.version(5).stores({
       healthDaily: 'id, syncedAt',
+    });
+
+    // v6 — solo agrega la tabla de registros corporales (peso y medidas) cargados a mano.
+    this.version(6).stores({
+      bodyEntries: 'id',
     });
   }
 }

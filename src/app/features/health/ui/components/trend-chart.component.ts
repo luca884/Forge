@@ -43,10 +43,12 @@ export class FgTrendChartComponent {
   readonly values = input.required<readonly (number | null)[]>();
   readonly kind = input<'bars' | 'line'>('bars');
   readonly label = input.required<string>();
+  /** Solo para `line`: une los días con dato en vez de cortar la línea en los días vacíos. */
+  readonly connectGaps = input(false);
 
   protected readonly width = WIDTH;
   protected readonly height = HEIGHT;
   protected readonly points = toPoints;
   protected readonly bars = computed(() => barGeometry(this.values(), WIDTH, HEIGHT, this.values().length > 14 ? 1 : 4));
-  protected readonly line = computed(() => lineGeometry(this.values(), WIDTH, HEIGHT, 6));
+  protected readonly line = computed(() => lineGeometry(this.values(), WIDTH, HEIGHT, 6, this.connectGaps()));
 }
