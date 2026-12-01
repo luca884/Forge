@@ -1,4 +1,5 @@
 import { DomainError } from '../errors/domain-error';
+import { bodyEntryValidationError } from './body-entry-validation';
 
 /**
  * Forge backup file: every table of the local database, as JSON.
@@ -124,6 +125,7 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   if (!isObject(row)) throw new InvalidBackupError();
   const key = row[table === 'activityTracks' ? 'activityId' : 'id'];
   if (typeof key !== 'string' || key === '') throw new InvalidBackupError();
+  if (table === 'bodyEntries' && bodyEntryValidationError(row) !== null) throw new InvalidBackupError();
   const revived: Record<string, unknown> = { ...row };
   const { required, optional = [] } = DATE_FIELDS[table];
   for (const field of required) revived[field] = toDate(row[field]);
