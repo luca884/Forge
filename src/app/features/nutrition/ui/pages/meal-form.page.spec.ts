@@ -147,7 +147,10 @@ describe('MealFormPage: new meal', () => {
     typeIn(page, 'Porciones', '0,5');
     page.detectChanges();
     await click(page, 'Gramos');
-    expect(field(page, 'Gramos').value).toBe('20');
+    const grams = field(page, 'Gramos');
+    expect(grams.value).toBe('20');
+    expect(grams.ownerDocument.activeElement).toBe(grams);
+    expect([grams.selectionStart, grams.selectionEnd]).toEqual([0, 2]);
 
     typeIn(page, 'Gramos', '45');
     page.detectChanges();

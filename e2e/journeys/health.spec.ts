@@ -33,6 +33,39 @@ async function openHealthFromProfile(page: Page): Promise<void> {
 }
 
 test.describe('J25 — Salud', () => {
+  test('el resultado de Health Connect queda entre la barra de estado y la navegación', async ({ page }) => {
+    await page.addInitScript(() => {
+      const metrics = ['steps', 'heartRate', 'oxygenSaturation'];
+      Object.assign(window, {
+        CapacitorCustomPlatform: { name: 'android' },
+        Capacitor: {
+          PluginHeaders: [{
+            name: 'Health',
+            methods: ['isAvailable', 'requestAuthorization', 'readSamples'].map((name) => ({ name, rtype: 'promise' })),
+          }],
+          nativePromise: (_plugin: string, method: string, options: { startDate: string }) => {
+            switch (method) {
+              case 'isAvailable': return Promise.resolve({ available: true });
+              case 'requestAuthorization': return Promise.resolve({ readAuthorized: metrics });
+              case 'readSamples': return Promise.resolve({ samples: [{ startDate: options.startDate, value: 95 }] });
+              default: return Promise.reject(new Error(method));
+            }
+          },
+        },
+      });
+    });
+    await page.goto('/health');
+    await page.evaluate(() => document.documentElement.style.setProperty('--safe-area-inset-top', '28px'));
+    await expect(page.getByText('Todavía no hay datos de hoy.')).toBeVisible();
+    await page.getByRole('button', { name: 'Sincronizar con Health Connect' }).click();
+    const status = page.getByRole('status').filter({ hasText: 'Pasos, frecuencia cardíaca y saturación de los últimos 30 días' });
+    await expect(status).toBeInViewport({ ratio: 1 });
+    const statusBox = (await status.boundingBox())!;
+    const navBox = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;
+    expect(statusBox.y).toBeGreaterThanOrEqual(28);
+    expect(statusBox.y + statusBox.height).toBeLessThanOrEqual(navBox.y);
+  });
+
   test('J25.1 — sin datos guardados, muestra guiones y explica que leer solo funciona en Android', async ({ page }) => {
     await openHealthFromProfile(page);
     await expect(page.getByText('Todavía no hay datos de hoy.')).toBeVisible();

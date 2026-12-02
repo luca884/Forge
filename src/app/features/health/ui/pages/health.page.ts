@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { NutritionSectionComponent } from '@features/nutrition/ui/components/nutrition-section.component';
 import type { HealthDay } from '../../domain/health-day.entity';
-import { HealthSource } from '../../domain/health-source';
+import { HealthSource, type HealthMetric } from '../../domain/health-source';
 import { localDayId } from '../../domain/local-day';
 import type { HealthTrend } from '../../domain/health-trend';
 import { GetHealthTrendUseCase } from '../../domain/use-cases/get-health-trend.use-case';
@@ -19,15 +19,29 @@ const REGULAR_SYNC_DAYS = 7;
 type TrendRange = 7 | 30;
 const TREND_RANGES: readonly TrendRange[] = [7, 30];
 
-function syncMessage(result: SyncHealthResult): string {
+const METRIC_LABEL: Readonly<Record<HealthMetric, string>> = {
+  steps: 'pasos',
+  distance: 'distancia',
+  calories: 'calorías',
+  heartRate: 'frecuencia cardíaca',
+  oxygenSaturation: 'saturación',
+};
+const SUMMARY_METRICS: readonly HealthMetric[] = ['steps', 'heartRate', 'oxygenSaturation'];
+const metricList = new Intl.ListFormat('es-AR');
+
+function syncMessage(result: SyncHealthResult, windowDays: number): string {
   switch (result.status) {
     case 'unavailable':
       return 'Health Connect no está disponible en este dispositivo.';
     case 'denied':
       return 'No diste permiso para leer Health Connect. Podés dárselo desde los permisos de la app.';
-    case 'synced':
+    case 'synced': {
       if (result.days === 0) return 'No hay datos nuevos en Health Connect.';
-      return `Sincronizado: ${result.days} ${result.days === 1 ? 'día' : 'días'}.`;
+      const summary = SUMMARY_METRICS.filter((metric) => result.metrics.includes(metric));
+      const labels = metricList.format((summary.length ? summary : result.metrics).map((metric) => METRIC_LABEL[metric]));
+      const subject = labels ? labels.charAt(0).toUpperCase() + labels.slice(1) : 'Datos de salud';
+      return `Sincronizado: ${subject} de los últimos ${windowDays} días.`;
+    }
   }
 }
 
@@ -133,13 +147,15 @@ function syncMessage(result: SyncHealthResult): string {
         <p role="alert" class="text-sm text-danger">No se pudo sincronizar. Probá de nuevo.</p>
       } @else {
         @if (syncResult(); as message) {
-          <p role="status" class="text-sm text-ink-2">{{ message }}</p>
+          <p #syncStatus role="status" class="text-sm text-ink-2">{{ message }}</p>
         }
       }
     </div>
   `,
 })
 export class HealthPage implements OnInit {
+  private readonly injector = inject(Injector);
+  private readonly syncStatus = viewChild<ElementRef<HTMLParagraphElement>>('syncStatus');
   private readonly getDay = inject(GetHealthDayUseCase);
   private readonly getTrend = inject(GetHealthTrendUseCase);
   private readonly syncHealth = inject(SyncHealthUseCase);
@@ -212,8 +228,12 @@ export class HealthPage implements OnInit {
     try {
       const days = this.today() ? REGULAR_SYNC_DAYS : FIRST_SYNC_DAYS;
       const result = await this.syncHealth.execute({ now: new Date(), days });
-      this.syncResult.set(syncMessage(result));
       if (result.status === 'synced') await Promise.all([this.load(), this.loadTrend()]);
+      this.syncResult.set(syncMessage(result, days));
+      // In normal flow inside the shell scrollport; show the whole message when it grows below the button.
+      afterNextRender(() => {
+        this.syncStatus()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+      }, { injector: this.injector });
     } catch {
       this.syncError.set(true);
     } finally {

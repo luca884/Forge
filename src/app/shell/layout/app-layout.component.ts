@@ -45,6 +45,9 @@ function leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
       display: flex;
       flex-direction: column;
       height: 100dvh;
+      /* Capacitor injects the inset on Android; browsers expose it via env().
+         Keep it outside the scrollport so even sticky headers stay below it. */
+      padding-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
       overflow: hidden;
     }
 

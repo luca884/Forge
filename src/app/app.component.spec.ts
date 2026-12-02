@@ -1,11 +1,22 @@
-import { TestBed } from '@angular/core/testing';
+import { Component } from '@angular/core';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { AppComponent } from './app.component';
+
+jest.mock('@capacitor/app', () => ({
+  App: { addListener: jest.fn(), minimizeApp: jest.fn() },
+}));
+
+@Component({ standalone: true, template: '' })
+class TestPage {}
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [provideRouter([])],
     }).compileComponents();
   });
@@ -29,5 +40,98 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('fg-bottom-nav')).toBeTruthy();
+  });
+});
+
+describe('AppComponent Android Back', () => {
+  const addListener = jest.spyOn(App, 'addListener');
+  const remove = jest.fn().mockResolvedValue(undefined);
+  const minimize = jest.spyOn(App, 'minimizeApp');
+  let historyBack: jest.SpyInstance<void, []>;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    historyBack = jest.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    addListener.mockResolvedValue({ remove });
+    minimize.mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+      providers: [provideRouter(
+        ['', 'training', 'history', 'profile', 'health', 'training/session', 'training/session/summary']
+          .map((path) => ({ path, component: TestPage })),
+      )],
+    });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function open(url: string) {
+    const fixture = TestBed.createComponent(AppComponent);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl(url);
+    fixture.detectChanges();
+    return { fixture, router };
+  }
+
+  function pressBack(canGoBack: boolean) {
+    expect(addListener).toHaveBeenCalledWith('backButton', expect.any(Function));
+    addListener.mock.calls[0][1]({ canGoBack });
+  }
+
+  it('registers one native listener and removes it on destroy', async () => {
+    const { fixture } = await open('/health');
+    fixture.detectChanges();
+    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(addListener).toHaveBeenCalledWith('backButton', expect.any(Function));
+    fixture.destroy();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes a listener whose registration resolves after destruction', async () => {
+    let finishRegistration!: (handle: { remove: typeof remove }) => void;
+    addListener.mockReturnValueOnce(new Promise((resolve) => { finishRegistration = resolve; }));
+    const { fixture } = await open('/health');
+    fixture.destroy();
+    finishRegistration({ remove });
+    await Promise.resolve();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not register on the web', async () => {
+    jest.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    await open('/health');
+    expect(addListener).not.toHaveBeenCalled();
+  });
+
+  it.each(['/health', '/training/session/summary'])('goes back through history from %s', async (url) => {
+    await open(url);
+    pressBack(true);
+    expect(historyBack).toHaveBeenCalledTimes(1);
+    expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('minimizes when an internal page has no previous entry', async () => {
+    await open('/health');
+    pressBack(false);
+    expect(minimize).toHaveBeenCalledTimes(1);
+    expect(historyBack).not.toHaveBeenCalled();
+  });
+
+  it.each(['/', '/training', '/history', '/profile'])('minimizes on root tab %s despite history', async (url) => {
+    await open(url);
+    pressBack(true);
+    expect(minimize).toHaveBeenCalledTimes(1);
+    expect(historyBack).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('leaves session focus for Entrenar without minimizing the app (history: %s)', async (canGoBack) => {
+    const { fixture, router } = await open('/training/session');
+    pressBack(canGoBack);
+    await fixture.whenStable();
+    expect(router.url).toBe('/training');
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(minimize).not.toHaveBeenCalled();
   });
 });

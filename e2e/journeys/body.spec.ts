@@ -116,6 +116,15 @@ test.describe('J26 — Peso y medidas', () => {
     await page.goto('/health');
     await body(page).getByRole('button', { name: 'Editar' }).click();
     await page.getByRole('button', { name: 'Borrar registro' }).click();
+    const prompt = page.getByRole('group', { name: '¿Borrar este registro? No se puede deshacer.' });
+    await prompt.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page).toHaveURL(/\/health\/body\/[^/]+\/edit$/);
+    await expect(prompt).toHaveCount(0);
+    await page.goto('/health');
+    await body(page).getByText('80 kg', { exact: true }).waitFor();
+    await body(page).getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('button', { name: 'Borrar registro' }).click();
+    await prompt.getByRole('button', { name: 'Borrar', exact: true }).click();
     await expect(page).toHaveURL(/\/health$/);
     await expect(body(page).getByText('Todavía no cargaste tu peso ni tus medidas.')).toBeVisible();
 

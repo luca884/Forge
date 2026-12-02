@@ -13,12 +13,12 @@
         <label class="flex flex-col gap-1.5">
           <span class="t-caption text-ink-2">Día</span>
           <input type="date" formControlName="day" [max]="draft.today"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent" />
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body" />
         </label>
         <label class="flex flex-col gap-1.5">
           <span class="t-caption text-ink-2">Momento</span>
           <select formControlName="meal"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent">
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body">
             @for (meal of meals; track meal) {
               <option [value]="meal">{{ mealLabels[meal] }}</option>
             }
@@ -69,7 +69,7 @@
             <button type="button" fg-button size="sm"
               [variant]="draft.portionBasis() === bases.GRAMS ? 'primary' : 'secondary'"
               [attr.aria-pressed]="draft.portionBasis() === bases.GRAMS"
-              (click)="draft.useGrams()">Gramos</button>
+              (click)="useGrams()">Gramos</button>
           </div>
         }
 
@@ -79,7 +79,7 @@
             <p class="t-body-sm text-ink-2 tabular-nums">{{ hint }}</p>
           }
         } @else {
-          <fg-input label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
+          <fg-input #gramsField label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
         }
 
         @if (draft.preview(); as text) {

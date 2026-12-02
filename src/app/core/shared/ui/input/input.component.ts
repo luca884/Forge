@@ -33,7 +33,7 @@ const SIZE_TEXT: Record<InputSize, string> = {
       @if (label()) {
         <span class="t-caption text-ink-2">{{ label() }}</span>
       }
-      <div class="flex items-center rounded-[10px] bg-surface px-3.5 gap-2 border"
+      <div class="forge-input-field flex items-center rounded-[10px] bg-surface px-3.5 gap-2 border"
            [class]="fieldClasses()">
         @if (prefix()) {
           <span class="t-body-sm text-ink-2">{{ prefix() }}</span>
@@ -80,7 +80,7 @@ export class FgInputComponent implements ControlValueAccessor {
 
   readonly fieldClasses = computed(() => [
     SIZE_HEIGHT[this.size()],
-    this.error() ? 'border-danger' : 'border-line focus-within:border-accent',
+    this.error() ? 'border-danger' : 'border-line',
   ].join(' '));
 
   readonly inputClasses = computed(() => [

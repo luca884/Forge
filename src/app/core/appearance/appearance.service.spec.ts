@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 import { AppearanceService, APPEARANCE_STORAGE_KEY } from './appearance.service';
+
+jest.mock('@capacitor/core', () => ({
+  ...jest.requireActual<typeof import('@capacitor/core')>('@capacitor/core'),
+  SystemBars: { setStyle: () => Promise.resolve() },
+}));
 
 /** Controllable prefers-color-scheme media query. */
 function mockSystemScheme(initialDark: boolean): { setDark(dark: boolean): void } {
@@ -65,6 +71,43 @@ describe('AppearanceService', () => {
     expect(html().getAttribute('data-theme')).toBe('light');
     expect(html().getAttribute('data-accent')).toBe('cobalt');
     expect(themeColor()).toBe('#F6F6F4');
+  });
+
+  it('keeps both Android system bars in contrast with the resolved theme', () => {
+    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
+    const system = mockSystemScheme(false);
+    localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: 'dark' }));
+    const service = createService();
+    TestBed.flushEffects();
+
+    service.setTheme('light');
+    TestBed.flushEffects();
+    system.setDark(true);
+    service.setAccent('green');
+    TestBed.flushEffects();
+    service.setTheme('system');
+    TestBed.flushEffects();
+    system.setDark(false);
+    TestBed.flushEffects();
+
+    expect(setStyle.mock.calls).toEqual([
+      [{ style: SystemBarsStyle.Dark }],
+      [{ style: SystemBarsStyle.Light }],
+      [{ style: SystemBarsStyle.Dark }],
+      [{ style: SystemBarsStyle.Light }],
+    ]);
+  });
+
+  it('keeps browser theme changes independent of the native bridge', () => {
+    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
+    const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
+    mockSystemScheme(false);
+    createService().setTheme('dark');
+    TestBed.flushEffects();
+
+    expect(setStyle).not.toHaveBeenCalled();
+    expect(html().getAttribute('data-theme')).toBe('dark');
   });
 
   it('resolves system theme to dark when the device prefers dark', () => {

@@ -1,6 +1,10 @@
 <section aria-labelledby="nutrition-title" [attr.aria-busy]="result() === null">
   <fg-card>
-    <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
+    @if (pageHeading()) {
+      <h1 id="nutrition-title" class="t-h1 text-ink">Comidas</h1>
+    } @else {
+      <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
+    }
     <div class="mt-2 flex items-center justify-between gap-2">
       <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-left"
         aria-label="Día anterior" (click)="moveDay(-1)"></button>

@@ -50,7 +50,7 @@ const toInput = (value: number | null): string => (value === null ? '' : String(
                 type="date"
                 formControlName="date"
                 [max]="today"
-                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
               />
               <span class="t-caption text-ink-2">Si ese día ya tiene un registro, se reemplaza.</span>
             </label>
@@ -86,7 +86,21 @@ const toInput = (value: number | null): string => (value === null ? '' : String(
           </form>
         </fg-card>
 
-        @if (editingId) {
+        @if (confirmingDelete()) {
+          <fg-card>
+            <div role="group" aria-labelledby="delete-body-prompt" class="flex flex-col gap-2">
+              <p id="delete-body-prompt" class="font-medium text-ink">
+                ¿Borrar este registro? No se puede deshacer.
+              </p>
+              <div class="flex gap-2">
+                <button type="button" fg-button variant="destructive" class="flex-1"
+                  [disabled]="isDeleting()" (click)="onDelete()">Borrar</button>
+                <button type="button" fg-button variant="ghost" class="flex-1"
+                  [disabled]="isDeleting()" (click)="confirmingDelete.set(false)">Cancelar</button>
+              </div>
+            </div>
+          </fg-card>
+        } @else if (editingId) {
           <button
             type="button"
             fg-button
@@ -94,7 +108,7 @@ const toInput = (value: number | null): string => (value === null ? '' : String(
             size="lg"
             class="w-full"
             [disabled]="isDeleting()"
-            (click)="onDelete()"
+            (click)="confirmingDelete.set(true)"
           >
             Borrar registro
           </button>
@@ -124,6 +138,7 @@ export class BodyEntryFormPage implements OnInit {
   readonly isLoading = signal(true);
   readonly notFound = signal(false);
   readonly isSaving = signal(false);
+  readonly confirmingDelete = signal(false);
   readonly isDeleting = signal(false);
   readonly formError = signal<string | null>(null);
 
@@ -203,7 +218,7 @@ export class BodyEntryFormPage implements OnInit {
   }
 
   async onDelete(): Promise<void> {
-    if (this.editingId === null) return;
+    if (this.editingId === null || this.isDeleting()) return;
     this.isDeleting.set(true);
     this.formError.set(null);
     try {

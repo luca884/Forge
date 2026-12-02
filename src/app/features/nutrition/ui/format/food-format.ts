@@ -12,6 +12,8 @@ export function formatDecimal(value: number): string {
   return String(value).replace('.', ',');
 }
 
+const nutrientAmount = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1, useGrouping: false });
+
 export function formatFoodNutrients(food: Nutrients): string {
-  return `${formatDecimal(food.kcalPer100g)} kcal · P ${formatDecimal(food.proteinPer100g)} g · C ${formatDecimal(food.carbsPer100g)} g · G ${formatDecimal(food.fatPer100g)} g cada 100 g`;
+  return `${nutrientAmount.format(food.kcalPer100g)} kcal · P ${nutrientAmount.format(food.proteinPer100g)} g · C ${nutrientAmount.format(food.carbsPer100g)} g · G ${nutrientAmount.format(food.fatPer100g)} g cada 100 g`;
 }

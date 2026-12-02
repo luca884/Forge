@@ -85,7 +85,7 @@ describe('application routes', () => {
 
   it.each([
     ['/training', 'Hoy'],
-    ['/nutrition', 'Comidas del día'],
+    ['/nutrition', 'Comidas'],
   ])('opens %s directly', async (url, heading) => {
     const page = await RouterTestingHarness.create(url);
     expect(TestBed.inject(Router).url).toBe(url);

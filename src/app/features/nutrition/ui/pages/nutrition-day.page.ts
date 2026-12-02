@@ -9,9 +9,8 @@ import { NutritionSectionComponent } from '../components/nutrition-section.compo
   imports: [NutritionSectionComponent],
   providers: healthDayReadProviders,
   template: `
-    <div class="mx-auto max-w-lg px-5 py-6">
-      <h1 class="t-h1 mb-4 text-ink">Comidas del día</h1>
-      <fg-nutrition-section />
+    <div class="mx-auto max-w-lg px-4 pt-3 pb-6">
+      <fg-nutrition-section [pageHeading]="true" />
     </div>
   `,
 })

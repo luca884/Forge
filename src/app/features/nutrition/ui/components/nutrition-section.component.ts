@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FgButtonComponent, FgCardComponent } from '@core/shared/ui';
 import { addDays } from '@features/health/domain/health-trend';
@@ -27,6 +27,8 @@ export class NutritionSectionComponent implements OnInit {
   private readonly list = inject(ListMealEntriesUseCase);
   private readonly getHealthDay = inject(GetHealthDayUseCase);
   private loadId = 0;
+
+  readonly pageHeading = input(false);
 
   protected readonly today = localDayId(new Date());
   protected readonly day = signal(this.today);
