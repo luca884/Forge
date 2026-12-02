@@ -58,7 +58,7 @@ test.describe('J25 — Salud', () => {
     await page.evaluate(() => document.documentElement.style.setProperty('--safe-area-inset-top', '28px'));
     await expect(page.getByText('Todavía no hay datos de hoy.')).toBeVisible();
     await page.getByRole('button', { name: 'Sincronizar con Health Connect' }).click();
-    const status = page.getByRole('status').filter({ hasText: 'Pasos, frecuencia cardíaca y saturación de los últimos 30 días' });
+    const status = page.getByRole('status').filter({ hasText: 'Pasos, frecuencia cardíaca y saturación en 30 días de los últimos 30' });
     await expect(status).toBeInViewport({ ratio: 1 });
     const statusBox = (await status.boundingBox())!;
     const navBox = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;

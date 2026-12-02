@@ -6,7 +6,8 @@ const plugin = { isAvailable: jest.fn(), requestAuthorization: jest.fn(), readSa
 jest.mock('@capgo/capacitor-health', () => ({ Health: plugin }), { virtual: false });
 
 function setNative(native: boolean): void {
-  (globalThis as { Capacitor?: unknown }).Capacitor = native ? { isNativePlatform: () => true } : undefined;
+  // The Android bridge object is what a real shell injects before any Capacitor code runs.
+  (globalThis as { androidBridge?: unknown }).androidBridge = native ? {} : undefined;
 }
 
 describe('CapacitorHealthSource', () => {

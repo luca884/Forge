@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import * as runtime from '@core/platform/capacitor-runtime';
 
 import { AppearanceService, APPEARANCE_STORAGE_KEY } from './appearance.service';
 
@@ -74,7 +75,7 @@ describe('AppearanceService', () => {
   });
 
   it('keeps both Android system bars in contrast with the resolved theme', async () => {
-    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    jest.spyOn(runtime, 'platformName').mockReturnValue('android');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     const system = mockSystemScheme(false);
     localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: 'dark' }));
@@ -102,7 +103,7 @@ describe('AppearanceService', () => {
   });
 
   it('keeps browser theme changes independent of the native bridge', async () => {
-    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
+    jest.spyOn(runtime, 'platformName').mockReturnValue('web');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     mockSystemScheme(false);
     createService().setTheme('dark');

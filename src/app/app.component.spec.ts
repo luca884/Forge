@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import * as runtime from '@core/platform/capacitor-runtime';
 import { AppComponent } from './app.component';
 
 jest.mock('@capacitor/app', () => ({
@@ -51,7 +51,7 @@ describe('AppComponent Android Back', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    jest.spyOn(runtime, 'isNativePlatform').mockReturnValue(true);
     historyBack = jest.spyOn(window.history, 'back').mockImplementation(() => undefined);
     addListener.mockResolvedValue({ remove });
     minimize.mockResolvedValue(undefined);
@@ -108,7 +108,7 @@ describe('AppComponent Android Back', () => {
   });
 
   it('does not register on the web', async () => {
-    jest.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+    jest.mocked(runtime.isNativePlatform).mockReturnValue(false);
     await open('/health');
     await settle();
     expect(addListener).not.toHaveBeenCalled();

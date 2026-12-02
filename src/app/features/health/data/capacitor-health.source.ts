@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { isNativePlatform } from '@core/platform/capacitor-runtime';
 import type { HealthDataType } from '@capgo/capacitor-health';
 import { HEALTH_METRICS, HealthSource, type HealthMetric, type HealthSample } from '../domain/health-source';
 
@@ -13,12 +14,6 @@ const TYPE_OF: Readonly<Record<HealthMetric, HealthDataType>> = {
 
 /** Máximo de muestras por lectura; se lee de a un día, y un día no se acerca a esto. */
 const READ_LIMIT = 5000;
-
-/** Capacitor define `window.Capacitor` solo dentro de la app nativa; en la web no existe. */
-function isNativePlatform(): boolean {
-  const capacitor = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-  return capacitor?.isNativePlatform?.() === true;
-}
 
 /**
  * El plugin se carga recién al usarlo: así no entra al bundle inicial de la web. Se devuelve el
