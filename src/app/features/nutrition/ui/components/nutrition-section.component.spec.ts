@@ -26,6 +26,9 @@ describe('Comidas', () => {
     const page = await openSection();
     const el = view(page);
     expect(el.querySelector('h2')?.textContent).toBe('Comidas');
+    // Embebida en Salud no trae header propio ni botón «Volver» (lo pone la página que la aloja).
+    expect(el.querySelector('fg-page-header')).toBeNull();
+    expect(el.querySelector('button[aria-label="Volver"]')).toBeNull();
     expect(metric(el, 'Consumido')).toBe('1.250 kcal · P 12,2 g · C 126 g · G 1,4 g');
     expect(metric(el, burned)).toBe('2.210 kcal');
     expect([...el.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Desayuno', 'Almuerzo', 'Snack']);

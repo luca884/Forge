@@ -80,6 +80,18 @@ describe('ActivityListPage', () => {
     return input;
   }
 
+  it('has a «Volver» back button in the header that navigates to Inicio', async () => {
+    await flush(fixture);
+
+    const back = root.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
+    expect(back).not.toBeNull();
+    expect(root.querySelectorAll('button[aria-label="Volver"]')).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
+    back!.click();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
   it('shows the empty state and opens the GPX file picker', async () => {
     await flush(fixture);
 

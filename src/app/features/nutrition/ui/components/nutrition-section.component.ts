@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { FgButtonComponent, FgCardComponent } from '@core/shared/ui';
+import { Router, RouterLink } from '@angular/router';
+import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { addDays } from '@features/health/domain/health-trend';
 import { localDayId } from '@features/health/domain/local-day';
 import { GetHealthDayUseCase } from '@features/health/domain/use-cases/get-health-day.use-case';
@@ -20,12 +20,13 @@ interface DaySummary {
   selector: 'fg-nutrition-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FgButtonComponent, FgCardComponent, RouterLink],
+  imports: [FgButtonComponent, FgCardComponent, FgPageHeaderComponent, RouterLink],
   templateUrl: './nutrition-section.component.html',
 })
 export class NutritionSectionComponent implements OnInit {
   private readonly list = inject(ListMealEntriesUseCase);
   private readonly getHealthDay = inject(GetHealthDayUseCase);
+  private readonly router = inject(Router);
   private loadId = 0;
 
   readonly pageHeading = input(false);
@@ -39,6 +40,10 @@ export class NutritionSectionComponent implements OnInit {
 
   ngOnInit(): void {
     void this.loadDay(this.day());
+  }
+
+  protected back(): Promise<boolean> {
+    return this.router.navigate(['/']);
   }
 
   protected moveDay(offset: -1 | 1): void {
