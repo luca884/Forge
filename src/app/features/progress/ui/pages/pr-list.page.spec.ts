@@ -265,6 +265,22 @@ describe('PRListPage', () => {
       expect(el.textContent).toContain('Sin PRs en los últimos 30 días');
     });
 
+    it('renders the empty state in voseo when there are no PRs at all', async () => {
+      listAllMock.mockResolvedValue([]);
+
+      fixture = TestBed.createComponent(PRListPage);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+      expect(text).toContain('Aún no tenés PRs');
+      expect(text).toContain('Registrá tu primer entrenamiento para empezar.');
+      expect(text).not.toContain('Registra tu primer');
+    });
+
     it('clicking PR card button navigates to exercise page', async () => {
       fixture = TestBed.createComponent(PRListPage);
       fixture.detectChanges();

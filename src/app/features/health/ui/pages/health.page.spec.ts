@@ -137,7 +137,7 @@ describe('HealthPage', () => {
     await flush(fixture);
     expect(sync.execute).toHaveBeenCalledWith({ now: expect.any(Date), days: 7 });
     expect(el.textContent).toContain('9.000');
-    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Sincronizado: Pasos de los últimos 7 días.');
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Sincronizado: Pasos en 3 días de los últimos 7.');
   });
 
   it('syncs 30 days the first time, when today has no data', async () => {
@@ -148,20 +148,29 @@ describe('HealthPage', () => {
     await flush(fixture);
     expect(sync.execute).toHaveBeenCalledWith({ now: expect.any(Date), days: 30 });
     expect(el.querySelector('[role="status"]')?.textContent?.trim())
-      .toBe('Sincronizado: Pasos, frecuencia cardíaca y saturación de los últimos 30 días.');
+      .toBe('Sincronizado: Pasos, frecuencia cardíaca y saturación en 12 días de los últimos 30.');
   });
 
   it.each<[string, SyncHealthResult, string]>([
     ['unavailable', { status: 'unavailable' }, 'Health Connect no está disponible en este dispositivo.'],
     ['denied', { status: 'denied' }, 'No diste permiso para leer Health Connect.'],
     ['an empty window', { status: 'synced', days: 0, metrics: [] }, 'No hay datos nuevos en Health Connect.'],
-    ['only distance', { status: 'synced', days: 1, metrics: ['distance'] }, 'Sincronizado: Distancia de los últimos 7 días.'],
+    ['only distance', { status: 'synced', days: 1, metrics: ['distance'] }, 'Sincronizado: Distancia en 1 día de los últimos 7.'],
   ])('reports %s', async (_case, result, message) => {
     sync.execute.mockResolvedValue(result);
     const { fixture, el } = await open();
     button(el)?.click();
     await flush(fixture);
     expect(el.textContent).toContain(message);
+  });
+
+  it('reports the sync before the reload finishes', async () => {
+    const { fixture, el } = await open();
+    repo.listRange.mockReturnValue(new Promise(() => undefined));
+    button(el)?.click();
+    await flush(fixture);
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Sincronizado: Pasos en 3 días de los últimos 7.');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('reports a failed sync without losing the stored data', async () => {

@@ -213,6 +213,8 @@ describe('ProgressHomePage', () => {
     expect(emptyState).toBeTruthy();
     const rawEmpty = el.querySelector('p.empty-state');
     expect(rawEmpty).toBeNull();
+    expect(emptyState?.textContent).toContain('Registrá tu primer entrenamiento para empezar.');
+    expect(el.textContent).not.toContain('Registra tu primer');
   });
 
   // V-D2-Spec-7: click on PR row navigates to /progress/exercise/:id

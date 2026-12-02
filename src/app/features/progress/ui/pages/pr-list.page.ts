@@ -73,7 +73,7 @@ type PRFilter = 'all' | 'recent-30d';
         @if (activeFilter() === 'recent-30d') {
           <fg-empty-state icon="flame" title="Sin PRs en los últimos 30 días" body="Seguí entrenando para batir tus marcas."></fg-empty-state>
         } @else {
-          <fg-empty-state icon="trophy" title="Aún no tenés PRs" body="Registra tu primer entrenamiento para empezar."></fg-empty-state>
+          <fg-empty-state icon="trophy" title="Aún no tenés PRs" body="Registrá tu primer entrenamiento para empezar."></fg-empty-state>
         }
       } @else {
         @for (pr of filteredPRs(); track pr.id) {

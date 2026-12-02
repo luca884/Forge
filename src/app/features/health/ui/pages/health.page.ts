@@ -40,7 +40,8 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
       const summary = SUMMARY_METRICS.filter((metric) => result.metrics.includes(metric));
       const labels = metricList.format((summary.length ? summary : result.metrics).map((metric) => METRIC_LABEL[metric]));
       const subject = labels ? labels.charAt(0).toUpperCase() + labels.slice(1) : 'Datos de salud';
-      return `Sincronizado: ${subject} de los últimos ${windowDays} días.`;
+      const days = `${result.days} ${result.days === 1 ? 'día' : 'días'}`;
+      return `Sincronizado: ${subject} en ${days} de los últimos ${windowDays}.`;
     }
   }
 }
@@ -228,8 +229,9 @@ export class HealthPage implements OnInit {
     try {
       const days = this.today() ? REGULAR_SYNC_DAYS : FIRST_SYNC_DAYS;
       const result = await this.syncHealth.execute({ now: new Date(), days });
-      if (result.status === 'synced') await Promise.all([this.load(), this.loadTrend()]);
+      // Report first: the sync already succeeded, so a slow or failing reload must not delay or fail it.
       this.syncResult.set(syncMessage(result, days));
+      if (result.status === 'synced') await Promise.all([this.load(), this.loadTrend()]);
       // In normal flow inside the shell scrollport; show the whole message when it grows below the button.
       afterNextRender(() => {
         this.syncStatus()?.nativeElement.scrollIntoView?.({ block: 'nearest' });

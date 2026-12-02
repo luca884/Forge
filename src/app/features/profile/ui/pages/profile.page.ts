@@ -210,7 +210,11 @@ function localDateStamp(date: Date): string {
             </div>
             @if (rest.alertOnEnd()) {
               @if (!notificationService.supported()) {
-                <p class="text-[12px] text-ink-2">Las notificaciones requieren instalar la app primero.</p>
+                @if (pwaInstallService.installed()) {
+                  <p class="text-[12px] text-ink-2">Este dispositivo no permite notificaciones: solo suena el aviso.</p>
+                } @else {
+                  <p class="text-[12px] text-ink-2">Las notificaciones requieren instalar la app primero.</p>
+                }
               } @else if (notificationService.permission() === 'default') {
                 <button
                   type="button"
@@ -437,7 +441,9 @@ export class ProfilePage implements OnInit {
     this.exportingBackup.set(true);
     try {
       const content = await this.exportBackupUseCase.execute();
-      this.fileDownload.downloadJson(`forge-respaldo-${localDateStamp(new Date())}.json`, content);
+      const filename = `forge-respaldo-${localDateStamp(new Date())}.json`;
+      this.fileDownload.downloadJson(filename, content);
+      this.toastService.success('Respaldo exportado', filename);
     } catch (err) {
       this.toastService.error('No se pudo exportar el respaldo', err instanceof Error ? err.message : undefined);
     } finally {

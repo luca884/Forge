@@ -22,6 +22,15 @@ describe('FgToastOutletComponent', () => {
     expect(toasts).toHaveLength(0);
   });
 
+  it('keeps the toast stack below the top safe-area inset (status bar / notch)', () => {
+    const stack = (fixture.nativeElement as HTMLElement).firstElementChild as HTMLElement;
+
+    expect(stack.className).toContain('fixed');
+    expect(stack.className).toContain('safe-area-inset-top');
+    expect(stack.className).toContain('--safe-area-inset-top');
+    expect(stack.className).not.toMatch(/(^|\s)top-4(\s|$)/);
+  });
+
   it('renders one fg-toast when one toast is in the queue', () => {
     service.show({ title: 'Hello', duration: 0 });
     fixture.detectChanges();

@@ -26,19 +26,15 @@ const loading: DetailState = { kind: 'loading' };
       <fg-page-header
         [title]="detail.activity.name"
         [subtitle]="typeLabels[detail.activity.type] + ' · ' + date(detail.activity.startedAt ?? detail.activity.importedAt)"
+        leadingIcon="chevron-left"
+        (leadingClick)="back()"
         class="break-words"
       />
     } @else {
-      <fg-page-header title="Recorridos" />
+      <fg-page-header title="Recorridos" leadingIcon="chevron-left" (leadingClick)="back()" />
     }
 
     <div class="flex flex-col gap-3 px-4 pt-3 pb-6">
-      @if (detail.kind !== 'not-found') {
-        <a routerLink="/activities" class="inline-flex min-h-11 items-center self-start rounded-lg text-sm font-medium text-accent-ink underline">
-          Volver a Recorridos
-        </a>
-      }
-
       @switch (detail.kind) {
         @case ('loading') {
           <p role="status" class="text-sm text-ink-2">Cargando recorrido…</p>
@@ -142,6 +138,8 @@ export class ActivityDetailPage {
   constructor() {
     inject(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
+
+  protected back(): Promise<boolean> { return this.router.navigate(['/activities']); }
 
   protected async deleteActivity(): Promise<void> {
     const detail = this.state();

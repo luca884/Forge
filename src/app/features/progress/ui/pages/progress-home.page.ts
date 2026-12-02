@@ -87,7 +87,7 @@ import {
           <fg-empty-state
             icon="dumbbell"
             title="Aún no tenés PRs"
-            body="Registra tu primer entrenamiento para empezar."
+            body="Registrá tu primer entrenamiento para empezar."
           ></fg-empty-state>
         } @else {
           <fg-card [padding]="0">

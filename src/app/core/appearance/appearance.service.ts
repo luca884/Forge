@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { platformName } from '@core/platform/capacitor-runtime';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -55,13 +55,18 @@ export class AppearanceService {
     this.watchSystemScheme();
     this.apply();
 
-    if (Capacitor.getPlatform() === 'android') {
+    if (platformName() === 'android') {
       effect(() => {
-        // Without a bar selector, Capacitor applies the style to both bars.
-        const style = this.resolvedTheme() === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
-        void SystemBars.setStyle({ style }).catch(() => {
-          // Native chrome is best-effort; the in-app theme is already applied.
-        });
+        const dark = this.resolvedTheme() === 'dark';
+        // Loaded on demand so @capacitor/core stays out of the initial bundle.
+        void import('@capacitor/core')
+          // Without a bar selector, Capacitor applies the style to both bars.
+          .then(({ SystemBars, SystemBarsStyle }) =>
+            SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }),
+          )
+          .catch(() => {
+            // Native chrome is best-effort; the in-app theme is already applied.
+          });
       });
     }
   }

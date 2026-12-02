@@ -89,7 +89,28 @@ describe('ActivityDetailPage', () => {
       Distancia: '5,42 km', 'Tiempo total': '1 h 05 min', 'Tiempo en movimiento': '42 min',
       'Velocidad media': '7,2 km/h', 'Desnivel positivo': '+120 m',
     });
-    expect(root.querySelector('a[href="/activities"]')?.textContent?.trim()).toBe('Volver a Recorridos');
+  });
+
+  it('goes back to the list with the page-header back button (chevron icon), not a plain text link', async () => {
+    await render();
+
+    const back = root.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
+    expect(back).not.toBeNull();
+    expect(back?.querySelector('fg-icon svg')).not.toBeNull();
+    expect(root.querySelector('a[href="/activities"]')).toBeNull();
+    expect(root.textContent).not.toContain('Volver a Recorridos');
+    expect(navigate).not.toHaveBeenCalled();
+
+    back!.click();
+    expect(navigate).toHaveBeenCalledWith(['/activities']);
+  });
+
+  it.each(['error', 'loading'] as const)('keeps the back button while the page is in the %s state', async (kind) => {
+    if (kind === 'error') getActivity.mockRejectedValueOnce(new Error('boom'));
+    else getActivity.mockReturnValueOnce(new Promise(() => undefined));
+    await render();
+
+    expect(root.querySelector('fg-page-header button[aria-label="Volver"]')).not.toBeNull();
   });
 
   it('shows a route map above the stats when the activity has two points', async () => {

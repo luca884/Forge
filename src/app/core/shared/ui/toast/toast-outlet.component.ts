@@ -8,7 +8,7 @@ import { ToastService, type Toast } from './toast.service';
   imports: [FgToastComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none">
+    <div class="fixed top-[calc(max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px))+1rem)] left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none">
       @for (t of toastService.toasts(); track t.id) {
         <div class="pointer-events-auto">
           <fg-toast

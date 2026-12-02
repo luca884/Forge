@@ -32,6 +32,15 @@ describe('PwaInstallService', () => {
     listeners.clear();
   });
 
+  it('should report installed false in a plain browser tab', () => {
+    expect(service.installed()).toBe(false);
+  });
+
+  it('should set installed to true when appinstalled fires', () => {
+    listeners.get('appinstalled')!(new Event('appinstalled'));
+    expect(service.installed()).toBe(true);
+  });
+
   it('should have canInstall false initially', () => {
     expect(service.canInstall()).toBe(false);
   });
@@ -84,5 +93,30 @@ describe('PwaInstallService', () => {
   it('should register beforeinstallprompt and appinstalled listeners on window', () => {
     expect(listeners.has('beforeinstallprompt')).toBe(true);
     expect(listeners.has('appinstalled')).toBe(true);
+  });
+});
+
+describe('PwaInstallService installed detection', () => {
+  const win = window as unknown as { matchMedia?: unknown; androidBridge?: unknown };
+  const original = { matchMedia: win.matchMedia };
+
+  afterEach(() => {
+    win.matchMedia = original.matchMedia;
+    delete win.androidBridge;
+  });
+
+  function create(): PwaInstallService {
+    TestBed.resetTestingModule();
+    return TestBed.inject(PwaInstallService);
+  }
+
+  it('is installed when running in standalone display mode (installed PWA)', () => {
+    win.matchMedia = (query: string) => ({ matches: query === '(display-mode: standalone)' });
+    expect(create().installed()).toBe(true);
+  });
+
+  it('is installed inside the native Capacitor shell', () => {
+    win.androidBridge = {};
+    expect(create().installed()).toBe(true);
   });
 });

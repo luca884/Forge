@@ -80,6 +80,7 @@ describe('BottomNavComponent · pestaña activa', () => {
           { path: 'routines/:id', component: BlankPage },
           { path: 'exercises/new', component: BlankPage },
           { path: 'progress/prs', component: BlankPage },
+          { path: 'nowhere', component: BlankPage },
         ]),
       ],
     }).compileComponents();
@@ -100,5 +101,13 @@ describe('BottomNavComponent · pestaña activa', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(Array.from(host.querySelectorAll('a[aria-current="page"]'), (tab) => tab.textContent?.trim()))
       .toEqual([label]);
+  });
+
+  it('no marca ninguna pestaña en una ruta fuera de las cuatro áreas', async () => {
+    await TestBed.inject(Router).navigateByUrl('/nowhere');
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('a[aria-current="page"]')).toHaveLength(0);
+    expect(host.querySelectorAll('a.active')).toHaveLength(0);
   });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import * as runtime from '@core/platform/capacitor-runtime';
 
 import { AppearanceService, APPEARANCE_STORAGE_KEY } from './appearance.service';
 
@@ -73,8 +74,8 @@ describe('AppearanceService', () => {
     expect(themeColor()).toBe('#F6F6F4');
   });
 
-  it('keeps both Android system bars in contrast with the resolved theme', () => {
-    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+  it('keeps both Android system bars in contrast with the resolved theme', async () => {
+    jest.spyOn(runtime, 'platformName').mockReturnValue('android');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     const system = mockSystemScheme(false);
     localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: 'dark' }));
@@ -90,6 +91,8 @@ describe('AppearanceService', () => {
     TestBed.flushEffects();
     system.setDark(false);
     TestBed.flushEffects();
+    // The plugin is imported on demand, so the calls land after the module resolves.
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(setStyle.mock.calls).toEqual([
       [{ style: SystemBarsStyle.Dark }],
@@ -99,12 +102,13 @@ describe('AppearanceService', () => {
     ]);
   });
 
-  it('keeps browser theme changes independent of the native bridge', () => {
-    jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
+  it('keeps browser theme changes independent of the native bridge', async () => {
+    jest.spyOn(runtime, 'platformName').mockReturnValue('web');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     mockSystemScheme(false);
     createService().setTheme('dark');
     TestBed.flushEffects();
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(setStyle).not.toHaveBeenCalled();
     expect(html().getAttribute('data-theme')).toBe('dark');
