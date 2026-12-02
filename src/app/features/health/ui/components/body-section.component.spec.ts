@@ -87,6 +87,7 @@ describe('BodySectionComponent', () => {
     expect(el.textContent).toContain('Cuerpo');
     expect(el.textContent).toContain('Todavía no cargaste tu peso ni tus medidas.');
     expect(button('Editar')).toBeUndefined();
+    expect(el.querySelector('details')).toBeNull();
     expect(el.querySelector('fg-trend-chart')).toBeNull();
     button('Cargar registro')!.click();
     expect(navigate).toHaveBeenCalledWith(['/health', 'body', 'new']);
@@ -147,13 +148,50 @@ describe('BodySectionComponent', () => {
   });
 
   it('reloads the period when the range changes', async () => {
-    latest.execute.mockResolvedValue(entry(today, { weightKg: 82.4 }));
-    list.execute.mockResolvedValue([entry(today, { weightKg: 82.4 })]);
+    const latestEntry = entry(today, { weightKg: 82.4 });
+    const withinMonth = entry(addDays(today, -12), { calfCm: 38 });
+    latest.execute.mockResolvedValue(latestEntry);
+    list.execute.mockResolvedValueOnce([latestEntry]).mockResolvedValueOnce([withinMonth, latestEntry]);
     const { fixture, chart } = await open();
+    expect(chart('Gemelo por día, últimos 7 días')).toBeUndefined();
     fixture.componentInstance.range.set(30);
     await flush(fixture);
     expect(list.execute).toHaveBeenLastCalledWith(addDays(today, -29), today);
     expect(chart('Peso por día, últimos 30 días')!.values()).toHaveLength(30);
+    expect(chart('Gemelo por día, últimos 30 días')!.values()[17]).toBe(38);
+  });
+
+  it('keeps the full history outside the chart period and uses the profile unit', async () => {
+    const latestEntry = entry(today, { weightKg: 82.4 });
+    const older = entry(addDays(today, -60), { waistCm: 84.5 });
+    latest.execute.mockResolvedValue(latestEntry);
+    list.execute.mockResolvedValueOnce([latestEntry]).mockResolvedValueOnce([older, latestEntry]).mockResolvedValueOnce([latestEntry]);
+    const { fixture, el, chart } = await open();
+    const history = el.querySelector('details');
+    expect(history?.querySelector('summary')?.textContent?.trim()).toBe('Historial de registros');
+    expect(history!.open).toBe(false);
+    expect(list.execute).toHaveBeenCalledTimes(1);
+    history!.open = true;
+    history!.dispatchEvent(new Event('toggle'));
+    await flush(fixture);
+
+    const recordLinks = () => Array.from(history!.querySelectorAll('a'));
+    expect(recordLinks().map((link) => link.getAttribute('href'))).toEqual([
+      `/health/body/${today}/edit`,
+      `/health/body/${older.id}/edit`,
+    ]);
+    expect(recordLinks()[0]!.textContent).toContain('82,4 kg');
+    expect(recordLinks()[1]!.textContent).toContain('84,5 cm');
+    expect(recordLinks()[1]!.textContent).not.toContain('Peso');
+    expect(chart('Cintura por día, últimos 7 días')).toBeUndefined();
+
+    prefs.unit.set('lb');
+    fixture.componentInstance.range.set(30);
+    await flush(fixture);
+    expect(recordLinks()[0]!.textContent).toContain('181,7 lb');
+    expect(recordLinks()[1]!.textContent).toContain('84,5 cm');
+    expect(chart('Cintura por día, últimos 30 días')).toBeUndefined();
+    expect(list.execute).toHaveBeenCalledTimes(3);
   });
 
   it('says so when it cannot load', async () => {

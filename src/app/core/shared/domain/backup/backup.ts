@@ -2,6 +2,7 @@ import { isGtin } from '@features/nutrition/domain/food-barcode';
 import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity';
 import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
 import { DomainError } from '../errors/domain-error';
+import { bodyEntryValidationError } from './body-entry-validation';
 
 /**
  * Forge backup file: every table of the local database, as JSON.
@@ -133,6 +134,7 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   if (!isObject(row)) throw new InvalidBackupError();
   const key = row[table === 'activityTracks' ? 'activityId' : 'id'];
   if (typeof key !== 'string' || key === '') throw new InvalidBackupError();
+  if (table === 'bodyEntries' && bodyEntryValidationError(row) !== null) throw new InvalidBackupError();
   if (table === 'foods') assertFoodPackage(row);
   const revived: Record<string, unknown> = { ...row };
   const { required, optional = [] } = DATE_FIELDS[table];
