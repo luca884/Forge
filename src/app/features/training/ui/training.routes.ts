@@ -18,11 +18,13 @@ import { ExerciseRecordsRebuilder } from '../domain/services/exercise-records-re
 import { ExerciseHistoryStore } from '../domain/exercise-history.store';
 import { DexieExerciseHistoryStore } from '../data/dexie-exercise-history.store';
 
+export const sessionRepositoryProvider = { provide: SessionRepository, useClass: DexieSessionRepository };
+
 export default [
   {
     path: '',
     providers: [
-      { provide: SessionRepository, useClass: DexieSessionRepository },
+      sessionRepositoryProvider,
       { provide: RoutineRepository, useClass: DexieRoutineRepository },
       { provide: TrainingDayRepository, useClass: DexieTrainingDayRepository },
       { provide: ExerciseRepository, useClass: DexieExerciseRepository },

@@ -1,7 +1,5 @@
 import type { Routes } from '@angular/router';
-import { DexieMealEntryRepository } from '@features/nutrition/data/dexie-meal-entry.repository';
-import { MealEntryRepository } from '@features/nutrition/domain/meal-entry.repository';
-import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
+import { mealEntryReadProviders } from '@features/nutrition/ui/nutrition.routes';
 import { CapacitorHealthSource } from '../data/capacitor-health.source';
 import { DexieBodyEntryRepository } from '../data/dexie-body-entry.repository';
 import { BodyEntryRepository } from '../domain/body-entry.repository';
@@ -18,24 +16,31 @@ import { GetHealthTrendUseCase } from '../domain/use-cases/get-health-trend.use-
 import { SaveHealthDaysUseCase } from '../domain/use-cases/save-health-days.use-case';
 import { SyncHealthUseCase } from '../domain/use-cases/sync-health.use-case';
 
+export const bodyEntryReadProviders = [
+  { provide: BodyEntryRepository, useClass: DexieBodyEntryRepository },
+  ListBodyEntriesUseCase,
+];
+
+export const healthDayReadProviders = [
+  { provide: HealthDayRepository, useClass: DexieHealthDayRepository },
+  GetHealthDayUseCase,
+];
+
 export default [
   {
     path: '',
     providers: [
-      { provide: HealthDayRepository, useClass: DexieHealthDayRepository },
+      ...healthDayReadProviders,
       { provide: HealthSource, useClass: CapacitorHealthSource },
       SaveHealthDaysUseCase,
-      GetHealthDayUseCase,
       GetHealthTrendUseCase,
       SyncHealthUseCase,
-      { provide: BodyEntryRepository, useClass: DexieBodyEntryRepository },
+      ...bodyEntryReadProviders,
       SaveBodyEntryUseCase,
       DeleteBodyEntryUseCase,
       GetBodyEntryUseCase,
-      ListBodyEntriesUseCase,
       GetLatestBodyEntryUseCase,
-      { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
-      ListMealEntriesUseCase,
+      ...mealEntryReadProviders,
     ],
     children: [
       {

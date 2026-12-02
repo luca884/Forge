@@ -6,13 +6,17 @@ import { GetActivityUseCase } from '../domain/use-cases/get-activity.use-case';
 import { ImportActivityUseCase } from '../domain/use-cases/import-activity.use-case';
 import { ListActivitiesUseCase } from '../domain/use-cases/list-activities.use-case';
 
+export const activityReadProviders = [
+  { provide: ActivityRepository, useClass: DexieActivityRepository },
+  ListActivitiesUseCase,
+];
+
 export default [
   {
     path: '',
     providers: [
-      { provide: ActivityRepository, useClass: DexieActivityRepository },
+      ...activityReadProviders,
       ImportActivityUseCase,
-      ListActivitiesUseCase,
       GetActivityUseCase,
       DeleteActivityUseCase,
     ],

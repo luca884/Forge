@@ -15,6 +15,11 @@ import { LookupFoodByBarcodeUseCase } from '../domain/use-cases/lookup-food-by-b
 import { SaveFoodUseCase } from '../domain/use-cases/save-food.use-case';
 import { UpdateMealEntryUseCase } from '../domain/use-cases/update-meal-entry.use-case';
 
+export const mealEntryReadProviders = [
+  { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
+  ListMealEntriesUseCase,
+];
+
 export default [
   {
     path: '',
@@ -23,17 +28,21 @@ export default [
       SaveFoodUseCase,
       ListFoodsUseCase,
       DeleteFoodUseCase,
-      { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
+      ...mealEntryReadProviders,
       LogMealUseCase,
       UpdateMealEntryUseCase,
       DeleteMealEntryUseCase,
-      ListMealEntriesUseCase,
       GetMealEntryUseCase,
       // Búsqueda del producto por el código del envase: el catálogo local primero y el proveedor después.
       { provide: ProductLookupSource, useClass: OpenFoodFactsProductLookup },
       LookupFoodByBarcodeUseCase,
     ],
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./pages/nutrition-day.page').then((m) => m.NutritionDayPage),
+      },
       {
         path: 'foods',
         loadComponent: () => import('./pages/foods.page').then((m) => m.FoodsPage),

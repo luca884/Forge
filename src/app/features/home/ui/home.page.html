@@ -1,0 +1,73 @@
+<div class="mx-auto max-w-lg break-words px-4 py-6 sm:px-5">
+  <header class="mb-5 border-l-4 border-accent pl-3">
+    <p class="t-micro font-mono uppercase text-ink-2">Tu cuaderno / 04 áreas</p>
+    <h1 class="t-h1 text-ink">Inicio</h1>
+    <p class="t-body text-ink-2">Elegí el área que querés ver.</p>
+  </header>
+
+  <nav aria-label="Áreas" class="grid grid-cols-2 gap-2">
+    @for (area of areas; track area.url; let index = $index) {
+      <a [routerLink]="area.url"
+        class="flex min-h-[148px] min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3
+               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <span aria-hidden="true" class="flex items-center justify-between gap-1">
+          <span class="grid size-9 place-items-center rounded-lg bg-accent-soft text-accent-ink">
+            <fg-icon [name]="area.icon" [size]="22" />
+          </span>
+          <span class="t-micro font-mono text-ink-2">0{{ index + 1 }}</span>
+        </span>
+        <div>
+          <h2 class="t-h3 text-ink">{{ area.title }}</h2>
+          <p class="t-body-sm text-ink-2">{{ area.description }}</p>
+        </div>
+        <span aria-hidden="true" class="t-body-sm mt-auto flex items-center justify-between gap-1 font-semibold text-accent-ink">
+          Abrir <fg-icon name="arrow-right" [size]="18" />
+        </span>
+      </a>
+    }
+  </nav>
+
+  <section class="mt-6" aria-labelledby="diario-title" [attr.aria-busy]="diary() === null">
+    <h2 id="diario-title" class="t-h2 mb-2 text-ink">Diario de hoy</h2>
+    @let days = diary();
+    @if (days === 'error') {
+      <p role="alert" class="t-body-sm text-danger">No se pudo cargar el diario.</p>
+    } @else if (days === null) {
+      <p class="t-body-sm text-ink-2">Cargando registros…</p>
+    } @else {
+      @for (group of days; track group.day) {
+        <div class="mt-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 rounded-t-lg border-b border-line bg-surface px-3 py-2">
+            <h3 class="t-body font-semibold text-ink"><time [attr.datetime]="group.day">{{ group.label }}</time></h3>
+            <span class="t-micro font-mono text-ink-2">{{ group.rows.length === 1 ? '1 registro' : group.rows.length + ' registros' }}</span>
+          </div>
+          <ol class="divide-y divide-line border-b border-line">
+            @for (row of group.rows; track row.key) {
+              <li>
+                <a [routerLink]="row.route"
+                  class="flex min-h-14 items-start gap-2 rounded-sm px-2 py-3
+                         focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <span aria-hidden="true" class="mt-2 size-2 shrink-0 rounded-full border-2 border-accent"></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="t-body-sm block text-accent-ink">{{ row.category }}</span>
+                    <strong class="t-h3 block text-ink">{{ row.title }}</strong>
+                    @if (row.detail) {
+                      <span class="t-body-sm block text-ink-2">{{ row.detail }}</span>
+                    }
+                  </span>
+                  @if (row.time; as time) {
+                    <time class="t-caption font-mono text-ink-2" [attr.datetime]="time.iso">{{ time.label }}</time>
+                  }
+                  <fg-icon class="shrink-0 text-accent-ink" name="arrow-right" [size]="18" />
+                </a>
+              </li>
+            }
+          </ol>
+        </div>
+      } @empty {
+        <fg-empty-state icon="calendar" title="Todavía no hay registros."
+          body="Tus entrenamientos, comidas, mediciones y recorridos van a aparecer acá." />
+      }
+    }
+  </section>
+</div>
