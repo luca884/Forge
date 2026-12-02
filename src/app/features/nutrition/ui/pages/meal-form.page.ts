@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
@@ -39,6 +39,9 @@ export class MealFormPage implements OnInit {
   private readonly logMeal = inject(LogMealUseCase);
   private readonly updateEntry = inject(UpdateMealEntryUseCase);
   private readonly deleteEntry = inject(DeleteMealEntryUseCase);
+
+  private readonly injector = inject(Injector);
+  private readonly gramsField = viewChild<unknown, ElementRef<HTMLElement>>('gramsField', { read: ElementRef });
 
   protected readonly editingId = this.route.paramMap.get('id');
   protected readonly meals = MEALS;
@@ -100,6 +103,16 @@ export class MealFormPage implements OnInit {
     this.draft.discardPending();
     this.draft.selectedFood.set(null);
     this.draft.inlineFood.set(true);
+  }
+
+  protected useGrams(): void {
+    if (this.draft.portionBasis() === PORTION_BASIS.GRAMS) return;
+    this.draft.useGrams();
+    afterNextRender(() => {
+      const input = this.gramsField()?.nativeElement.querySelector('input');
+      input?.focus();
+      input?.select();
+    }, { injector: this.injector });
   }
 
   protected onSubmit(): void {

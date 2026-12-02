@@ -90,6 +90,12 @@ describe('lineGeometry', () => {
     expect(lineGeometry([70], 100, 100, 10).dots).toEqual([{ x: 50, y: 50 }]);
   });
 
+  it('keeps a lone dot inside the chart without moving a multi-point series', () => {
+    expect(lineGeometry([null, null, 72], 300, 80, 6, true).dots).toEqual([{ x: 294, y: 40 }]);
+    expect(lineGeometry([72, null, null], 300, 80, 6, true).dots).toEqual([{ x: 6, y: 40 }]);
+    expect(lineGeometry([71, null, 72], 300, 80, 6, true).dots).toEqual([{ x: 0, y: 74 }, { x: 300, y: 6 }]);
+  });
+
   it('returns nothing when no day has data', () => {
     expect(lineGeometry([null, null], 100, 100, 10)).toEqual({ segments: [], dots: [] });
   });

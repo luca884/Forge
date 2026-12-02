@@ -170,6 +170,23 @@ describe('BodyEntryFormPage', () => {
       expect(save.execute.mock.calls[0][0].weightKg).toBeCloseTo(180 / 2.20462, 10);
     });
 
+    it('asks before deleting, and cancel leaves the record untouched', async () => {
+      const { fixture, el } = await open();
+      const start = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Borrar registro');
+      start()?.click();
+      await flush(fixture);
+      expect(remove.execute).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+      const prompt = el.querySelector('[role="group"][aria-labelledby="delete-body-prompt"]');
+      expect(prompt?.textContent).toContain('¿Borrar este registro? No se puede deshacer.');
+      [...(prompt?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === 'Cancelar')?.click();
+      await flush(fixture);
+      expect(el.querySelector('#delete-body-prompt')).toBeNull();
+      expect(start()).toBeDefined();
+      expect(remove.execute).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it('deletes the day and goes back', async () => {
       const { page } = await open();
       await page.onDelete();

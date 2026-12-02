@@ -15,7 +15,9 @@ test('Inicio muestra las áreas antes del diario y abre Comidas y Cuerpo/Salud',
 
   await areas.getByRole('link', { name: /^Comidas/ }).click();
   await expect(page).toHaveURL('/nutrition');
-  await expect(main.getByRole('heading', { name: 'Comidas del día', level: 1 })).toBeVisible();
+  const meals = main.getByRole('region', { name: 'Comidas' });
+  await expect(meals.getByRole('heading', { name: 'Comidas', level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Salud' })).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Inicio' }).click();
   await expect(page).toHaveURL('/');
   await areas.getByRole('link', { name: /^Cuerpo\/Salud/ }).click();

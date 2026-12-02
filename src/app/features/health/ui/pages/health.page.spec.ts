@@ -58,7 +58,7 @@ describe('HealthPage', () => {
     stored = today;
     repo.listRange.mockReset().mockImplementation(async (from: string) => (stored ? [{ id: from, ...stored }] : []));
     source.isAvailable.mockReset().mockResolvedValue(true);
-    sync.execute.mockReset().mockResolvedValue({ status: 'synced', days: 3, metrics: [] } satisfies SyncHealthResult);
+    sync.execute.mockReset().mockResolvedValue({ status: 'synced', days: 3, metrics: ['steps'] } satisfies SyncHealthResult);
     TestBed.configureTestingModule({
       providers: [
         GetHealthDayUseCase,
@@ -137,22 +137,25 @@ describe('HealthPage', () => {
     await flush(fixture);
     expect(sync.execute).toHaveBeenCalledWith({ now: expect.any(Date), days: 7 });
     expect(el.textContent).toContain('9.000');
-    expect(el.querySelector('[role="status"]')?.textContent).toContain('Sincronizado: 3 días.');
+    expect(el.querySelector('[role="status"]')?.textContent?.trim()).toBe('Sincronizado: Pasos de los últimos 7 días.');
   });
 
   it('syncs 30 days the first time, when today has no data', async () => {
     stored = null;
+    sync.execute.mockResolvedValue({ status: 'synced', days: 12, metrics: ['steps', 'heartRate', 'oxygenSaturation'] });
     const { fixture, el } = await open();
     button(el)?.click();
     await flush(fixture);
     expect(sync.execute).toHaveBeenCalledWith({ now: expect.any(Date), days: 30 });
+    expect(el.querySelector('[role="status"]')?.textContent?.trim())
+      .toBe('Sincronizado: Pasos, frecuencia cardíaca y saturación de los últimos 30 días.');
   });
 
   it.each<[string, SyncHealthResult, string]>([
     ['unavailable', { status: 'unavailable' }, 'Health Connect no está disponible en este dispositivo.'],
     ['denied', { status: 'denied' }, 'No diste permiso para leer Health Connect.'],
     ['an empty window', { status: 'synced', days: 0, metrics: [] }, 'No hay datos nuevos en Health Connect.'],
-    ['a single day', { status: 'synced', days: 1, metrics: [] }, 'Sincronizado: 1 día.'],
+    ['only distance', { status: 'synced', days: 1, metrics: ['distance'] }, 'Sincronizado: Distancia de los últimos 7 días.'],
   ])('reports %s', async (_case, result, message) => {
     sync.execute.mockResolvedValue(result);
     const { fixture, el } = await open();

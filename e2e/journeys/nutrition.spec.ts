@@ -125,6 +125,35 @@ test.describe('J27 — Comidas por gramos', () => {
 });
 
 test.describe('J28 — Porciones del envase', () => {
+  test('al pasar a gramos, escribir una cantidad reemplaza la porción seleccionada', async ({ page }) => {
+    await boot(page);
+    await page.goto('/nutrition/foods/new');
+    await page.getByLabel('Nombre').fill('Ketchup');
+    await page.getByLabel('Porción del envase (g)').fill('12');
+    await page.getByLabel('Calorías (kcal)').fill('133,333333333333');
+    await page.getByLabel('Proteína (g)').fill('0');
+    await page.getByLabel('Carbohidratos (g)').fill('30');
+    await page.getByLabel('Grasas (g)').fill('0');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    const summary = '133,3 kcal · P 0 g · C 30 g · G 0 g cada 100 g';
+    await expect(page.getByText(summary)).toBeVisible();
+
+    await page.goto('/nutrition/meals/new');
+    await page.getByRole('button', { name: 'Ketchup', exact: true }).click();
+    await expect(page.getByText(summary)).toBeVisible();
+    await page.getByRole('button', { name: 'Gramos', exact: true }).click();
+    const grams = page.getByLabel('Gramos', { exact: true });
+    await expect(grams).toBeFocused();
+    await page.keyboard.type('50');
+    await expect(grams).toHaveValue('50');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+
+    await expect(page).toHaveURL('/health');
+    await meals(page).getByRole('link', { name: 'Ketchup · 50 g · 66,7 kcal' }).click();
+    await expect(page.getByText(summary)).toBeVisible();
+    await expect(grams).toHaveValue('50');
+  });
+
   test('J28.1 — carga los valores como los imprime el envase y registra media porción', async ({ page }) => {
     await boot(page);
     await page.goto('/nutrition/foods/new');

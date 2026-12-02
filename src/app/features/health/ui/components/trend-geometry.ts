@@ -45,6 +45,7 @@ export function lineGeometry(
   const min = Math.min(...present);
   const max = Math.max(...present);
   const xOf = (i: number) => (values.length === 1 ? width / 2 : (i * width) / (values.length - 1));
+  const loneDotInset = Math.min(pad, width / 2);
   const yOf = (v: number) => (max === min ? height / 2 : pad + (1 - (v - min) / (max - min)) * (height - 2 * pad));
 
   const segments: Point[][] = [];
@@ -55,7 +56,9 @@ export function lineGeometry(
       if (!connectGaps) current = null;
       return;
     }
-    const point = { x: xOf(i), y: yOf(value) };
+    const dayX = xOf(i);
+    const x = present.length === 1 ? Math.max(loneDotInset, Math.min(dayX, width - loneDotInset)) : dayX;
+    const point = { x, y: yOf(value) };
     dots.push(point);
     if (current === null) {
       current = [];
