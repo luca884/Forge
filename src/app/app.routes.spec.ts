@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -24,6 +25,13 @@ async function waitFor(page: RouterTestingHarness, selector: string): Promise<El
 }
 
 describe('application routes', () => {
+  beforeAll(() => {
+    // jsdom lacks randomUUID, which the exercise catalog uses when it seeds.
+    if (!globalThis.crypto.randomUUID) {
+      Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: randomUUID });
+    }
+  });
+
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter(routes),
@@ -51,6 +59,28 @@ describe('application routes', () => {
     expect(Array.from(links, (link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Rutinas', '/routines'], ['Ejercicios', '/exercises'], ['Progreso', '/progress'],
     ]);
+  });
+
+  it.each([
+    ['/health', 'Salud'],
+    ['/activities', 'Recorridos'],
+    ['/routines', 'Rutinas'],
+    ['/exercises', 'Ejercicios'],
+    ['/progress', 'Progreso'],
+    ['/profile', 'Perfil'],
+  ])('opens %s directly', async (url, heading) => {
+    const page = await RouterTestingHarness.create(url);
+    expect(TestBed.inject(Router).url).toBe(url);
+    expect(page.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(heading);
+    if (url === '/exercises') await waitFor(page, '[data-exercise-row]');
+  });
+
+  it('opens /history directly with the diary and no area cards', async () => {
+    const page = await RouterTestingHarness.create('/history');
+    expect(TestBed.inject(Router).url).toBe('/history');
+    expect(page.routeNativeElement?.querySelector('h1')?.textContent).toBe('Historial');
+    expect((await waitFor(page, 'fg-empty-state')).textContent).toContain('Todavía no hay registros.');
+    expect(page.routeNativeElement?.querySelector('nav[aria-label="Áreas"]')).toBeNull();
   });
 
   it.each([
