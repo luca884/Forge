@@ -9,6 +9,7 @@ import { GetHealthDayUseCase } from '../../domain/use-cases/get-health-day.use-c
 import { SaveHealthDaysUseCase } from '../../domain/use-cases/save-health-days.use-case';
 import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases/sync-health.use-case';
 import { HealthPage } from './health.page';
+import { formatDayShort } from '../format/body-format';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
@@ -215,6 +216,19 @@ describe('HealthPage', () => {
       ]);
       expect(range(el, '7 días')?.getAttribute('aria-pressed')).toBe('true');
       expect(range(el, '30 días')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('shows the dates of the period and the value range of each metric with its unit', async () => {
+      const { fixture, el } = await open();
+      const axis = (testId: string, chart: number) =>
+        Array.from(el.querySelectorAll('fg-trend-chart')[chart]!.querySelectorAll(`[data-testid="${testId}"] > span`)).map((s) => s.textContent?.trim());
+      expect(axis('trend-x-axis', 0)).toEqual([-6, -3, 0].map((offset) => formatDayShort(addDays(todayId(), offset))));
+      expect(axis('trend-y-axis', 0)).toEqual(['8.123', '0']);
+      expect(axis('trend-y-axis', 1)).toEqual(['72 lpm']);
+      expect(axis('trend-y-axis', 2)).toEqual(['97 %']);
+      range(el, '30 días')?.click();
+      await flush(fixture);
+      expect(axis('trend-x-axis', 0)).toEqual([-29, -15, 0].map((offset) => formatDayShort(addDays(todayId(), offset))));
     });
 
     it('switches to 30 days and reloads the window', async () => {

@@ -7,7 +7,7 @@ import { addDays } from '../../domain/health-trend';
 import { localDayId } from '../../domain/local-day';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from '../../domain/use-cases/list-body-entries.use-case';
-import { formatBodyWeight, formatCm, formatDayShort, formatWeightChange, kgToWeight } from '../format/body-format';
+import { formatBodyWeight, formatCm, formatDayShort, formatWeightChange, formatWeightValue, kgToWeight } from '../format/body-format';
 import { FgTrendChartComponent } from './trend-chart.component';
 
 const MEASUREMENTS: readonly { field: BodyMeasurement; label: string }[] = [
@@ -21,6 +21,8 @@ const MEASUREMENTS: readonly { field: BodyMeasurement; label: string }[] = [
 
 interface BodyData {
   readonly latest: BodyEntry | null;
+  /** Primer día del período (el de `days[0]`). */
+  readonly from: string;
   /** Un lugar por día del período, del más viejo a hoy; null si ese día no tiene registro. */
   readonly days: readonly (BodyEntry | null)[];
 }
@@ -105,7 +107,7 @@ interface BodyData {
           @if (series.note) {
             <p class="text-xs text-ink-2">{{ series.note }}</p>
           }
-          <fg-trend-chart [values]="series.values" kind="line" [connectGaps]="true" [label]="series.title + ' por día, últimos ' + range() + ' días'" />
+          <fg-trend-chart [values]="series.values" kind="line" [connectGaps]="true" [startDay]="series.startDay" [formatValue]="series.format" [label]="series.title + ' por día, últimos ' + range() + ' días'" />
         </fg-card>
       }
     </section>
@@ -133,15 +135,21 @@ export class BodySectionComponent {
     if (body === null) return [];
     const unit = this.prefs.unit();
     const weights = body.days.map((d) => (d?.weightKg == null ? null : d.weightKg));
-    const series: { title: string; note: string | null; values: (number | null)[] }[] = [];
+    const series: { title: string; note: string | null; values: (number | null)[]; startDay: string; format: (value: number) => string }[] = [];
     if (weights.some((w) => w !== null)) {
       const known = weights.filter((w): w is number => w !== null);
       const note = known.length > 1 ? `Cambio en el período: ${formatWeightChange(known[known.length - 1]! - known[0]!, unit)}` : null;
-      series.push({ title: 'Peso', note, values: weights.map((w) => (w === null ? null : kgToWeight(w, unit))) });
+      series.push({
+        title: 'Peso',
+        note,
+        values: weights.map((w) => (w === null ? null : kgToWeight(w, unit))),
+        startDay: body.from,
+        format: (value) => formatWeightValue(value, unit),
+      });
     }
     for (const m of MEASUREMENTS) {
       const values = body.days.map((d) => d?.[m.field] ?? null);
-      if (values.some((v) => v !== null)) series.push({ title: m.label, note: null, values });
+      if (values.some((v) => v !== null)) series.push({ title: m.label, note: null, values, startDay: body.from, format: formatCm });
     }
     return series;
   });
@@ -193,7 +201,7 @@ export class BodySectionComponent {
       if (range !== this.range()) return; // llegó tarde: ya se eligió otro período
       const byDay = new Map(entries.map((e) => [e.id, e]));
       const days = Array.from({ length: range }, (_, i) => byDay.get(addDays(from, i)) ?? null);
-      this.data.set({ latest, days });
+      this.data.set({ latest, from, days });
       this.loadError.set(false);
     } catch {
       this.loadError.set(true);

@@ -1,4 +1,4 @@
-import { barGeometry, lineGeometry } from './trend-geometry';
+import { barGeometry, lineGeometry, valueDomain } from './trend-geometry';
 
 describe('barGeometry', () => {
   it('scales bars to the largest value, anchored to the bottom, one slot per day', () => {
@@ -98,5 +98,30 @@ describe('lineGeometry', () => {
 
   it('returns nothing when no day has data', () => {
     expect(lineGeometry([null, null], 100, 100, 10)).toEqual({ segments: [], dots: [] });
+  });
+});
+
+describe('valueDomain', () => {
+  it('runs bars from zero to the largest value', () => {
+    expect(valueDomain([50, null, 100, 25], 'bars')).toEqual({ min: 0, max: 100 });
+  });
+
+  it('runs lines from the lowest to the highest value, like lineGeometry draws them', () => {
+    expect(valueDomain([72, null, 60, 90], 'line')).toEqual({ min: 60, max: 90 });
+  });
+
+  it('has no domain when no day has data', () => {
+    expect(valueDomain([null, null], 'bars')).toBeNull();
+    expect(valueDomain([null, null], 'line')).toBeNull();
+    expect(valueDomain([], 'line')).toBeNull();
+  });
+
+  it('gives a single value as a flat line domain and as a bar from zero', () => {
+    expect(valueDomain([70], 'line')).toEqual({ min: 70, max: 70 });
+    expect(valueDomain([null, 70, null], 'bars')).toEqual({ min: 0, max: 70 });
+  });
+
+  it('keeps an all-zero bar series at zero', () => {
+    expect(valueDomain([0, 0], 'bars')).toEqual({ min: 0, max: 0 });
   });
 });

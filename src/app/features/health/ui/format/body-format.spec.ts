@@ -1,7 +1,8 @@
-import { formatBodyWeight, formatCm, formatDayShort, formatWeightChange, kgToWeight } from './body-format';
+import { formatBodyWeight, formatCm, formatDayShort, formatWeightChange, formatWeightValue, kgToWeight } from './body-format';
 
 describe('body format', () => {
   it('shows a weight in the profile unit with one decimal', () => {
+    expect(formatWeightValue(181.66, 'lb')).toBe('181,7 lb');
     expect(formatBodyWeight(82.4, 'kg')).toBe('82,4 kg');
     expect(formatBodyWeight(80, 'kg')).toBe('80 kg');
     expect(formatBodyWeight(82.4, 'lb')).toBe('181,7 lb');

@@ -123,7 +123,13 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
               <h3 class="text-sm font-medium text-ink">{{ metric.title }}</h3>
               @if (data.summary.daysWithData > 0 && metric.average !== null) {
                 <p class="text-xs text-ink-2">Promedio: {{ metric.average }}</p>
-                <fg-trend-chart [values]="metric.values" [kind]="metric.kind" [label]="metric.label + ', últimos ' + range() + ' días'" />
+                <fg-trend-chart
+                  [values]="metric.values"
+                  [kind]="metric.kind"
+                  [startDay]="data.points[0]?.id"
+                  [formatValue]="metric.format"
+                  [label]="metric.label + ', últimos ' + range() + ' días'"
+                />
               } @else {
                 <p class="text-xs text-ink-2">Sin datos en este período</p>
               }
@@ -202,6 +208,7 @@ export class HealthPage implements OnInit {
         label: 'Pasos por día',
         kind: 'bars' as const,
         values: points.map((p) => p.steps),
+        format: formatSteps,
         average: summary.stepsAvg === null ? null : `${formatSteps(summary.stepsAvg)} pasos por día`,
       },
       {
@@ -209,6 +216,7 @@ export class HealthPage implements OnInit {
         label: 'Frecuencia cardíaca promedio por día',
         kind: 'line' as const,
         values: points.map((p) => p.heartRateAvg),
+        format: formatBpm,
         average: summary.heartRateAvg === null ? null : formatBpm(summary.heartRateAvg),
       },
       {
@@ -216,6 +224,7 @@ export class HealthPage implements OnInit {
         label: 'Saturación de oxígeno promedio por día',
         kind: 'line' as const,
         values: points.map((p) => p.oxygenSaturationAvg),
+        format: formatPercent,
         average: summary.oxygenSaturationAvg === null ? null : formatPercent(summary.oxygenSaturationAvg),
       },
     ];

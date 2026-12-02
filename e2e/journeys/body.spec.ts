@@ -59,8 +59,8 @@ test.describe('J26 — Peso y medidas', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(page).toHaveURL(/\/health$/);
-    await expect(body(page).getByText('82,4 kg')).toBeVisible();
-    await expect(body(page).getByText('84 cm')).toBeVisible();
+    await expect(body(page).locator('dd', { hasText: '82,4 kg' })).toBeVisible();
+    await expect(body(page).locator('dd', { hasText: '84 cm' })).toBeVisible();
     await expect(body(page).getByText('Cadera')).toHaveCount(0);
     await expect(page.getByRole('img', { name: 'Peso por día, últimos 7 días' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Cintura por día, últimos 7 días' })).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('J26 — Peso y medidas', () => {
     await seedBodyEntries(page, [entry(before, { weightKg: 83 }), entry(today, { weightKg: 82.4, waistCm: 84 })]);
 
     await page.goto('/health');
-    await expect(body(page).getByText('181,7 lb')).toBeVisible();
+    await expect(body(page).locator('dd', { hasText: '181,7 lb' })).toBeVisible();
     await expect(body(page).getByText('Cambio en el período: −1,3 lb')).toBeVisible();
 
     await body(page).getByRole('button', { name: 'Editar' }).click();
@@ -82,13 +82,13 @@ test.describe('J26 — Peso y medidas', () => {
     await expect(page.getByLabel('Peso')).toHaveValue('181.7');
     await page.getByLabel('Cintura').fill('83');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(body(page).getByText('83 cm')).toBeVisible();
+    await expect(body(page).locator('dd', { hasText: '83 cm' })).toBeVisible();
 
     // A new entry on the same day replaces the edited one (one per day).
     await body(page).getByRole('button', { name: 'Cargar registro' }).click();
     await page.getByLabel('Gemelo').fill('38');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(body(page).getByText('38 cm')).toBeVisible();
+    await expect(body(page).locator('dd', { hasText: '38 cm' })).toBeVisible();
     await expect(body(page).getByText('181,7 lb')).toHaveCount(0);
 
     const backup = await exportBackup(page);
@@ -121,7 +121,7 @@ test.describe('J26 — Peso y medidas', () => {
     await expect(page).toHaveURL(/\/health\/body\/[^/]+\/edit$/);
     await expect(prompt).toHaveCount(0);
     await page.goto('/health');
-    await body(page).getByText('80 kg', { exact: true }).waitFor();
+    await body(page).locator('dd', { hasText: /^80 kg$/ }).waitFor();
     await body(page).getByRole('button', { name: 'Editar' }).click();
     await page.getByRole('button', { name: 'Borrar registro' }).click();
     await prompt.getByRole('button', { name: 'Borrar', exact: true }).click();

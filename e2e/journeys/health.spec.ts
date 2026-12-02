@@ -81,7 +81,7 @@ test.describe('J25 — Salud', () => {
     await seedHealthDays(page, [day(today, 8123), day(yesterday, 4000), day(tenDaysAgo, 12000)]);
 
     await openHealthFromProfile(page);
-    await expect(page.getByText('8.123', { exact: true })).toBeVisible();
+    await expect(page.locator('dd', { hasText: /^8\.123$/ })).toBeVisible();
     await expect(page.getByText('6,09 km', { exact: true })).toBeVisible();
     // Las calorías quemadas del día se ven en la tarjeta Hoy y, desde Comidas, junto a lo consumido.
     const todayCard = page.locator('fg-card').filter({ has: page.getByRole('heading', { name: 'Hoy', exact: true }) });
