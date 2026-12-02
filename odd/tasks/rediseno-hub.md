@@ -1,0 +1,31 @@
+# Rediseño del hub: áreas y diario de registros
+Rama `feat/rediseno-hub` desde `3ae26e2`, apilada sobre `feat/escaner-porciones` · Entrega: single-pr · Publicación no autorizada (sin push, PR ni merge).
+Ruteo: caso 5 (Opus), aprobado por el usuario en L3 · Referencia visual: `Design/forge-hub/04-areas-diario.html`.
+Runner: `npm test` (Jest), `npm run lint`, `npm run build`, `npm run e2e`, `npm run e2e:pwa` y `npm run e2e:visual`.
+
+## Specs
+- S1: "me interesa que lo primero que vea sea el apartado por areasy me gustaria que abajo de eso se muestre el diario de registros" — Inicio muestra primero las áreas: Entrenar, Comidas, Cuerpo/Salud y Recorridos.
+- S2: "me interesa que lo primero que vea sea el apartado por areasy me gustaria que abajo de eso se muestre el diario de registros" — debajo de las áreas se muestra el diario de registros.
+- S3: "si, me interesa obviamente que se pueda hacer scroll para ver el diario de regsitros, que sigue" — Inicio se puede desplazar para ver el diario; la barra inferior queda fija.
+- S4: "Por día, sin horas inventadas" — agrupar el diario por día y mostrar solo la información temporal disponible según D1.
+
+## Tasks
+- [ ] T1 (S2, S4) Caso de uso de solo lectura para unificar los registros en `src/app/features/home`: reutilizar las fuentes de D2, agrupar por día en dominio puro y cubrir D1 con pruebas test-first. Ruta: gentle-ai-worker. Risk: none. Commit: pendiente.
+- [ ] T2 (S1–S4) Página Inicio según `Design/forge-hub/04-areas-diario.html`: áreas arriba, diario desplazable abajo y estado vacío; resolver cómo convive Primer uso con el hub sin duplicarlo. Conectar `src/app/features/home/ui/home.routes.ts` desde `src/app/app.routes.ts` y preservar `/training` como Entrenar/Hoy. Ruta: gentle-ai-worker. Risk: item 3 (cambia la ruta de entrada que consumen otros flujos; comprobar arranque y enlaces directos). Commit: pendiente.
+- [ ] T3 (S1, S3) Integrar Inicio y el acceso a las áreas en la navegación; mantener fija la barra inferior en el shell y ajustar el contrato de navegación en las pruebas del componente y en los journeys afectados de D2, incluida la aserción de seis pestañas. Ruta: gentle-ai-worker. Risk: item 6 (la aserción de cantidad de pestañas no detecta por sí sola que el acceso a las áreas o la barra fija se rompan; cubrir ambos). Commit: pendiente.
+- [ ] T4 (S1–S4) Cierre: cubrir el nuevo Inicio en e2e, regenerar y revisar solo las capturas afectadas, actualizar `Design/system.md` y correr los checks del encabezado. Ruta: gentle-ai-worker; el padre coordina la verificación y el cierre. Risk: none. Commit: pendiente.
+
+Pronóstico: ~400 líneas o menos por unidad de trabajo como heurística, sin contar capturas generadas.
+
+## Log
+- L0 (contexto de la sesión anterior): quiere cambiar el diseño general porque "ya dejo de ser una app de gimnasio".
+- L1: "me interesa que lo primero que vea sea el apartado por areasy me gustaria que abajo de eso se muestre el diario de registros"
+- L2: "si, me interesa obviamente que se pueda hacer scroll para ver el diario de regsitros, que sigue"
+- L3: "dale" (aprobación del plan y de la rama)
+- L4 (selección del usuario): "Por día, sin horas inventadas".
+- D1 (decisión): diario agrupado por día (Hoy, Ayer…); sesiones y recorridos con su hora real; comidas con su momento (Desayuno, Almuerzo…) porque `MealEntry` solo aporta `day`/`meal`/`updatedAt` para ubicarlas y `updatedAt` no es la hora de la comida; cuerpo como registro del día (`BodyEntry`, id = día). Sin "sueño": no existe en los datos y `HealthDay` solo ofrece datos diarios (pasos, distancia, kcal, FC, SpO₂).
+- D2 (mapa del explorador, contrastado con la base):
+  - Entrada y shell: `src/app/app.routes.ts:3-8` redirige `''` a `/training`; el shell vive en `src/app/shell/layout/app-layout.component.ts:23`. Los seis tabs se definen en `src/app/shell/navigation/bottom-nav.component.ts:64-71`; Comidas (`/nutrition`) y Salud (`/health`) no están en la barra. No existe `features/home`: crear `src/app/features/home/ui/home.routes.ts` y apuntar la raíz ahí, dejando `/training` como Entrenar/Hoy.
+  - Entrenar: `src/app/features/training/ui/pages/training-home.page.ts:95` define `JOURNAL_SIZE` para el mini-diario de sesiones y en `:439` monta `FgFirstUseComponent`. Hoy Primer uso vive dentro de Entrenar y se superpone con el propósito del nuevo hub; resolver esa convivencia en T2.
+  - Fuentes del diario (rutas relativas a `src/app/features/`): `training/domain/session.repository.ts:28` (`SessionRepository.getAllSessions(fromDate?)`); `nutrition/domain/use-cases/list-meal-entries.use-case.ts:6` (`ListMealEntriesUseCase.execute(fromDay, toDay)`); `health/domain/use-cases/list-body-entries.use-case.ts:6` (`ListBodyEntriesUseCase`); `activities/domain/use-cases/list-activities.use-case.ts:5` (`ListActivitiesUseCase`, usa `repo.list()` sin filtro: filtrar en memoria).
+  - Pruebas: `e2e/visual/screens.spec.ts` mantiene Hoy (`hoy-*`) y Primer uso (`primer-uso-*`) en `/training`; el arranque visual navega a `/` (`:280`). Revisar en `e2e/journeys/`: `training.spec.ts`, `session-focus.spec.ts`, `session-history.spec.ts`, `onboarding.spec.ts:7` (J16.1), `touch-targets.spec.ts:53`, `health.spec.ts:54`, `routines.spec.ts:359`, `activities.spec.ts:216` (aserción de seis tabs), `narrow-screen.spec.ts` y `nutrition.spec.ts`.

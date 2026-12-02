@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="cobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge — Cuaderno Design System</title>
+<style>
+:root {
+  --t-display-xl: 96px;
+  --lh-display-xl: 96px;
+  --tr-display-xl: -0.04em;
+  --t-display: 64px;
+  --lh-display: 64px;
+  --tr-display: -0.035em;
+  --t-h1: 32px;
+  --lh-h1: 38px;
+  --tr-h1: -0.025em;
+  --t-h2: 24px;
+  --lh-h2: 30px;
+  --tr-h2: -0.02em;
+  --t-h3: 19px;
+  --lh-h3: 26px;
+  --tr-h3: -0.015em;
+  --t-body-lg: 17px;
+  --lh-body-lg: 24px;
+  --tr-body-lg: -0.005em;
+  --t-body: 15px;
+  --lh-body: 22px;
+  --tr-body: 0;
+  --t-body-sm: 13px;
+  --lh-body-sm: 18px;
+  --tr-body-sm: 0;
+  --t-caption: 12px;
+  --lh-caption: 16px;
+  --tr-caption: 0;
+  --t-micro: 11px;
+  --lh-micro: 14px;
+  --tr-micro: 0.06em;
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-2xl: 24px;
+  --r-full: 9999px;
+  --z-header: 10;
+  --z-page-header: 15;
+  --z-bottomnav: 20;
+  --z-timer-pinned: 25;
+  --z-sheet-backdrop: 40;
+  --z-sheet: 45;
+  --z-modal-backdrop: 50;
+  --z-modal: 55;
+  --z-toast: 70;
+  --z-celebration: 80;
+}
+:root, [data-theme="light"] {
+  --color-page: 246 246 244;
+  --color-surface: 255 255 255;
+  --color-line: 228 228 224;
+  --color-line-soft: 238 238 234;
+  --color-ink: 17 17 19;
+  --color-ink-2: 91 91 96;
+  --color-dash: 210 210 204;
+  --color-empty: 236 236 232;
+  --color-danger: 198 40 40;
+  --color-shadow: rgba(17,17,19,0.08);
+  --color-accent-soft-alpha: 0.08;
+}
+[data-theme="dark"] {
+  --color-page: 15 15 17;
+  --color-surface: 24 24 27;
+  --color-line: 42 42 47;
+  --color-line-soft: 34 34 38;
+  --color-ink: 237 237 234;
+  --color-ink-2: 161 161 168;
+  --color-dash: 58 58 64;
+  --color-empty: 38 38 43;
+  --color-danger: 248 113 113;
+  --color-shadow: rgba(0,0,0,0.45);
+  --color-accent-soft-alpha: 0.16;
+}
+:root, [data-accent="cobalt"] {
+  --color-accent: 43 89 255;
+  --color-accent-ink: 43 89 255;
+  --color-accent-on: 255 255 255;
+}
+[data-accent="orange"] {
+  --color-accent: 255 90 31;
+  --color-accent-ink: 255 90 31;
+  --color-accent-on: 255 255 255;
+}
+[data-accent="green"] {
+  --color-accent: 15 157 118;
+  --color-accent-ink: 15 157 118;
+  --color-accent-on: 255 255 255;
+}
+[data-accent="ink"] {
+  --color-accent: 17 17 19;
+  --color-accent-ink: 17 17 19;
+  --color-accent-on: 255 255 255;
+}
+[data-theme="dark"], [data-theme="dark"][data-accent="cobalt"] {
+  --color-accent: 43 89 255;
+  --color-accent-ink: 124 152 255;
+  --color-accent-on: 255 255 255;
+}
+[data-theme="dark"][data-accent="orange"] {
+  --color-accent: 255 90 31;
+  --color-accent-ink: 255 153 116;
+  --color-accent-on: 255 255 255;
+}
+[data-theme="dark"][data-accent="green"] {
+  --color-accent: 15 157 118;
+  --color-accent-ink: 106 194 170;
+  --color-accent-on: 255 255 255;
+}
+[data-theme="dark"][data-accent="ink"] {
+  --color-accent: 237 237 234;
+  --color-accent-ink: 244 244 242;
+  --color-accent-on: 17 17 19;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: rgb(var(--color-page)); color-scheme: light; }
+body { margin: 0; color: rgb(var(--color-ink)); font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: var(--t-body); line-height: var(--lh-body); }
+code, .index, .micro-label, .swatches dd, .accent-list dd, small, .ruler dt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; }
+svg { display: block; flex: none; }
+small, .muted { color: rgb(var(--color-ink-2)); }
+.sr-text { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sheet { max-width: 1440px; margin: auto; padding: 0 clamp(16px, 4.45vw, 64px); }
+.topline,.footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; min-height: 56px; }
+.topline { border-bottom: 1px solid rgb(var(--color-line)); }
+.mast { font-weight: 600; }
+.micro-label { font-size: var(--t-micro); line-height: var(--lh-micro); letter-spacing: var(--tr-micro); text-transform: uppercase; }
+.topline ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.topline a { display: inline-flex; align-items: center; min-height: 24px; }
+.hero { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: end; gap: 24px; padding: 40px 0; border-bottom: 1px solid rgb(var(--color-line)); }
+.hero h1 { font-size: var(--t-display-xl); line-height: var(--lh-display-xl); letter-spacing: var(--tr-display-xl); font-weight: 600; margin: 8px 0 12px; overflow-wrap: anywhere; }
+.hero p:last-child { max-width: 38ch; font-size: var(--t-body-lg); line-height: var(--lh-body-lg); }
+.hero .index { color: rgb(var(--color-accent-ink)); }
+.plate { background: rgb(var(--color-ink)); color: rgb(var(--color-page)); border-radius: var(--r-xl); padding: 16px 20px; display: grid; gap: 16px; }
+.plate div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.plate div span { height: 32px; border-radius: var(--r-xs); background: rgb(var(--color-page)); }
+.plate div span:nth-child(2) { background: rgb(var(--color-accent)); }
+.plate div span:nth-child(3) { background: rgb(var(--color-ink-2)); }
+.plate p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.chapter { padding: 32px 0 40px; border-bottom: 1px solid rgb(var(--color-line)); }
+.chapter-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: baseline; margin-bottom: 20px; }
+.chapter-head .index { color: rgb(var(--color-accent-ink)); }
+.chapter-head h2 { font-size: var(--t-h1); line-height: var(--lh-h1); letter-spacing: var(--tr-h1); font-weight: 600; }
+.chapter-head p { grid-column: 2; max-width: 68ch; }
+.two-up { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel { padding: 16px; background: rgb(var(--color-surface)); color: rgb(var(--color-ink)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); min-width: 0; }
+[data-theme="dark"] { color-scheme: dark; }
+.panel[data-theme="dark"] { background: rgb(var(--color-page)); }
+.panel-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.panel-header h3, .parts h3 { font-size: var(--t-h3); line-height: var(--lh-h3); font-weight: 600; }
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.swatch { display: block; height: 28px; border: 1px solid rgb(var(--color-line)); border-radius: var(--r-sm); }
+.swatches dt, .accent-list dt, .accent-list h4 { font-size: var(--t-caption); line-height: var(--lh-caption); font-weight: 500; }
+.swatches dd, .accent-list dd { font-size: var(--t-micro); line-height: var(--lh-micro); color: rgb(var(--color-ink-2)); }
+.accent-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.accent-list li { border-top: 1px solid rgb(var(--color-line)); padding-top: 6px; color: rgb(var(--color-ink)); }
+.accent-list dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 4px; }
+.accent-list h4 { margin-bottom: 4px; font-weight: 600; }
+.accent-list dt { display: inline-flex; align-items: center; gap: 4px; }
+.accent-dot { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-full); border: 1px solid rgb(var(--color-line)); }
+.type-list > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); align-items: baseline; gap: 4px 16px; padding: 8px 0; border-top: 1px solid rgb(var(--color-line)); }
+.type-list dt { font-weight: 600; }
+.type-list small { display: block; font-size: var(--t-micro); line-height: var(--lh-micro); font-weight: 400; }
+.type-list dd { font-size: var(--sample-size); line-height: var(--sample-leading); letter-spacing: var(--sample-tracking); overflow-wrap: anywhere; }
+.strong { font-weight: 600; }
+.medium { font-weight: 500; }
+.micro { text-transform: uppercase; font-weight: 600; }
+.type-display-xl,.type-display,.numerals { font-feature-settings: "tnum", "ss01"; font-variant-numeric: tabular-nums; }
+.font-note { margin-top: 12px; }
+.ruler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.ruler > div { display: flex; align-items: center; gap: 8px; }
+.ruler dt { min-width: 7ch; font-size: var(--t-caption); }
+.ruler dd { height: 8px; background: rgb(var(--color-accent)); border-radius: var(--r-xs); }
+.corner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 8px; }
+.corner-grid dd { height: 32px; border: 1px solid rgb(var(--color-accent)); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); }
+.corner-grid dt { margin-bottom: 4px; }
+.corner-grid small { display: block; font-size: var(--t-micro); }
+.shadow-row { margin-top: 16px; }
+.shadow-stage { padding: 20px; background: rgb(var(--color-page)); color: rgb(var(--color-ink)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); }
+.lifted,.toast { background: rgb(var(--color-surface)); border-radius: var(--r-lg); box-shadow: 0 12px 32px var(--color-shadow); }
+.lifted { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 1px solid rgb(var(--color-line)); }
+.parts { align-items: start; }
+.parts .panel { display: grid; gap: 12px; }
+.parts .spanning { grid-column: 1 / -1; }
+.page-specimen { padding: 4px 20px 12px; border-bottom: 1px solid rgb(var(--color-line)); background: rgb(var(--color-page) / 0.92); backdrop-filter: blur(20px); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.page-specimen .title { margin-top: 6px; font-size: var(--t-h1); line-height: var(--lh-h1); letter-spacing: var(--tr-h1); font-weight: 600; }
+.icon-button { display: inline-grid; width: 44px; height: 44px; place-items: center; border: 1px solid rgb(var(--color-line)); background: rgb(var(--color-surface)); border-radius: 10px; }
+.card { padding: 16px; border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); }
+.card p + p { margin-top: 4px; }
+.specimens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.button { display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; height: 44px; border-radius: 10px; font-weight: 600; }
+.primary { background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); }
+.secondary { background: rgb(var(--color-surface)); color: rgb(var(--color-ink)); border: 1px solid rgb(var(--color-line)); font-weight: 500; }
+.ghost { color: rgb(var(--color-ink-2)); font-weight: 500; }
+.destructive { color: rgb(var(--color-danger)); border: 1px solid rgb(var(--color-danger) / 0.40); }
+.soft { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); color: rgb(var(--color-accent-ink)); }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgb(var(--color-line)); border-radius: var(--r-full); height: 28px; padding: 0 10px; font-size: var(--t-caption); font-weight: 600; letter-spacing: .02em; color: rgb(var(--color-ink-2)); }
+.chip.soft { border-color: rgb(var(--color-accent)); color: rgb(var(--color-accent-ink)); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: var(--t-caption); line-height: var(--lh-caption); color: rgb(var(--color-ink-2)); }
+.field input { appearance: none; height: 44px; border: 1px solid rgb(var(--color-ink-2)); border-radius: 10px; padding: 0 14px; min-width: 0; background: rgb(var(--color-surface)); color: rgb(var(--color-ink)); font: inherit; }
+.field input:focus { border-color: rgb(var(--color-accent)); }
+.field input[aria-invalid="true"] { border-color: rgb(var(--color-danger)); }
+.helper { color: rgb(var(--color-ink-2)); font-size: var(--t-body-sm); line-height: var(--lh-body-sm); }
+.error-text { color: rgb(var(--color-danger)); }
+.empty { text-align: center; padding: 2.5rem 1.5rem; border: 1px dashed rgb(var(--color-dash)); border-radius: var(--r-lg); }
+.empty-icon { display: grid; place-items: center; margin: 0 auto 16px; width: 56px; height: 56px; border-radius: var(--r-xl); background: rgb(var(--color-empty)); color: rgb(var(--color-ink-2)); }
+.empty .button { margin-top: 16px; }
+.skeleton { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgb(var(--color-empty)), rgb(var(--color-line-soft)), rgb(var(--color-empty))); }
+.toast { border: 1px solid rgb(var(--color-accent) / 0.40); padding: 12px 14px; display: flex; align-items: start; gap: 12px; }
+.toast svg { color: rgb(var(--color-accent-ink)); margin-top: 2px; }
+.nav-specimen { list-style: none; padding: 6px 8px 18px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid rgb(var(--color-line)); }
+.nav-specimen li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; gap: 3px; color: rgb(var(--color-ink-2)); font-size: 11px; line-height: 14px; font-weight: 500; overflow-wrap: anywhere; text-align: center; }
+.nav-specimen [aria-current] { color: rgb(var(--color-accent-ink)); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.footer { flex-wrap: wrap; }
+@media (max-width: 1100px) { .accent-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .hero,.two-up { grid-template-columns: minmax(0, 1fr); } .hero h1,.type-list .type-display-xl { font-size: var(--t-display); line-height: var(--lh-display); letter-spacing: var(--tr-display); } }
+@media (max-width: 460px) { .topline { align-items: start; flex-direction: column; } .hero h1,.type-list .type-display-xl,.type-list .type-display { font-size: var(--t-h1); line-height: var(--lh-h1); } .type-list > div { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="topline">
+    <span class="mast micro-label">Forge / Reference sheet</span>
+    <nav aria-label="Board sections">
+      <ul>
+        <li><a href="#palette">Palette</a></li>
+        <li><a href="#type">Typography</a></li>
+        <li><a href="#construction">Spacing &amp; surfaces</a></li>
+        <li><a href="#components">Components</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="board-title">
+      <div>
+        <p class="index micro-label">Design system / Production baseline</p>
+        <h1 id="board-title" lang="es">Cuaderno</h1>
+        <p class="muted">Forge’s current design language: two reading surfaces, four accents and a shared set of controls.</p>
+      </div>
+      <div class="plate" aria-hidden="true">
+        <p class="micro-label"><span>FORGE / DS</span><span>1440 PX</span></p>
+        <div><span></span><span></span><span></span></div>
+        <p class="micro-label"><span>01–04</span><span>Production reference</span></p>
+      </div>
+    </section>
+    <section class="chapter" id="palette" aria-labelledby="palette-title">
+      <header class="chapter-head"><span class="index" aria-hidden="true">01</span><h2 id="palette-title">Palette</h2><p class="muted">Light and dark use the same semantic roles. Accent fill, foreground and on-fill are shown separately; not every pair is suitable for text.</p></header>
+      <div class="two-up">
+        <article class="panel" data-theme="light" data-accent="cobalt">
+          <header class="panel-header"><h3 lang="es">Claro</h3><p class="micro-label muted">09 base colors</p></header>
+          <dl class="swatches">
+          <div><span class="swatch" style="background:rgb(var(--color-page))"></span><dt>Page</dt><dd>#F6F6F4</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-surface))"></span><dt>Surface</dt><dd>#FFFFFF</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-line))"></span><dt>Line</dt><dd>#E4E4E0</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-line-soft))"></span><dt>Line soft</dt><dd>#EEEEEA</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-ink))"></span><dt>Ink</dt><dd>#111113</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-ink-2))"></span><dt>Ink 2</dt><dd>#5B5B60</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-dash))"></span><dt>Dash</dt><dd>#D2D2CC</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-empty))"></span><dt>Empty</dt><dd>#ECECE8</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-danger))"></span><dt>Danger</dt><dd>#C62828</dd></div>
+          </dl>
+          <ul class="accent-list" aria-label="Available accents">
+          <li data-theme="light" data-accent="cobalt">
+            <h4 lang="es">Cobalto</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#2B59FF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#2B59FF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>8%</dd></div></dl>
+          </li>
+          <li data-theme="light" data-accent="orange">
+            <h4 lang="es">Naranja</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#FF5A1F</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#FF5A1F</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>8%</dd></div></dl>
+          </li>
+          <li data-theme="light" data-accent="green">
+            <h4 lang="es">Verde</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#0F9D76</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#0F9D76</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>8%</dd></div></dl>
+          </li>
+          <li data-theme="light" data-accent="ink">
+            <h4 lang="es">Tinta</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#111113</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#111113</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>8%</dd></div></dl>
+          </li>
+          </ul>
+        </article>
+        <article class="panel" data-theme="dark" data-accent="cobalt">
+          <header class="panel-header"><h3 lang="es">Oscuro</h3><p class="micro-label muted">09 base colors</p></header>
+          <dl class="swatches">
+          <div><span class="swatch" style="background:rgb(var(--color-page))"></span><dt>Page</dt><dd>#0F0F11</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-surface))"></span><dt>Surface</dt><dd>#18181B</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-line))"></span><dt>Line</dt><dd>#2A2A2F</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-line-soft))"></span><dt>Line soft</dt><dd>#222226</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-ink))"></span><dt>Ink</dt><dd>#EDEDEA</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-ink-2))"></span><dt>Ink 2</dt><dd>#A1A1A8</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-dash))"></span><dt>Dash</dt><dd>#3A3A40</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-empty))"></span><dt>Empty</dt><dd>#26262B</dd></div>
+          <div><span class="swatch" style="background:rgb(var(--color-danger))"></span><dt>Danger</dt><dd>#F87171</dd></div>
+          </dl>
+          <ul class="accent-list" aria-label="Available accents">
+          <li data-theme="dark" data-accent="cobalt">
+            <h4 lang="es">Cobalto</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#2B59FF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#7C98FF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>16%</dd></div></dl>
+          </li>
+          <li data-theme="dark" data-accent="orange">
+            <h4 lang="es">Naranja</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#FF5A1F</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#FF9974</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>16%</dd></div></dl>
+          </li>
+          <li data-theme="dark" data-accent="green">
+            <h4 lang="es">Verde</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#0F9D76</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#6AC2AA</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#FFFFFF</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>16%</dd></div></dl>
+          </li>
+          <li data-theme="dark" data-accent="ink">
+            <h4 lang="es">Tinta</h4>
+            <dl><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent))"></span>Fill</dt><dd>#EDEDEA</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-ink))"></span>Ink</dt><dd>#F4F4F2</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent-on))"></span>On</dt><dd>#111113</dd></div><div><dt><span class="accent-dot" style="background:rgb(var(--color-accent) / var(--color-accent-soft-alpha))"></span>Tint</dt><dd>16%</dd></div></dl>
+          </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+    <section class="chapter" id="type" aria-labelledby="type-title">
+      <header class="chapter-head"><span class="index" aria-hidden="true">02</span><h2 id="type-title">Typography</h2><p class="muted">Production uses Inter Tight and JetBrains Mono. This offline sheet renders their system fallbacks. Display specimens step down on narrow screens; values in the labels are the production scale.</p></header>
+      <dl class="type-list">
+        <div><dt>Display XL<small>96px / 96px · -0.04em</small></dt><dd class="type-display-xl strong" style="--sample-size:var(--t-display-xl);--sample-leading:var(--lh-display-xl);--sample-tracking:var(--tr-display-xl)" lang="es">Cuaderno</dd></div>
+        <div><dt>Display<small>64px / 64px · -0.035em</small></dt><dd class="type-display strong" style="--sample-size:var(--t-display);--sample-leading:var(--lh-display);--sample-tracking:var(--tr-display)" lang="es">Progreso</dd></div>
+        <div><dt>Heading 1<small>32px / 38px · -0.025em</small></dt><dd class="type-h1 strong" style="--sample-size:var(--t-h1);--sample-leading:var(--lh-h1);--sample-tracking:var(--tr-h1)" lang="es">Recorridos</dd></div>
+        <div><dt>Heading 2<small>24px / 30px · -0.02em</small></dt><dd class="type-h2 strong" style="--sample-size:var(--t-h2);--sample-leading:var(--lh-h2);--sample-tracking:var(--tr-h2)" lang="es">Salud</dd></div>
+        <div><dt>Heading 3<small>19px / 26px · -0.015em</small></dt><dd class="type-h3 strong" style="--sample-size:var(--t-h3);--sample-leading:var(--lh-h3);--sample-tracking:var(--tr-h3)" lang="es">Todavía no importaste ningún recorrido</dd></div>
+        <div><dt>Body large<small>17px / 24px · -0.005em</small></dt><dd class="type-body-lg " style="--sample-size:var(--t-body-lg);--sample-leading:var(--lh-body-lg);--sample-tracking:var(--tr-body-lg)" lang="es">Importar GPX</dd></div>
+        <div><dt>Body<small>15px / 22px · 0</small></dt><dd class="type-body " style="--sample-size:var(--t-body);--sample-leading:var(--lh-body);--sample-tracking:var(--tr-body)" lang="es">Agregar comida</dd></div>
+        <div><dt>Body small<small>13px / 18px · 0</small></dt><dd class="type-body-sm " style="--sample-size:var(--t-body-sm);--sample-leading:var(--lh-body-sm);--sample-tracking:var(--tr-body-sm)" lang="es">Todavía no hay datos de hoy.</dd></div>
+        <div><dt>Caption<small>12px / 16px · 0</small></dt><dd class="type-caption medium" style="--sample-size:var(--t-caption);--sample-leading:var(--lh-caption);--sample-tracking:var(--tr-caption)" lang="es">Perfil</dd></div>
+        <div><dt>Micro<small>11px / 14px · 0.06em</small></dt><dd class="type-micro micro" style="--sample-size:var(--t-micro);--sample-leading:var(--lh-micro);--sample-tracking:var(--tr-micro)" lang="es">Hoy</dd></div>
+      </dl>
+      <p class="font-note muted">Tabular figures: <span class="numerals" lang="es">12,50 km · 00:38:24</span> · Monospaced figures: <code>00:38:24</code></p>
+    </section>
+    <section class="chapter" id="construction" aria-labelledby="construction-title">
+      <header class="chapter-head"><span class="index" aria-hidden="true">03</span><h2 id="construction-title">Spacing &amp; surfaces</h2><p class="muted">Spacing comes from component usage. Radius is shared; elevation is reserved for feedback such as toasts.</p></header>
+      <div class="two-up">
+        <article class="panel"><header class="panel-header"><h3>Spacing</h3><small>Observed steps</small></header><dl class="ruler"><div><dt>4px</dt><dd style="width:4px"></dd></div><div><dt>6px</dt><dd style="width:6px"></dd></div><div><dt>8px</dt><dd style="width:8px"></dd></div><div><dt>12px</dt><dd style="width:12px"></dd></div><div><dt>16px</dt><dd style="width:16px"></dd></div><div><dt>20px</dt><dd style="width:20px"></dd></div><div><dt>1.5rem</dt><dd style="width:1.5rem"></dd></div><div><dt>2.5rem</dt><dd style="width:2.5rem"></dd></div></dl></article>
+        <article class="panel"><header class="panel-header"><h3>Radius</h3><small>Shared scale</small></header><dl class="corner-grid"><div><dt>xs <small>4px</small></dt><dd style="border-radius:var(--r-xs)"></dd></div><div><dt>sm <small>6px</small></dt><dd style="border-radius:var(--r-sm)"></dd></div><div><dt>md <small>8px</small></dt><dd style="border-radius:var(--r-md)"></dd></div><div><dt>lg <small>12px</small></dt><dd style="border-radius:var(--r-lg)"></dd></div><div><dt>xl <small>16px</small></dt><dd style="border-radius:var(--r-xl)"></dd></div><div><dt>2xl <small>24px</small></dt><dd style="border-radius:var(--r-2xl)"></dd></div><div><dt>full <small>9999px</small></dt><dd style="border-radius:var(--r-full)"></dd></div></dl></article>
+      </div>
+      <div class="two-up shadow-row">
+        <div class="shadow-stage" data-theme="light"><div class="lifted"><span>Light shadow</span><code>α 0.08</code></div></div>
+        <div class="shadow-stage" data-theme="dark"><div class="lifted"><span>Dark shadow</span><code>α 0.45</code></div></div>
+      </div>
+    </section>
+    <section class="chapter" id="components" aria-labelledby="component-title">
+      <header class="chapter-head"><span class="index" aria-hidden="true">04</span><h2 id="component-title">Components</h2><p class="muted">These are static production specimens, not live app flows. Inputs can be edited. Their resting border is strengthened on this board so the fields can be found without relying on their labels alone.</p></header>
+      <div class="two-up parts">
+        <article class="panel">
+          <h3>Page header &amp; card</h3>
+          <div class="page-specimen" lang="es">
+            <span class="icon-button"><span class="sr-text">Volver</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></span>
+            <p class="title">Salud</p>
+          </div>
+          <div class="card" lang="es"><p class="strong">Hoy</p><p class="helper">Todavía no hay datos de hoy.</p></div>
+        </article>
+        <article class="panel">
+          <h3>Actions &amp; chips</h3>
+          <div class="specimens" lang="es"><span class="button primary">Agregar comida</span><span class="button secondary">Volver</span><span class="button ghost">Cancelar</span><span class="button destructive">Eliminar</span><span class="button soft">Importar GPX</span></div>
+          <div class="specimens" lang="es"><span class="chip">Activa</span><span class="chip soft"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>PR</span></div>
+        </article>
+        <article class="panel">
+          <h3>Field states</h3>
+          <div class="field" lang="es"><label for="route-name">Nombre</label><input id="route-name" value="Vuelta por el parque" aria-describedby="name-help"><p id="name-help" class="helper">Nombre del recorrido</p></div>
+          <div class="field" lang="es"><label for="distance">Distancia</label><input id="distance" inputmode="decimal" value="0" aria-invalid="true" aria-describedby="distance-error"><p id="distance-error" class="helper error-text">Ingresá una distancia mayor que cero.</p></div>
+        </article>
+        <article class="panel">
+          <h3>Empty state</h3>
+          <div class="empty" lang="es"><span class="empty-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/></svg></span><p class="strong">Todavía no importaste ningún recorrido</p><span class="button primary">Importar GPX</span></div>
+        </article>
+        <article class="panel">
+          <h3>Loading</h3>
+          <p class="helper" lang="es">Cargando recorridos…</p>
+          <span class="skeleton" aria-hidden="true"></span>
+          <span class="skeleton" style="width:66%" aria-hidden="true"></span>
+        </article>
+        <article class="panel">
+          <h3>Toast</h3>
+          <div class="toast" lang="es"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><div><p class="strong">Recorrido importado</p><p class="helper">Vuelta por el parque</p></div></div>
+        </article>
+        <article class="panel spanning">
+          <h3>Current bottom navigation</h3>
+          <ul class="nav-specimen" lang="es"><li aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Hoy</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10M9 12h10M9 18h10M5 6h.01M5 12h.01M5 18h.01"/></svg><span>Rutinas</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M3 10v4m18-4v4M5 8h3v8H5zm11 0h3v8h-3z"/></svg><span>Ejercicios</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/></svg><span>Recorridos</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-5m7 5V5m7 14V9"/></svg><span>Progreso</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg><span>Perfil</span></li></ul>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="footer micro-label"><span>Forge / Cuaderno</span><span>Production reference · Offline specimen</span></footer>
+</div>
+</body>
+</html>

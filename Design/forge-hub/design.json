@@ -1,0 +1,34 @@
+{
+  "title": "Forge · Tu cuaderno personal",
+  "brief": "Cuatro formas de revisar y registrar lo que hacés en Entrenar, Comidas, Cuerpo / Salud y Recorridos, sin que el gimnasio ocupe toda la navegación.",
+  "artboards": [
+    {
+      "file": "01-today.html",
+      "title": "Hoy personal",
+      "tradeoff": "Pone el próximo paso y el estado del día a mano, pero deja la cronología detallada en Historial.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "02-journal.html",
+      "title": "Diario de registros",
+      "tradeoff": "Ordena todos los registros por hora y acerca la carga, pero requiere abrir Áreas para mirar un tema por separado.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "03-areas.html",
+      "title": "Inicio por áreas",
+      "tradeoff": "Hace visibles todas las áreas desde el inicio, pero no prioriza una sola acción ni reconstruye el día en orden cronológico.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "04-areas-diario.html",
+      "title": "Áreas + diario",
+      "tradeoff": "Da acceso directo a las áreas y reúne los registros del día en Inicio, pero hay que desplazarse para ver el diario completo.",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

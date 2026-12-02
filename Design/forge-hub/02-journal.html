@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diario de registros · Forge</title>
+<style>
+:root {
+  --color-page: 246 246 244;
+  --color-surface: 255 255 255;
+  --color-line: 228 228 224;
+  --color-line-soft: 238 238 234;
+  --color-ink: 17 17 19;
+  --color-ink-2: 91 91 96;
+  --color-empty: 236 236 232;
+  --color-accent-soft-alpha: 0.08;
+  --color-accent: 43 89 255;
+  --color-accent-ink: 43 89 255;
+  --color-accent-on: 255 255 255;
+  --t-display: 64px;
+  --lh-display: 64px;
+  --tr-display: -0.035em;
+  --t-h1: 32px;
+  --lh-h1: 38px;
+  --tr-h1: -0.025em;
+  --t-h2: 24px;
+  --lh-h2: 30px;
+  --tr-h2: -0.02em;
+  --t-h3: 19px;
+  --lh-h3: 26px;
+  --tr-h3: -0.015em;
+  --t-body: 15px;
+  --lh-body: 22px;
+  --tr-body: 0;
+  --t-body-sm: 13px;
+  --lh-body-sm: 18px;
+  --tr-body-sm: 0;
+  --t-caption: 12px;
+  --lh-caption: 16px;
+  --tr-caption: 0;
+  --t-micro: 11px;
+  --lh-micro: 14px;
+  --tr-micro: 0.06em;
+  --r-sm: 6px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-full: 9999px;
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: rgb(var(--color-empty)); color: rgb(var(--color-ink)); font: var(--t-body)/var(--lh-body) var(--font-sans); }
+h1,h2,h3,p,ul,ol,dl,dd { margin: 0; }
+ul,ol { padding: 0; list-style: none; }
+a,button { color: inherit; }
+a { text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+svg { display: block; flex: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+.shell { width: min(100%, 520px); height: 100vh; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: rgb(var(--color-page)); }
+.mast { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 20px; border-bottom: 1px solid rgb(var(--color-line)); }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-h3); line-height: var(--lh-h3); font-weight: 600; letter-spacing: var(--tr-h3); }
+.brand-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-sm); color: rgb(var(--color-accent-on)); background: rgb(var(--color-accent)); font-size: var(--t-body-sm); }
+.pill { border: 1px solid rgb(var(--color-line)); border-radius: var(--r-full); padding: 4px 8px; font-size: var(--t-caption); line-height: var(--lh-caption); color: rgb(var(--color-ink-2)); }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px; scroll-padding-block: 8px; }
+.view { padding: 20px 0 24px; overflow-wrap: anywhere; }
+.view-head { display: grid; gap: 4px; margin: 0 0 20px; }
+h1 { font-size: var(--t-h1); line-height: var(--lh-h1); letter-spacing: var(--tr-h1); font-weight: 600; }
+h2 { font-size: var(--t-h2); line-height: var(--lh-h2); letter-spacing: var(--tr-h2); font-weight: 600; }
+.muted, small, .demo-note { color: rgb(var(--color-ink-2)); }
+.eyebrow,.number { font: 600 var(--t-micro)/var(--lh-micro) var(--font-mono); letter-spacing: var(--tr-micro); }
+.eyebrow { text-transform: uppercase; color: rgb(var(--color-ink-2)); }
+.number { color: rgb(var(--color-ink-2)); font-variant-numeric: tabular-nums; }
+.back,.inline-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: rgb(var(--color-accent-ink)); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.back { margin-bottom: 8px; }
+.button,.close { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-radius: 10px; padding: 8px 16px; font-weight: 600; }
+.primary { background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); }
+.secondary,.close { color: rgb(var(--color-accent-ink)); border: 1px solid rgb(var(--color-accent)); background: rgb(var(--color-surface)); }
+.icon-box { width: 36px; height: 36px; border-radius: var(--r-lg); color: rgb(var(--color-accent-ink)); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); display: grid; place-items: center; }
+.rows { border-top: 1px solid rgb(var(--color-line)); }
+.rows + .button,.facts + .button { margin-top: 16px; }
+.row { min-height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgb(var(--color-line)); }
+.row.with-icon { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+.row strong,.feed-copy strong { display: block; font-weight: 600; }
+.row small,.feed-copy small { display: block; font-size: var(--t-body-sm); line-height: var(--lh-body-sm); }
+.row > svg,.feed-link > svg { color: rgb(var(--color-accent-ink)); width: 18px; }
+.facts { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); padding: 4px 16px; }
+.facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; padding: 12px 0; }
+.facts > div + div { border-top: 1px solid rgb(var(--color-line)); }
+.facts dt { color: rgb(var(--color-ink-2)); }
+.facts dd { font-weight: 600; }
+.demo-note { margin-top: 12px; font-size: var(--t-body-sm); line-height: var(--lh-body-sm); }
+.future { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgb(var(--color-line)); color: rgb(var(--color-ink-2)); }
+.bottom { flex: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); text-align: center; padding: 4px 8px max(8px, env(safe-area-inset-bottom)); background: rgb(var(--color-surface)); border-top: 1px solid rgb(var(--color-line)); }
+.nav-item { min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: var(--r-sm); background: transparent; color: rgb(var(--color-ink-2)); font-size: var(--t-caption); line-height: var(--lh-caption); font-weight: 500; padding: 4px; overflow-wrap: anywhere; }
+.nav-item[aria-current] { color: rgb(var(--color-accent-ink)); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.nav-action { margin-inline: 4px; background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); font-weight: 600; }
+dialog { width: min(calc(100% - 32px), 480px); max-height: calc(100% - 32px); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-xl); padding: 16px; margin: auto auto 16px; background: rgb(var(--color-surface)); color: rgb(var(--color-ink)); }
+dialog::backdrop { background: rgb(var(--color-ink) / 0.45); }
+.chooser-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.chooser-head h2 { margin-top: 4px; }
+.close { padding-inline: 8px; }
+.date-band { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid rgb(var(--color-line)); }
+.date-band h2 { font-size: var(--t-body); line-height: var(--lh-body); letter-spacing: var(--tr-body); }
+.feed-link { position: relative; display: grid; grid-template-columns: auto 8px minmax(0,1fr) auto; align-items: start; gap: 8px; min-height: 56px; padding: 16px 0; border-bottom: 1px solid rgb(var(--color-line)); }
+.feed-link time { color: rgb(var(--color-ink-2)); font: 500 var(--t-caption)/var(--lh-caption) var(--font-mono); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.feed-mark { width: 8px; height: 8px; border: 2px solid rgb(var(--color-accent)); border-radius: var(--r-full); margin-top: 6px; }
+.feed-copy > span { color: rgb(var(--color-ink-2)); font-size: var(--t-body-sm); line-height: var(--lh-body-sm); }
+.diary-close { padding: 16px 0; }
+@media(max-width: 350px) { .mast,main { padding-inline: 16px; } }
+@media(prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#diario .view-head { padding-bottom: 16px; border-bottom: 1px solid rgb(var(--color-line)); margin-bottom: 8px; }
+#diario .feed-link { padding-block: 20px; }
+#diario .feed-copy strong { font-size: var(--t-h3); line-height: var(--lh-h3); letter-spacing: var(--tr-h3); }
+#diario .feed-copy small { color: rgb(var(--color-accent-ink)); }
+#diario .date-band { background: rgb(var(--color-surface)); padding-inline: 8px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="mast"><span class="brand"><span class="brand-mark" aria-hidden="true">F</span>Forge</span><span class="pill">Datos de ejemplo</span></header>
+  <main>
+<section id="diario" class="view" data-tab="diario" aria-labelledby="diario-title">
+<header class="view-head"><p class="eyebrow">Cuaderno personal</p><h1 id="diario-title" tabindex="-1">Diario</h1><p class="muted">Tus registros, del más reciente al primero.</p></header>
+<div class="date-band"><h2><time datetime="2026-09-10">Jueves 10 de septiembre</time></h2><span class="number">4 registros</span></div>
+<ol class="feed"><li><a class="feed-link" href="#caminata"><time datetime="2026-09-10T18:05">18:05</time><span class="feed-mark"></span><span class="feed-copy"><small>Recorrido</small><strong>Vuelta al parque</strong><span>3,4 km · 38 min</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="feed-link" href="#almuerzo"><time datetime="2026-09-10T13:10">13:10</time><span class="feed-mark"></span><span class="feed-copy"><small>Comida</small><strong>Almuerzo</strong><span>Arroz con verduras y huevo</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="feed-link" href="#desayuno"><time datetime="2026-09-10T08:15">08:15</time><span class="feed-mark"></span><span class="feed-copy"><small>Comida</small><strong>Desayuno</strong><span>Tostadas y café</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="feed-link" href="#descanso"><time datetime="2026-09-10T07:45">07:45</time><span class="feed-mark"></span><span class="feed-copy"><small>Cuerpo / Salud</small><strong>Descanso</strong><span>7 h 20 min de sueño</span></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ol>
+<div class="diary-close"><span class="eyebrow">Inicio del día</span><p class="muted">Para sumar algo, tocá Registrar.</p></div>
+</section>
+<section id="areas" class="view" data-tab="areas" aria-labelledby="areas-title" hidden>
+<header class="view-head"><p class="eyebrow">Tu cuaderno</p><h1 id="areas-title" tabindex="-1">Áreas</h1><p class="muted">Abrí un área para ver sus registros y acciones.</p></header>
+<ul class="rows"><li><a class="row with-icon" href="#entrenar"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M3 10v4m18-4v4M5 8h3v8H5zm11 0h3v8h-3z"/></svg></span><span><strong>Entrenar</strong><small>Rutinas, ejercicios y progreso</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#comidas"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v7m3-7v7M3 4v5a3 3 0 0 0 6 0M6 12v8m10-1V4c-3 1-4 5-4 8h4m3-8v16"/></svg></span><span><strong>Comidas</strong><small>Comidas del día</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#cuerpo"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg></span><span><strong>Cuerpo / Salud</strong><small>Mediciones y salud</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#recorridos"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/></svg></span><span><strong>Recorridos</strong><small>Caminatas y archivos GPX</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul>
+<aside class="future"><span class="eyebrow">A futuro</span><p><strong>Libros</strong> · Todavía no disponible.</p></aside>
+</section>
+
+<section id="perfil" class="view" data-tab="perfil" aria-labelledby="perfil-title" hidden>
+<header class="view-head"><p class="eyebrow">Tu cuaderno</p><h1 id="perfil-title" tabindex="-1">Perfil</h1><p class="muted">Esta vista no usa ni guarda datos personales.</p></header>
+<dl class="facts"><div><dt>Aspecto</dt><dd>Claro · Cobalto</dd></div><div><dt>Idioma</dt><dd>Español</dd></div><div><dt>Modo</dt><dd>Prototipo</dd></div></dl>
+</section>
+<section id="entrenar" class="view" data-tab="areas" aria-labelledby="entrenar-title" hidden>
+<a class="back" href="#areas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Áreas</a><header class="view-head"><p class="eyebrow">Área</p><h1 id="entrenar-title" tabindex="-1">Entrenar</h1><p class="muted">Todo lo de entrenamiento, en un solo lugar.</p></header>
+<ul class="rows"><li><a class="row" href="#rutinas"><span><strong>Rutinas</strong><small>Fuerza de tren superior</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row" href="#ejercicios"><span><strong>Ejercicios</strong><small>Biblioteca de movimientos</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row" href="#progreso"><span><strong>Progreso</strong><small>Historial de tus sesiones</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul>
+</section>
+<section id="rutinas" class="view" data-tab="areas" aria-labelledby="rutinas-title" hidden>
+<a class="back" href="#entrenar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Entrenar</a><header class="view-head"><p class="eyebrow">Entrenar</p><h1 id="rutinas-title" tabindex="-1">Rutinas</h1><p class="muted">Fuerza de tren superior</p></header>
+<dl class="facts"><div><dt>Press de banca</dt><dd>3 series de 8</dd></div><div><dt>Remo con mancuerna</dt><dd>3 series de 10</dd></div></dl>
+
+</section>
+<section id="ejercicios" class="view" data-tab="areas" aria-labelledby="ejercicios-title" hidden>
+<a class="back" href="#entrenar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Entrenar</a><header class="view-head"><p class="eyebrow">Entrenar</p><h1 id="ejercicios-title" tabindex="-1">Ejercicios</h1><p class="muted">Biblioteca de movimientos</p></header>
+<dl class="facts"><div><dt>Press de banca</dt><dd>Pecho</dd></div><div><dt>Remo con mancuerna</dt><dd>Espalda</dd></div></dl>
+
+</section>
+<section id="progreso" class="view" data-tab="areas" aria-labelledby="progreso-title" hidden>
+<a class="back" href="#entrenar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Entrenar</a><header class="view-head"><p class="eyebrow">Entrenar</p><h1 id="progreso-title" tabindex="-1">Progreso</h1><p class="muted">Última sesión de ejemplo</p></header>
+<dl class="facts"><div><dt>Rutina</dt><dd>Fuerza de tren superior</dd></div><div><dt>Fecha</dt><dd>Martes 8 de septiembre</dd></div></dl>
+
+</section>
+<section id="comidas" class="view" data-tab="areas" aria-labelledby="comidas-title" hidden>
+<a class="back" href="#areas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Áreas</a><header class="view-head"><p class="eyebrow">Área</p><h1 id="comidas-title" tabindex="-1">Comidas</h1><p class="muted">2 comidas registradas el jueves 10 de septiembre.</p></header>
+<ul class="rows"><li><a class="row" href="#desayuno"><span><strong>Desayuno</strong><small>08:15 · Tostadas y café</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row" href="#almuerzo"><span><strong>Almuerzo</strong><small>13:10 · Arroz con verduras y huevo</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul><a class="button primary" href="#registro-comida">Agregar comida<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="cuerpo" class="view" data-tab="areas" aria-labelledby="cuerpo-title" hidden>
+<a class="back" href="#areas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Áreas</a><header class="view-head"><p class="eyebrow">Área</p><h1 id="cuerpo-title" tabindex="-1">Cuerpo / Salud</h1><p class="muted">Último registro del jueves 10 de septiembre.</p></header>
+<ul class="rows"><li><a class="row" href="#descanso"><span><strong>Descanso</strong><small>07:45 · 7 h 20 min de sueño</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul><a class="button primary" href="#registro-cuerpo">Anotar una medición<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="recorridos" class="view" data-tab="areas" aria-labelledby="recorridos-title" hidden>
+<a class="back" href="#areas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Áreas</a><header class="view-head"><p class="eyebrow">Área</p><h1 id="recorridos-title" tabindex="-1">Recorridos</h1><p class="muted">Último recorrido del jueves 10 de septiembre.</p></header>
+<ul class="rows"><li><a class="row" href="#caminata"><span><strong>Vuelta al parque</strong><small>18:05 · 3,4 km · 38 min</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul><a class="button primary" href="#registro-ruta">Importar un GPX<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="desayuno" class="view" data-tab="areas" aria-labelledby="desayuno-title" hidden>
+<a class="back" href="#comidas" data-context-back data-fallback-href="#comidas" data-fallback-label="Volver a Comidas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg><span>Volver a Comidas</span></a><header class="view-head"><p class="eyebrow">Comidas / 08:15</p><h1 id="desayuno-title" tabindex="-1">Desayuno</h1><p class="muted">Jueves 10 de septiembre</p></header>
+<dl class="facts"><div><dt>Comida</dt><dd>Tostadas y café</dd></div></dl>
+
+</section>
+<section id="almuerzo" class="view" data-tab="diario" aria-labelledby="almuerzo-title" hidden>
+<a class="back" href="#diario" data-context-back data-fallback-href="#diario" data-fallback-label="Volver a Diario"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg><span>Volver a Diario</span></a><header class="view-head"><p class="eyebrow">Comidas / 13:10</p><h1 id="almuerzo-title" tabindex="-1">Almuerzo</h1><p class="muted">Jueves 10 de septiembre</p></header>
+<dl class="facts"><div><dt>Comida</dt><dd>Arroz con verduras y huevo</dd></div></dl>
+<a class="button secondary" href="#comidas">Ver Comidas<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="descanso" class="view" data-tab="diario" aria-labelledby="descanso-title" hidden>
+<a class="back" href="#diario" data-context-back data-fallback-href="#diario" data-fallback-label="Volver a Diario"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg><span>Volver a Diario</span></a><header class="view-head"><p class="eyebrow">Cuerpo / Salud / 07:45</p><h1 id="descanso-title" tabindex="-1">Descanso</h1><p class="muted">Jueves 10 de septiembre</p></header>
+<dl class="facts"><div><dt>Sueño</dt><dd>7 h 20 min</dd></div></dl>
+<a class="button secondary" href="#cuerpo">Ver Cuerpo / Salud<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="caminata" class="view" data-tab="diario" aria-labelledby="caminata-title" hidden>
+<a class="back" href="#diario" data-context-back data-fallback-href="#diario" data-fallback-label="Volver a Diario"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg><span>Volver a Diario</span></a><header class="view-head"><p class="eyebrow">Recorridos / 18:05</p><h1 id="caminata-title" tabindex="-1">Vuelta al parque</h1><p class="muted">Jueves 10 de septiembre</p></header>
+<dl class="facts"><div><dt>Distancia</dt><dd>3,4 km</dd></div><div><dt>Duración</dt><dd>38 min</dd></div></dl>
+<a class="button secondary" href="#recorridos">Ver Recorridos<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+</section>
+<section id="registro-comida" class="view" data-tab="diario" aria-labelledby="registro-comida-title" hidden>
+<a class="back" href="#comidas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Comidas</a><header class="view-head"><p class="eyebrow">Vista previa</p><h1 id="registro-comida-title" tabindex="-1">Agregar comida</h1><p class="muted">Así se vería el registro antes de cargarlo.</p></header>
+<dl class="facts"><div><dt>Momento</dt><dd>Cena</dd></div><div><dt>Fecha</dt><dd>Jueves 10 de septiembre</dd></div><div><dt>Comida de ejemplo</dt><dd>Tortilla con ensalada</dd></div></dl>
+<p class="demo-note">No se guarda ningún dato en este prototipo.</p>
+</section>
+<section id="registro-cuerpo" class="view" data-tab="areas" aria-labelledby="registro-cuerpo-title" hidden>
+<a class="back" href="#cuerpo"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Cuerpo / Salud</a><header class="view-head"><p class="eyebrow">Vista previa</p><h1 id="registro-cuerpo-title" tabindex="-1">Anotar una medición</h1><p class="muted">Así se vería una medición antes de cargarla.</p></header>
+<dl class="facts"><div><dt>Tipo</dt><dd>Descanso</dd></div><div><dt>Duración de ejemplo</dt><dd>7 h 20 min</dd></div></dl>
+<p class="demo-note">No se guarda ningún dato en este prototipo.</p>
+</section>
+<section id="registro-ruta" class="view" data-tab="areas" aria-labelledby="registro-ruta-title" hidden>
+<a class="back" href="#recorridos"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m6-6-6 6 6 6"/></svg> Volver a Recorridos</a><header class="view-head"><p class="eyebrow">Vista previa</p><h1 id="registro-ruta-title" tabindex="-1">Importar un GPX</h1><p class="muted">Así se vería un recorrido importado.</p></header>
+<dl class="facts"><div><dt>Archivo de ejemplo</dt><dd>vuelta-al-parque.gpx</dd></div><div><dt>Distancia</dt><dd>3,4 km</dd></div></dl>
+<p class="demo-note">No se importa ni se guarda ningún archivo en este prototipo.</p>
+</section>
+  </main>
+  <nav class="bottom" aria-label="Navegación principal">
+<a class="nav-item" href="#diario" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h13v16H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm0 0v13m-3 0h16M11 8h5m-5 4h5"/></svg><span>Diario</span></a>
+<button type="button" class="nav-item nav-action" id="register" aria-haspopup="dialog" aria-controls="chooser" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Registrar</span></button>
+<a class="nav-item" href="#areas"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span>Áreas</span></a>
+<a class="nav-item" href="#perfil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg><span>Perfil</span></a>
+</nav>
+</div>
+<dialog id="chooser" aria-labelledby="chooser-title">
+  <div class="chooser-head"><div><p class="eyebrow">Nuevo registro</p><h2 id="chooser-title">¿Qué querés registrar?</h2></div><form method="dialog"><button class="close" value="cancel" autofocus>Cerrar</button></form></div>
+  <ul class="rows"><li><a class="row with-icon" href="#registro-comida"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v7m3-7v7M3 4v5a3 3 0 0 0 6 0M6 12v8m10-1V4c-3 1-4 5-4 8h4m3-8v16"/></svg></span><span><strong>Comida</strong><small>Desayuno, almuerzo, merienda o cena</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#registro-cuerpo"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-6 4 12 3-6h4"/></svg></span><span><strong>Medición</strong><small>Un dato de Cuerpo / Salud</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#registro-ruta"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/></svg></span><span><strong>Recorrido</strong><small>Vista previa de una importación GPX</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li><li><a class="row with-icon" href="#entrenar"><span class="icon-box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M3 10v4m18-4v4M5 8h3v8H5zm11 0h3v8h-3z"/></svg></span><span><strong>Entrenamiento</strong><small>Elegí una rutina desde Entrenar</small></span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a></li></ul>
+  <p class="demo-note">Solo vistas previas. No se guarda nada.</p>
+</dialog>
+<script>
+(() => {
+  const main = document.querySelector('main');
+  const pages = Array.from(main.querySelectorAll('.view'));
+  const root = pages[0];
+  const navLinks = Array.from(document.querySelectorAll('.bottom a'));
+  const chooser = document.querySelector('#chooser');
+  const register = document.querySelector('#register');
+  let chooserDestination = null;
+
+  function render(moveFocus) {
+    const id = location.hash.slice(1);
+    const destination = pages.find(page => page.id === id) || root;
+    const contextualBack = destination.querySelector('[data-context-back]');
+    if (contextualBack) {
+      const source = history.state && history.state.origin;
+      const origin = source && pages.find(page => page.id === source);
+      const heading = origin && origin.querySelector('h1');
+      if (heading) {
+        contextualBack.setAttribute('href', '#' + origin.id);
+        contextualBack.querySelector('span').textContent = 'Volver a ' + heading.textContent;
+      } else {
+        contextualBack.setAttribute('href', contextualBack.dataset.fallbackHref);
+        contextualBack.querySelector('span').textContent = contextualBack.dataset.fallbackLabel;
+      }
+    }
+    for (const page of pages) page.hidden = page !== destination;
+    const origin = history.state && pages.find(page => page.id === history.state.origin);
+    const tab = contextualBack && origin ? origin.dataset.tab : destination.dataset.tab;
+    for (const link of navLinks) {
+      if (link.hash === '#' + tab) link.setAttribute('aria-current', link.hash === '#' + destination.id ? 'page' : 'location');
+      else link.removeAttribute('aria-current');
+    }
+    if (moveFocus) {
+      main.scrollTop = 0;
+      destination.querySelector('h1').focus({preventScroll: true});
+    }
+  }
+  main.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    const target = link && pages.find(page => '#' + page.id === link.hash);
+    if (!target || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button !== 0) return;
+    if (!target.querySelector('[data-context-back]')) return;
+    const origin = pages.find(page => !page.hidden);
+    if (!origin || origin === target) return;
+    event.preventDefault();
+    history.pushState({origin: origin.id}, '', link.hash);
+    render(true);
+  });
+  window.addEventListener('hashchange', () => render(true));
+  if (chooser && register) {
+    register.addEventListener('click', () => {
+      chooserDestination = null;
+      chooser.showModal();
+      register.setAttribute('aria-expanded', 'true');
+    });
+    chooser.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      chooserDestination = link.hash;
+      chooser.close();
+    });
+    chooser.addEventListener('close', () => {
+      register.setAttribute('aria-expanded', 'false');
+      const destination = chooserDestination;
+      chooserDestination = null;
+      if (destination) {
+        if (location.hash === destination) render(true);
+        else location.hash = destination;
+      } else register.focus();
+    });
+  }
+  render(false);
+})();
+</script>
+</body>
+</html>
