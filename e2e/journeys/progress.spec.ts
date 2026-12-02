@@ -186,7 +186,7 @@ test.describe('J9 — Progress home', () => {
 
     // Empty state copy (progress-home.page.ts:77-78)
     await expect(page.getByText('Aún no tenés PRs')).toBeVisible();
-    await expect(page.getByText('Registra tu primer entrenamiento para empezar.')).toBeVisible();
+    await expect(page.getByText('Registrá tu primer entrenamiento para empezar.')).toBeVisible();
 
     // Stat cards still visible with 0 (don't disappear)
     await expect(page.getByText('PRs totales')).toBeVisible();

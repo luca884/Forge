@@ -61,6 +61,7 @@ function makeFixture(opts: {
   setUnitSpy?: jest.Mock;
   toastMock?: ToastMock;
   canInstall?: boolean;
+  installed?: boolean;
   notifications?: { supported: boolean; permission: 'granted' | 'denied' | 'default' };
   wakeLockSupported?: boolean;
   exportSpy?: jest.Mock;
@@ -87,7 +88,7 @@ function makeFixture(opts: {
       { provide: ToastService, useValue: toastMock },
       {
         provide: PwaInstallService,
-        useValue: { canInstall: signal(opts.canInstall ?? false), install },
+        useValue: { canInstall: signal(opts.canInstall ?? false), installed: signal(opts.installed ?? false), install },
       },
       {
         provide: NotificationPermissionService,
@@ -393,11 +394,21 @@ describe('ProfilePage', () => {
       expect(root(fixture).textContent).toContain('Notificaciones bloqueadas en el navegador');
     });
 
-    it('sin soporte, mantiene el aviso de que hay que instalar la app', async () => {
-      const { fixture } = makeFixture({ notifications: { supported: false, permission: 'default' } });
+    it('sin soporte y sin la app instalada, mantiene el aviso de que hay que instalar la app', async () => {
+      const { fixture } = makeFixture({ installed: false, notifications: { supported: false, permission: 'default' } });
       await flush(fixture);
 
       expect(root(fixture).textContent).toContain('Las notificaciones requieren instalar la app primero.');
+    });
+
+    it('con la app instalada o nativa, nunca dice que hay que instalarla: explica que solo suena', async () => {
+      const { fixture } = makeFixture({ installed: true, notifications: { supported: false, permission: 'default' } });
+      await flush(fixture);
+
+      const text = root(fixture).textContent!;
+      expect(text).not.toContain('requieren instalar la app');
+      expect(text).toContain('Este dispositivo no permite notificaciones: solo suena el aviso.');
+      expect(buttonByText(fixture, 'Permitir notificaciones')).toBeUndefined();
     });
 
     it('con el aviso apagado, no ofrece pedir el permiso', async () => {
@@ -503,6 +514,23 @@ describe('ProfilePage', () => {
       );
     });
 
+    it('al terminar la exportación del respaldo, avisa con un toast de éxito con el nombre del archivo', async () => {
+      const { fixture, toastMock } = makeFixture();
+      await flush(fixture);
+
+      buttonByText(fixture, 'Exportar respaldo (JSON)')!.click();
+      await flush(fixture);
+
+      const today = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      expect(toastMock.success).toHaveBeenCalledTimes(1);
+      expect(toastMock.success).toHaveBeenCalledWith(
+        'Respaldo exportado',
+        `forge-respaldo-${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}.json`,
+      );
+      expect(toastMock.error).not.toHaveBeenCalled();
+    });
+
     it('si falla la exportación, avisa y no descarga nada', async () => {
       const { fixture, toastMock, downloadJsonSpy } = makeFixture({
         backupExportSpy: jest.fn().mockRejectedValue(new Error('fallo DB')),
@@ -513,6 +541,7 @@ describe('ProfilePage', () => {
 
       expect(toastMock.error).toHaveBeenCalledWith('No se pudo exportar el respaldo', 'fallo DB');
       expect(downloadJsonSpy).not.toHaveBeenCalled();
+      expect(toastMock.success).not.toHaveBeenCalled();
     });
 
     it('"Restaurar respaldo" abre el selector de archivos JSON', async () => {
