@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, PRIMARY_OUTLET, Router, RouterLink, type UrlTree } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { FgIconComponent, type IconName } from '@core/shared/ui';
 
 interface NavTab {
@@ -8,18 +10,39 @@ interface NavTab {
   icon?: IconName;
 }
 
+function owningTab(url: UrlTree): string | null {
+  const section = url.root.children[PRIMARY_OUTLET]?.segments[0]?.path;
+  switch (section) {
+    case undefined:
+    case 'nutrition':
+    case 'health':
+    case 'activities':
+      return '/';
+    case 'training':
+    case 'routines':
+    case 'exercises':
+    case 'progress':
+      return '/training';
+    case 'history':
+      return '/history';
+    case 'profile':
+      return '/profile';
+    default:
+      return null;
+  }
+}
+
 @Component({
   selector: 'fg-bottom-nav',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, FgIconComponent],
+  imports: [RouterLink, FgIconComponent],
   template: `
     <nav class="bottom-nav" aria-label="Principal">
       @for (tab of tabs; track tab.route) {
         <a
           [routerLink]="tab.route"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: tab.route === '/' }"
-          ariaCurrentWhenActive="page"
+          [class.active]="activeTab() === tab.route"
+          [attr.aria-current]="activeTab() === tab.route ? 'page' : null"
           class="bottom-nav__tab"
           [attr.aria-label]="tab.label"
         >
@@ -70,6 +93,16 @@ interface NavTab {
   `,
 })
 export class BottomNavComponent {
+  private readonly router = inject(Router);
+  readonly activeTab = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => owningTab(this.router.parseUrl(event.urlAfterRedirects))),
+    ),
+    // The layout can instantiate the footer after navigation has already ended.
+    { initialValue: owningTab(this.router.parseUrl(this.router.url)) },
+  );
+
   readonly tabs: NavTab[] = [
     { label: 'Inicio', route: '/' },
     { label: 'Entrenar', route: '/training', icon: 'dumbbell' },

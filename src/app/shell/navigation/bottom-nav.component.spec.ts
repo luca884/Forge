@@ -74,6 +74,12 @@ describe('BottomNavComponent · pestaña activa', () => {
           { path: 'history', component: BlankPage },
           { path: 'training/history/:id', component: BlankPage },
           { path: 'profile', component: BlankPage },
+          { path: 'nutrition/meals/:id/edit', component: BlankPage },
+          { path: 'health/body/new', component: BlankPage },
+          { path: 'activities/:id', component: BlankPage },
+          { path: 'routines/:id', component: BlankPage },
+          { path: 'exercises/new', component: BlankPage },
+          { path: 'progress/prs', component: BlankPage },
         ]),
       ],
     }).compileComponents();
@@ -82,8 +88,12 @@ describe('BottomNavComponent · pestaña activa', () => {
   });
 
   it.each([
-    ['/', 'Inicio'], ['/training/history/1', 'Entrenar'],
+    ['/', 'Inicio'], ['/training', 'Entrenar'], ['/training/history/1', 'Entrenar'],
     ['/history', 'Historial'], ['/profile', 'Perfil'],
+    ['/nutrition/meals/1/edit?day=2026-01-01', 'Inicio'],
+    ['/health/body/new', 'Inicio'], ['/activities/1', 'Inicio'],
+    ['/routines/1', 'Entrenar'], ['/exercises/new', 'Entrenar'],
+    ['/progress/prs#records', 'Entrenar'],
   ])('marca solo la pestaña %s con aria-current="page"', async (url, label) => {
     await TestBed.inject(Router).navigateByUrl(url);
     fixture.detectChanges();
