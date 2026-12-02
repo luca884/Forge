@@ -1,4 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { NutritionSectionComponent } from '@features/nutrition/ui/components/nutrition-section.component';
 import type { HealthDay } from '../../domain/health-day.entity';
@@ -52,7 +53,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BodySectionComponent, NutritionSectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
   template: `
-    <fg-page-header title="Salud" />
+    <fg-page-header title="Salud" leadingIcon="chevron-left" (leadingClick)="back()" />
 
     <div class="flex flex-col gap-3 px-4 pt-3 pb-6">
       @if (loadError()) {
@@ -123,7 +124,13 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
               <h3 class="text-sm font-medium text-ink">{{ metric.title }}</h3>
               @if (data.summary.daysWithData > 0 && metric.average !== null) {
                 <p class="text-xs text-ink-2">Promedio: {{ metric.average }}</p>
-                <fg-trend-chart [values]="metric.values" [kind]="metric.kind" [label]="metric.label + ', últimos ' + range() + ' días'" />
+                <fg-trend-chart
+                  [values]="metric.values"
+                  [kind]="metric.kind"
+                  [startDay]="data.points[0]?.id"
+                  [formatValue]="metric.format"
+                  [label]="metric.label + ', últimos ' + range() + ' días'"
+                />
               } @else {
                 <p class="text-xs text-ink-2">Sin datos en este período</p>
               }
@@ -156,6 +163,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
 })
 export class HealthPage implements OnInit {
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly syncStatus = viewChild<ElementRef<HTMLParagraphElement>>('syncStatus');
   private readonly getDay = inject(GetHealthDayUseCase);
   private readonly getTrend = inject(GetHealthTrendUseCase);
@@ -187,6 +195,10 @@ export class HealthPage implements OnInit {
     void this.checkSource();
   }
 
+  protected back(): Promise<boolean> {
+    return this.router.navigate(['/']);
+  }
+
   protected onRange(range: TrendRange): void {
     if (range === this.range()) return;
     this.range.set(range);
@@ -202,6 +214,7 @@ export class HealthPage implements OnInit {
         label: 'Pasos por día',
         kind: 'bars' as const,
         values: points.map((p) => p.steps),
+        format: formatSteps,
         average: summary.stepsAvg === null ? null : `${formatSteps(summary.stepsAvg)} pasos por día`,
       },
       {
@@ -209,6 +222,7 @@ export class HealthPage implements OnInit {
         label: 'Frecuencia cardíaca promedio por día',
         kind: 'line' as const,
         values: points.map((p) => p.heartRateAvg),
+        format: formatBpm,
         average: summary.heartRateAvg === null ? null : formatBpm(summary.heartRateAvg),
       },
       {
@@ -216,6 +230,7 @@ export class HealthPage implements OnInit {
         label: 'Saturación de oxígeno promedio por día',
         kind: 'line' as const,
         values: points.map((p) => p.oxygenSaturationAvg),
+        format: formatPercent,
         average: summary.oxygenSaturationAvg === null ? null : formatPercent(summary.oxygenSaturationAvg),
       },
     ];

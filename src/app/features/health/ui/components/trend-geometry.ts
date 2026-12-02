@@ -17,9 +17,27 @@ export interface Line {
   dots: Point[];
 }
 
+export type TrendKind = 'bars' | 'line';
+
+export interface Domain {
+  min: number;
+  max: number;
+}
+
+/**
+ * Rango de valores que dibuja el gráfico: las barras van de 0 al máximo; la línea, del mínimo al máximo.
+ * null si ningún día tiene dato.
+ */
+export function valueDomain(values: readonly (number | null)[], kind: TrendKind): Domain | null {
+  const present = values.flatMap((v) => v ?? []);
+  if (present.length === 0) return null;
+  const max = Math.max(...present);
+  return kind === 'bars' ? { min: 0, max: Math.max(0, max) } : { min: Math.min(...present), max };
+}
+
 /** Barras de una serie diaria: alto proporcional al máximo, apoyadas abajo; null = día sin barra. */
 export function barGeometry(values: readonly (number | null)[], width: number, height: number, gap: number): (Bar | null)[] {
-  const max = Math.max(0, ...values.flatMap((v) => v ?? []));
+  const max = valueDomain(values, 'bars')?.max ?? 0;
   const slot = width / values.length;
   return values.map((value, i) => {
     if (value === null) return null;
@@ -40,10 +58,10 @@ export function lineGeometry(
   pad: number,
   connectGaps = false,
 ): Line {
-  const present = values.flatMap((v) => v ?? []);
-  if (present.length === 0) return { segments: [], dots: [] };
-  const min = Math.min(...present);
-  const max = Math.max(...present);
+  const domain = valueDomain(values, 'line');
+  if (domain === null) return { segments: [], dots: [] };
+  const { min, max } = domain;
+  const presentCount = values.filter((v) => v !== null).length;
   const xOf = (i: number) => (values.length === 1 ? width / 2 : (i * width) / (values.length - 1));
   const loneDotInset = Math.min(pad, width / 2);
   const yOf = (v: number) => (max === min ? height / 2 : pad + (1 - (v - min) / (max - min)) * (height - 2 * pad));
@@ -57,7 +75,7 @@ export function lineGeometry(
       return;
     }
     const dayX = xOf(i);
-    const x = present.length === 1 ? Math.max(loneDotInset, Math.min(dayX, width - loneDotInset)) : dayX;
+    const x = presentCount === 1 ? Math.max(loneDotInset, Math.min(dayX, width - loneDotInset)) : dayX;
     const point = { x, y: yOf(value) };
     dots.push(point);
     if (current === null) {

@@ -8,6 +8,7 @@ import { addDays } from '../../domain/health-trend';
 import { localDayId } from '../../domain/local-day';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from '../../domain/use-cases/list-body-entries.use-case';
+import { formatDayShort } from '../format/body-format';
 import { BodySectionComponent } from './body-section.component';
 import { FgTrendChartComponent } from './trend-chart.component';
 
@@ -145,6 +146,25 @@ describe('BodySectionComponent', () => {
     expect(chart('Cadera por día, últimos 7 días')).toBeUndefined();
     expect(chart('Peso por día, últimos 7 días')).toBeDefined();
     expect(el.textContent).not.toContain('Cambio en el período');
+  });
+
+  it('shows the dates of the period and the value range of each series in its unit', async () => {
+    prefs.unit.set('lb');
+    latest.execute.mockResolvedValue(entry(today, { weightKg: 82.4, waistCm: 84 }));
+    list.execute.mockResolvedValueOnce([entry(addDays(today, -3), { weightKg: 83, waistCm: 85.5 }), entry(today, { weightKg: 82.4, waistCm: 84 })]);
+    const { fixture, el } = await open();
+    const axis = (label: string, testId: string) =>
+      Array.from(el.querySelector(`svg[aria-label="${label}"]`)!.closest('fg-trend-chart')!.querySelectorAll(`[data-testid="${testId}"] > span`)).map((s) => s.textContent?.trim());
+    const dates = (offsets: number[]) => offsets.map((offset) => formatDayShort(addDays(today, offset)));
+    expect(axis('Peso por día, últimos 7 días', 'trend-x-axis')).toEqual(dates([-6, -3, 0]));
+    expect(axis('Peso por día, últimos 7 días', 'trend-y-axis')).toEqual(['183 lb', '181,7 lb']);
+    expect(axis('Cintura por día, últimos 7 días', 'trend-y-axis')).toEqual(['85,5 cm', '84 cm']);
+    prefs.unit.set('kg');
+    list.execute.mockResolvedValueOnce([entry(addDays(today, -3), { weightKg: 83 }), entry(today, { weightKg: 82.4 })]);
+    fixture.componentInstance.range.set(30);
+    await flush(fixture);
+    expect(axis('Peso por día, últimos 30 días', 'trend-x-axis')).toEqual(dates([-29, -15, 0]));
+    expect(axis('Peso por día, últimos 30 días', 'trend-y-axis')).toEqual(['83 kg', '82,4 kg']);
   });
 
   it('reloads the period when the range changes', async () => {

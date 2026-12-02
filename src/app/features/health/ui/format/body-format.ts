@@ -32,8 +32,13 @@ const missing = '—';
 const oneDecimal = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
+/** Un peso ya expresado en la unidad del perfil (por ejemplo el de un gráfico): "82,4 kg". */
+export function formatWeightValue(weight: number, unit: BodyWeightUnit): string {
+  return `${oneDecimal.format(weight)} ${unit}`;
+}
+
 export function formatBodyWeight(kg: number | null, unit: BodyWeightUnit): string {
-  return kg === null ? missing : `${oneDecimal.format(kgToWeight(kg, unit))} ${unit}`;
+  return kg === null ? missing : formatWeightValue(kgToWeight(kg, unit), unit);
 }
 
 export function formatCm(cm: number | null): string {
