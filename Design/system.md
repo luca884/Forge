@@ -1,6 +1,6 @@
 # Forge Design System
 
-Production snapshot of **Cuaderno**. This is the existing system, not a proposed starter or a navigation redesign. UI examples retain Forge’s Spanish labels.
+Production snapshot of **Cuaderno**, including the Inicio hub and the current navigation. UI examples retain Forge’s Spanish labels.
 
 ## Provenance
 
@@ -170,6 +170,14 @@ Use ink/ink-2 for readable text and treat line colors as decorative separators, 
 | Empty state | Center a 24 px icon in a 56 px square empty-tone tile with 16 px corners. Follow with a short title, optional explanation and one next action when available. | `src/app/core/shared/ui/empty-state/empty-state.component.ts` |
 | Skeleton | The default specimen is 12 px high with a 6 px radius; production shimmers between empty and line-soft. The offline board shows a still frame. | `src/app/core/shared/ui/skeleton/skeleton.component.ts` |
 | Toast | Surface card, 12 px corners, themed shadow, icon and status text. Info: line and ink-2; success: 40% accent border and accent-ink icon; error: 50% danger border and danger icon. Optional action and named close control. | `src/app/core/shared/ui/toast/toast.component.ts` |
-| Bottom navigation | Six equal columns on a surface separated by a top line; 22 px icons and 11/14 labels, minimum 48 px high. Current tab uses accent-ink, heavier text and `aria-current="page"`. Preserve the current labels in this baseline: Hoy, Rutinas, Ejercicios, Recorridos, Progreso, Perfil. | `src/app/shell/navigation/bottom-nav.component.ts` |
+| Bottom navigation | Four equal columns on a surface separated by a top line: Inicio (`/`), Entrenar (`/training`), Historial (`/history`), Perfil (`/profile`). The bar stays fixed while the main content scrolls. Icons are 22 px, labels 11/14, and targets at least 48 px high. Current tab uses accent-ink, heavier text and `aria-current="page"`. | `src/app/shell/navigation/bottom-nav.component.ts`; `src/app/shell/layout/app-layout.component.ts` |
+
+## Inicio and Historial
+
+Inicio opens at `/`. Show the two-column **Áreas** grid first: Entrenar, Comidas, Cuerpo/Salud and Recorridos. Each card is a link with an icon, title and short description. Place **Diario de hoy** below the grid in the same scrolling content, without moving the bottom bar.
+
+Group records by local day, newest first, with relative labels such as **Hoy** and **Ayer**. Show actual start times for sessions and routes when available; meals show their meal slot (e.g. **Desayuno**) and body measurements show only their day. Never substitute an edit timestamp. With no records, show **Todavía no hay registros.** Historial reuses the diary without the area grid. The first-use training guide remains in Entrenar.
+
+Source: `src/app/features/home/ui/home.page.html` and `src/app/features/home/ui/home.page.ts`.
 
 Label provenance for the board: accent names in `src/app/features/profile/ui/pages/profile.page.ts`; Recorridos and Importar GPX in `src/app/features/activities/ui/pages/activity-list.page.ts`; Salud in `src/app/features/health/ui/pages/health.page.ts`; Agregar comida in `src/app/features/nutrition/ui/components/nutrition-section.component.html`.

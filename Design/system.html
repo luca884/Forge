@@ -219,7 +219,7 @@ small, .muted { color: rgb(var(--color-ink-2)); }
 .skeleton { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgb(var(--color-empty)), rgb(var(--color-line-soft)), rgb(var(--color-empty))); }
 .toast { border: 1px solid rgb(var(--color-accent) / 0.40); padding: 12px 14px; display: flex; align-items: start; gap: 12px; }
 .toast svg { color: rgb(var(--color-accent-ink)); margin-top: 2px; }
-.nav-specimen { list-style: none; padding: 6px 8px 18px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid rgb(var(--color-line)); }
+.nav-specimen { list-style: none; padding: 6px 8px 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgb(var(--color-line)); }
 .nav-specimen li { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; gap: 3px; color: rgb(var(--color-ink-2)); font-size: 11px; line-height: 14px; font-weight: 500; overflow-wrap: anywhere; text-align: center; }
 .nav-specimen [aria-current] { color: rgb(var(--color-accent-ink)); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
 .footer { flex-wrap: wrap; }
@@ -388,7 +388,13 @@ small, .muted { color: rgb(var(--color-ink-2)); }
         </article>
         <article class="panel spanning">
           <h3>Current bottom navigation</h3>
-          <ul class="nav-specimen" lang="es"><li aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Hoy</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h10M9 12h10M9 18h10M5 6h.01M5 12h.01M5 18h.01"/></svg><span>Rutinas</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M3 10v4m18-4v4M5 8h3v8H5zm11 0h3v8h-3z"/></svg><span>Ejercicios</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h9"/></svg><span>Recorridos</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-5m7 5V5m7 14V9"/></svg><span>Progreso</span></li><li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg><span>Perfil</span></li></ul>
+          <ul class="nav-specimen" lang="es">
+            <li aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-7 9 7M5 10v10h14V10m-9 10v-6h4v6"/></svg><span>Inicio</span></li>
+            <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h8M3 10v4m18-4v4M5 8h3v8H5zm11 0h3v8h-3z"/></svg><span>Entrenar</span></li>
+            <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 4v8h8m1-5v5l3 2"/></svg><span>Historial</span></li>
+            <li><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg><span>Perfil</span></li>
+          </ul>
+          <p class="helper">The bar stays fixed while the main content scrolls. Inicio places the four area links above the diary; Historial shows only the diary.</p>
         </article>
       </div>
     </section>

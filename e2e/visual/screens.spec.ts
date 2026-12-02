@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures/db-reset';
 import { seedBodyEntries, seedFoods, seedHealthDays, seedMealEntries } from '../fixtures/seed';
-import { FIXED_NOW, seedVisualData, type SeedOptions } from './visual-data';
+import { dateStr, FIXED_NOW, seedVisualData, type SeedOptions } from './visual-data';
 
 /**
  * Visual journey: one screenshot per screen, in light and dark.
@@ -115,7 +115,28 @@ async function openHealthWithData(page: Page): Promise<void> {
   await expect(page.getByRole('img', { name: 'Peso por día, últimos 7 días' })).toBeVisible();
 }
 
+async function openDiary(page: Page, path: '/' | '/history'): Promise<void> {
+  await seedNutrition(page);
+  await seedBodyEntries(page, [{
+    id: dateStr(0), weightKg: 82.4, waistCm: null, hipCm: null, chestCm: null,
+    armCm: null, thighCm: null, calfCm: null, updatedAt: FIXED_NOW.getTime(),
+  }]);
+  await page.goto(path);
+  const heading = path === '/' ? 'Inicio' : 'Historial';
+  await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: heading })).toHaveAttribute('aria-current', 'page');
+  if (path === '/') {
+    await expect(page.getByRole('navigation', { name: 'Áreas' }).getByRole('link')).toHaveCount(4);
+  }
+  const diary = page.getByRole('region', { name: path === '/' ? 'Diario de hoy' : 'Historial' });
+  await expect(diary.getByRole('link', { name: /Desayuno.*Arroz blanco cocido/ })).toBeVisible();
+  await expect(diary.getByRole('link', { name: /Registro corporal/ })).toBeVisible();
+  await expect(diary.getByRole('link', { name: /Sesión de entrenamiento/ }).first()).toBeVisible();
+}
+
 const SCREENS: readonly Screen[] = [
+  { name: 'inicio', open: (page) => openDiary(page, '/') },
+  { name: 'historial', open: (page) => openDiary(page, '/history') },
   {
     name: 'hoy',
     open: async (page) => {
