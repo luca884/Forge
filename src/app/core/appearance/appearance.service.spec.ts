@@ -73,7 +73,7 @@ describe('AppearanceService', () => {
     expect(themeColor()).toBe('#F6F6F4');
   });
 
-  it('keeps both Android system bars in contrast with the resolved theme', () => {
+  it('keeps both Android system bars in contrast with the resolved theme', async () => {
     jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     const system = mockSystemScheme(false);
@@ -90,6 +90,8 @@ describe('AppearanceService', () => {
     TestBed.flushEffects();
     system.setDark(false);
     TestBed.flushEffects();
+    // The plugin is imported on demand, so the calls land after the module resolves.
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(setStyle.mock.calls).toEqual([
       [{ style: SystemBarsStyle.Dark }],
@@ -99,12 +101,13 @@ describe('AppearanceService', () => {
     ]);
   });
 
-  it('keeps browser theme changes independent of the native bridge', () => {
+  it('keeps browser theme changes independent of the native bridge', async () => {
     jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('web');
     const setStyle = jest.spyOn(SystemBars, 'setStyle').mockResolvedValue(undefined);
     mockSystemScheme(false);
     createService().setTheme('dark');
     TestBed.flushEffects();
+    await new Promise((resolve) => setTimeout(resolve));
 
     expect(setStyle).not.toHaveBeenCalled();
     expect(html().getAttribute('data-theme')).toBe('dark');

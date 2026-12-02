@@ -1,8 +1,11 @@
 import { Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { IsActiveMatchOptions, Router } from '@angular/router';
-import { App } from '@capacitor/app';
-import { Capacitor, PluginListenerHandle } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { isNativePlatform } from '@core/platform/capacitor-runtime';
 import { AppLayoutComponent } from './shell/layout/app-layout.component';
+
+/** Loaded on demand: the plugin (and @capacitor/core with it) stays out of the initial bundle. */
+const capacitorApp = () => import('@capacitor/app').then((module) => module.App);
 
 const ROOT_TABS = ['/', '/training', '/history', '/profile'];
 const EXACT_PATH: IsActiveMatchOptions = {
@@ -25,15 +28,19 @@ export class AppComponent implements OnInit, OnDestroy {
   private destroyed = false;
 
   ngOnInit(): void {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativePlatform()) return;
 
     // Android handles Back with the IME open before dispatching to the app.
-    void App.addListener('backButton', ({ canGoBack }) => {
-      if (!this.destroyed) this.zone.run(() => this.handleBack(canGoBack));
-    }).then((handle) => {
-      if (this.destroyed) void handle.remove();
-      else this.backListener = handle;
-    });
+    void capacitorApp()
+      .then((App) =>
+        App.addListener('backButton', ({ canGoBack }) => {
+          if (!this.destroyed) this.zone.run(() => this.handleBack(canGoBack));
+        }),
+      )
+      .then((handle) => {
+        if (this.destroyed) void handle.remove();
+        else this.backListener = handle;
+      });
   }
 
   ngOnDestroy(): void {
@@ -48,7 +55,7 @@ export class AppComponent implements OnInit, OnDestroy {
     } else if (canGoBack && !ROOT_TABS.some((path) => this.router.isActive(path, EXACT_PATH))) {
       window.history.back();
     } else {
-      void App.minimizeApp();
+      void capacitorApp().then((App) => App.minimizeApp());
     }
   }
 }

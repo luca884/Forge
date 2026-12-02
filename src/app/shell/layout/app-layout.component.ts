@@ -5,7 +5,7 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@an
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { filter, map } from 'rxjs';
 import { BottomNavComponent } from '../navigation/bottom-nav.component';
-import { FgToastOutletComponent } from '@core/shared/ui';
+import { FgToastOutletComponent } from '@core/shared/ui/toast/toast-outlet.component';
 import { ActiveSessionBarComponent } from '@features/training/ui/components/active-session-bar.component';
 
 /** Deepest active route: route `data` is not inherited by lazy children, so read the leaf. */

@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, PRIMARY_OUTLET, Router, RouterLink, type UrlTree } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { FgIconComponent, type IconName } from '@core/shared/ui';
+import { FgIconComponent, type IconName } from '@core/shared/ui/icon';
 
 interface NavTab {
   label: string;
