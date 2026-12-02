@@ -7,6 +7,22 @@ import { ActiveSessionBarComponent } from '@features/training/ui/components/acti
 @Component({ standalone: true, template: '' })
 class BlankPage {}
 
+@Component({
+  standalone: true,
+  template: `
+    <input id="first" />
+    <input id="second" />
+    <textarea></textarea>
+    <select><option>Option</option></select>
+    <div contenteditable="true" tabindex="0">Editable</div>
+    <input type="checkbox" />
+    <input type="radio" />
+    <input type="button" />
+    <input type="range" />
+  `,
+})
+class FormPage {}
+
 /** Stands in for the real bar, which reads the database. */
 @Component({ selector: 'fg-active-session-bar', standalone: true, template: '' })
 class ActiveSessionBarStub {}
@@ -15,6 +31,8 @@ describe('AppLayoutComponent', () => {
   let fixture: ComponentFixture<AppLayoutComponent>;
   const nav = () => (fixture.nativeElement as HTMLElement).querySelector('fg-bottom-nav');
   const bar = () => (fixture.nativeElement as HTMLElement).querySelector('fg-active-session-bar');
+  const element = (selector: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector)!;
+  const footer = () => element('.app-layout__footer');
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -22,6 +40,7 @@ describe('AppLayoutComponent', () => {
       providers: [
         provideRouter([
           { path: 'home', component: BlankPage },
+          { path: 'form', component: FormPage },
           { path: 'today', component: BlankPage, data: { hideActiveSessionBar: true } },
           {
             path: 'feature',
@@ -56,6 +75,52 @@ describe('AppLayoutComponent', () => {
     expect(main.nextElementSibling).toBe(footer);
     expect(main.hasAttribute('cdkscrollable')).toBe(true);
     expect(main.style.minHeight).toBe('0px');
+  });
+
+  it.each(['#first', 'textarea', 'select', '[contenteditable]'])(
+    'hides the footer while %s has focus and restores it on blur',
+    async (selector) => {
+      await go('/form');
+      const field = element(selector);
+      expect(footer().hidden).toBe(false);
+
+      field.focus();
+      expect(document.activeElement).toBe(field);
+      fixture.detectChanges();
+      expect(footer().hidden).toBe(true);
+
+      field.blur();
+      await Promise.resolve();
+      fixture.detectChanges();
+      expect(footer().hidden).toBe(false);
+    },
+  );
+
+  it('keeps the footer hidden throughout a focus move between inputs', async () => {
+    await go('/form');
+    element('#first').focus();
+    fixture.detectChanges();
+    expect(footer().hidden).toBe(true);
+
+    const captureFooterDuringTransfer = jest.fn(() => {
+      fixture.detectChanges();
+      return footer().hidden;
+    });
+    document.addEventListener('focusout', captureFooterDuringTransfer, { once: true });
+    element('#second').focus();
+    expect(captureFooterDuringTransfer).toHaveReturnedWith(true);
+    await Promise.resolve();
+    fixture.detectChanges();
+    expect(footer().hidden).toBe(true);
+  });
+
+  it.each(['checkbox', 'radio', 'button', 'range'])('keeps the footer visible on %s focus', async (type) => {
+    await go('/form');
+    const field = element(`input[type="${type}"]`);
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    fixture.detectChanges();
+    expect(footer().hidden).toBe(false);
   });
 
   it('hides the bottom nav when the active (nested) route asks for it', async () => {

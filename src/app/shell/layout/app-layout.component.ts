@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { CdkScrollable } from '@angular/cdk/scrolling';
@@ -12,9 +13,26 @@ function leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
   return route.firstChild ? leaf(route.firstChild) : route;
 }
 
+function isEditable(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) {
+    return !target.readOnly && /^(text|search|tel|url|email|password|number)$/.test(target.type);
+  }
+  if (target instanceof HTMLTextAreaElement) return !target.readOnly;
+  if (target instanceof HTMLSelectElement) return true;
+  if (!(target instanceof HTMLElement)) return false;
+  const editable = target.closest(
+    '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i], [contenteditable="false" i]',
+  );
+  return editable !== null && editable.getAttribute('contenteditable')?.toLowerCase() !== 'false';
+}
+
 @Component({
   selector: 'fg-app-layout',
   standalone: true,
+  host: {
+    '(document:focusin)': 'onFocusIn($event)',
+    '(document:focusout)': 'onFocusOut($event)',
+  },
   imports: [RouterOutlet, CdkScrollable, BottomNavComponent, FgToastOutletComponent, ActiveSessionBarComponent],
   template: `
     <div class="app-layout">
@@ -24,7 +42,7 @@ function leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
       </main>
       @if (chrome(); as c) {
         @if (!c.hideBottomNav) {
-          <footer class="app-layout__footer">
+          <footer class="app-layout__footer" [hidden]="editableFocused()">
             @if (!c.hideActiveSessionBar) {
               <!-- Deferred: the bar reads the database, which must stay out of the initial bundle. -->
               @defer (on immediate) {
@@ -64,6 +82,18 @@ function leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
 })
 export class AppLayoutComponent {
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  protected readonly editableFocused = signal(false);
+
+  protected onFocusIn(event: FocusEvent): void {
+    this.editableFocused.set(isEditable(event.target));
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    // A known field-to-field transfer must stay hidden even before the next focusin.
+    if (isEditable(event.relatedTarget)) return;
+    queueMicrotask(() => this.editableFocused.set(isEditable(this.document.activeElement)));
+  }
 
   /**
    * What the leaf route asks to leave out: `data: { hideBottomNav: true }` drops the whole footer,
