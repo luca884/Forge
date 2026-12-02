@@ -8,10 +8,6 @@ import { NutritionSectionComponent } from '../components/nutrition-section.compo
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NutritionSectionComponent],
   providers: healthDayReadProviders,
-  template: `
-    <div class="mx-auto max-w-lg px-4 pt-3 pb-6">
-      <fg-nutrition-section [pageHeading]="true" />
-    </div>
-  `,
+  template: `<fg-nutrition-section [pageHeading]="true" />`,
 })
 export class NutritionDayPage {}

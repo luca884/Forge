@@ -1,8 +1,14 @@
-<section aria-labelledby="nutrition-title" [attr.aria-busy]="result() === null">
+<section
+  [attr.aria-labelledby]="pageHeading() ? null : 'nutrition-title'"
+  [attr.aria-label]="pageHeading() ? 'Comidas' : null"
+  [attr.aria-busy]="result() === null"
+>
+  @if (pageHeading()) {
+    <fg-page-header title="Comidas" leadingIcon="chevron-left" (leadingClick)="back()" />
+  }
+  <div [class.px-4]="pageHeading()" [class.pt-3]="pageHeading()" [class.pb-6]="pageHeading()">
   <fg-card>
-    @if (pageHeading()) {
-      <h1 id="nutrition-title" class="t-h1 text-ink">Comidas</h1>
-    } @else {
+    @if (!pageHeading()) {
       <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
     }
     <div class="mt-2 flex items-center justify-between gap-2">
@@ -52,4 +58,5 @@
       </a>
     </div>
   </fg-card>
+</div>
 </section>
