@@ -1,4 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { NutritionSectionComponent } from '@features/nutrition/ui/components/nutrition-section.component';
 import type { HealthDay } from '../../domain/health-day.entity';
@@ -52,7 +53,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BodySectionComponent, NutritionSectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
   template: `
-    <fg-page-header title="Salud" />
+    <fg-page-header title="Salud" leadingIcon="chevron-left" (leadingClick)="back()" />
 
     <div class="flex flex-col gap-3 px-4 pt-3 pb-6">
       @if (loadError()) {
@@ -162,6 +163,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
 })
 export class HealthPage implements OnInit {
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly syncStatus = viewChild<ElementRef<HTMLParagraphElement>>('syncStatus');
   private readonly getDay = inject(GetHealthDayUseCase);
   private readonly getTrend = inject(GetHealthTrendUseCase);
@@ -191,6 +193,10 @@ export class HealthPage implements OnInit {
     void this.load();
     void this.loadTrend();
     void this.checkSource();
+  }
+
+  protected back(): Promise<boolean> {
+    return this.router.navigate(['/']);
   }
 
   protected onRange(range: TrendRange): void {

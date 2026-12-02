@@ -11,7 +11,7 @@ import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases
 import { HealthPage } from './health.page';
 import { formatDayShort } from '../format/body-format';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
@@ -76,6 +76,20 @@ describe('HealthPage', () => {
       ],
     });
     bodyList.execute.mockReset().mockResolvedValue([]);
+  });
+
+  it('has a «Volver» back button in the header that navigates to Inicio', async () => {
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const { el } = await open();
+    const back = el.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
+    expect(back).not.toBeNull();
+    expect(back?.querySelector('fg-icon svg')).not.toBeNull();
+    expect(el.querySelectorAll('button[aria-label="Volver"]')).toHaveLength(1);
+    expect(el.querySelector('fg-page-header h1')?.textContent?.trim()).toBe('Salud');
+    expect(navigate).not.toHaveBeenCalled();
+    back!.click();
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/']);
   });
 
   it('shows Comidas immediately between the Hoy card and Tendencia', async () => {
