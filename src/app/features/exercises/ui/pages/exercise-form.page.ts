@@ -89,7 +89,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
               <span class="t-caption text-ink-2">Grupo muscular</span>
               <select
                 formControlName="muscleGroup"
-                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
               >
                 @for (group of muscleGroups; track group) {
                   <option [value]="group">{{ muscleGroupLabel(group) }}</option>
@@ -101,7 +101,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
               <span class="t-caption text-ink-2">Tipo de seguimiento</span>
               <select
                 formControlName="trackingType"
-                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
               >
                 @for (type of trackingTypes; track type) {
                   <option [value]="type">{{ trackingTypeLabel(type) }}</option>
@@ -114,7 +114,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
                 <span class="t-caption text-ink-2">Unidad de peso</span>
                 <select
                   formControlName="weightUnit"
-                  class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                  class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
                 >
                   @for (opt of weightUnitOptions; track opt.value) {
                     <option [value]="opt.value">{{ opt.label }}</option>
@@ -132,7 +132,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
                       step="0.5"
                       formControlName="plateWeightKg"
                       [placeholder]="defaultPlateWeightKg"
-                      class="h-11 w-24 px-3 rounded-[10px] bg-surface border border-line text-ink font-mono tabular-nums outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                      class="h-11 w-24 px-3 rounded-[10px] bg-surface border border-line text-ink font-mono tabular-nums"
                     />
                     <span class="t-caption text-ink-2">kg · solo para el volumen</span>
                   </span>
@@ -144,7 +144,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
               <span class="t-caption text-ink-2">Equipamiento (opcional)</span>
               <select
                 formControlName="equipment"
-                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
               >
                 <option value="">Sin equipamiento especificado</option>
                 @for (eq of equipmentOptions; track eq) {

@@ -12,6 +12,9 @@
 
 import { defineConfig, devices } from '@playwright/test';
 
+const port = process.env['E2E_PORT'] ?? '4200';
+const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: './e2e',
   testIgnore: ['**/pwa/**', '**/visual/**'],
@@ -19,7 +22,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4200',
+    baseURL,
     trace: 'on-first-retry',
   },
   projects: [
@@ -29,8 +32,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm start -- --port 4200',
-    url: 'http://localhost:4200',
+    command: `npm start -- --port ${port}`,
+    url: baseURL,
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
   },

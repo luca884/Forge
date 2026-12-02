@@ -13,12 +13,12 @@
         <label class="flex flex-col gap-1.5">
           <span class="t-caption text-ink-2">Día</span>
           <input type="date" formControlName="day" [max]="draft.today"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent" />
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body" />
         </label>
         <label class="flex flex-col gap-1.5">
           <span class="t-caption text-ink-2">Momento</span>
           <select formControlName="meal"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body focus-visible:ring-2 focus-visible:ring-accent">
+            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body">
             @for (meal of meals; track meal) {
               <option [value]="meal">{{ mealLabels[meal] }}</option>
             }

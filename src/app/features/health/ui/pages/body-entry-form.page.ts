@@ -50,7 +50,7 @@ const toInput = (value: number | null): string => (value === null ? '' : String(
                 type="date"
                 formControlName="date"
                 [max]="today"
-                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
+                class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body"
               />
               <span class="t-caption text-ink-2">Si ese día ya tiene un registro, se reemplaza.</span>
             </label>

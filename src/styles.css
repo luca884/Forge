@@ -188,7 +188,20 @@ html { background: rgb(var(--color-page)); overscroll-behavior-y: none; }
 .forge-frame { font-family: var(--font-sans); color: rgb(var(--color-ink)); background: rgb(var(--color-page)); -webkit-font-smoothing: antialiased; min-height: 100dvh; overscroll-behavior-y: none; touch-action: manipulation; }
 .forge-frame *, .forge-frame *::before, .forge-frame *::after { box-sizing: border-box; }
 .forge-frame button, .forge-frame input, .forge-frame textarea { font-family: inherit; }
-.forge-frame:focus-within :focus-visible { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+.forge-frame :focus-visible:not(input, select, textarea) { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* Keep the focus indicator inside the field's own radius, even in scroll containers.
+   fg-input owns the outline on its wrapper so prefixes and suffixes are included. */
+.forge-frame :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):focus-within,
+.forge-frame .forge-input-field:focus-within {
+  outline: 2px solid rgb(var(--color-accent-ink));
+  outline-offset: -2px;
+}
+.forge-frame .forge-input-field > input:focus-within { outline: none; }
+.forge-frame :is(input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"]):focus-visible {
+  outline: 2px solid rgb(var(--color-accent-ink));
+  outline-offset: 2px;
+}
 
 /* ─── Keyframes globales (D-8) ─────────────────────────────────────── */
 /* Definidos a nivel global por bug histórico de Safari con :host (ADR-31) */
