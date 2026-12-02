@@ -36,8 +36,8 @@ describe('Inicio', () => {
     await TestBed.inject(ForgeDatabaseService).delete();
   });
 
-  async function open(): Promise<HTMLElement> {
-    const page = await RouterTestingHarness.create('/');
+  async function open(url = '/'): Promise<HTMLElement> {
+    const page = await RouterTestingHarness.create(url);
     await page.fixture.whenStable();
     page.detectChanges();
     return page.routeNativeElement!;
@@ -62,7 +62,7 @@ describe('Inicio', () => {
     expect((await open()).textContent).toContain('Todavía no hay registros.');
   });
 
-  it('muestra días y solo la hora real de un recorrido', async () => {
+  it.each(['/', '/history'])('muestra días y solo la hora real de un recorrido en %s', async (url) => {
     const startedAt = +new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 5);
     execute.mockResolvedValue(groupDiary({
       sessions: [{
@@ -85,9 +85,13 @@ describe('Inicio', () => {
         thighCm: null, calfCm: null, updatedAt: startedAt,
       }],
     }, yesterday, today));
-    const page = await open();
+    const page = await open(url);
+    if (url === '/history') {
+      expect(page.querySelector('h1')?.textContent).toBe('Historial');
+      expect(page.querySelector('nav[aria-label="Áreas"]')).toBeNull();
+    }
     expect(execute).toHaveBeenCalledWith(expect.any(String), today);
-    expect(Array.from(page.querySelectorAll('h3 time'), (time) => time.textContent?.trim())).toEqual(['Hoy', 'Ayer']);
+    expect(Array.from(page.querySelectorAll('h2 time, h3 time'), (time) => time.textContent?.trim())).toEqual(['Hoy', 'Ayer']);
     expect(Array.from(page.querySelectorAll('li time'), (time) => time.textContent?.trim())).toEqual(['18:05', '07:15']);
     expect(page.textContent).toContain('Vuelta al parque');
     expect(page.textContent).toContain('Almuerzo');

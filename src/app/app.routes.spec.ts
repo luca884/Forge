@@ -44,6 +44,15 @@ describe('application routes', () => {
     expect((await waitFor(page, 'fg-empty-state')).textContent).toContain('Todavía no hay registros.');
   });
 
+  it('keeps the three training destinations reachable without an active routine', async () => {
+    const page = await RouterTestingHarness.create('/training');
+    await waitFor(page, 'fg-first-use');
+    const links = page.routeNativeElement?.querySelectorAll('nav[aria-label="Entrenar"] a') ?? [];
+    expect(Array.from(links, (link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Rutinas', '/routines'], ['Ejercicios', '/exercises'], ['Progreso', '/progress'],
+    ]);
+  });
+
   it.each([
     ['/training', 'Hoy'],
     ['/nutrition', 'Comidas del día'],

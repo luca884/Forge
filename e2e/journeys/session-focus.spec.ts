@@ -118,7 +118,16 @@ test.describe('J19 — Sesión en modo foco', () => {
     await expect(page).toHaveURL(/\/training$/);
     await expect(bar).toHaveCount(0);
 
-    for (const tab of ['Rutinas', 'Ejercicios', 'Progreso', 'Perfil']) {
+    const trainingLinks = page.getByRole('navigation', { name: 'Entrenar' });
+    for (const [name, url] of [['Rutinas', '/routines'], ['Ejercicios', '/exercises'], ['Progreso', '/progress']]) {
+      await trainingLinks.getByRole('link', { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(url + '$'));
+      await expect(bar, name).toBeVisible();
+      await nav(page).getByRole('link', { name: 'Entrenar' }).click();
+      await expect(bar).toHaveCount(0);
+    }
+
+    for (const tab of ['Inicio', 'Historial', 'Perfil']) {
       await nav(page).getByRole('link', { name: tab }).click();
       await expect(bar, tab).toBeVisible();
     }
@@ -130,7 +139,7 @@ test.describe('J19 — Sesión en modo foco', () => {
     await expect(page).toHaveURL(/\/training\/session$/);
     await page.getByRole('button', { name: 'Cancelar entrenamiento' }).click();
     await page.getByRole('button', { name: 'Sí, cancelar' }).click();
-    await nav(page).getByRole('link', { name: 'Rutinas' }).click();
+    await trainingLinks.getByRole('link', { name: 'Rutinas', exact: true }).click();
     await expect(page).toHaveURL(/\/routines$/);
     await expect(bar).toHaveCount(0);
   });

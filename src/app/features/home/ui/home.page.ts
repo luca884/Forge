@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FgEmptyStateComponent, FgIconComponent, type IconName } from '@core/shared/ui';
 import { formatDistance, formatDuration } from '@features/activities/ui/format/activity-format';
 import { addDays } from '@features/health/domain/health-trend';
@@ -68,6 +68,8 @@ interface DayView {
 })
 export class HomePage implements OnInit {
   private readonly listDiary = inject(ListDiaryUseCase);
+
+  protected readonly showHistory = inject(ActivatedRoute).snapshot.data['showHistory'] === true;
 
   protected readonly areas: readonly { title: string; description: string; url: string; icon: IconName }[] = [
     { title: 'Entrenar', description: 'Rutinas, ejercicios y progreso', url: '/training', icon: 'dumbbell' },

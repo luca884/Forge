@@ -7,8 +7,9 @@ test.describe('J16 — Primer uso', () => {
   test('J16.1 — "Usar" en "Full body" desde una base vacía deja la rutina activa en Hoy, con sus días A, B y C', async ({
     page,
   }) => {
-    await page.goto('/training');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Áreas' }).getByRole('link', { name: /^Entrenar/ }).click();
+    await expect(page).toHaveURL(/\/training$/);
 
     // Primer uso: the steps, with the preferred unit as the first one.
     await expect(page.getByRole('heading', { name: 'Empezá en 3 pasos' })).toBeVisible();

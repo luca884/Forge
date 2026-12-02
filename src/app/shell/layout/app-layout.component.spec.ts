@@ -48,6 +48,16 @@ describe('AppLayoutComponent', () => {
     expect(nav()).not.toBeNull();
   });
 
+  it('keeps the footer outside the scroll container and lets the main shrink', async () => {
+    await go('/home');
+    const host = fixture.nativeElement as HTMLElement;
+    const main = host.querySelector('main')!;
+    const footer = nav()!.closest('footer')!;
+    expect(main.nextElementSibling).toBe(footer);
+    expect(main.hasAttribute('cdkscrollable')).toBe(true);
+    expect(main.style.minHeight).toBe('0px');
+  });
+
   it('hides the bottom nav when the active (nested) route asks for it', async () => {
     await go('/feature/focus');
     expect(nav()).toBeNull();

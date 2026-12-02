@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { test as cleanDbTest, expect } from '../fixtures/db-reset';
+import { seedSessions } from '../fixtures/seed';
 
 const TILE_ORIGIN = 'https://tile.openstreetmap.org';
 const TILE_PNG = Buffer.from(
@@ -39,6 +40,16 @@ function nav(page: Page) {
   return page.locator('fg-bottom-nav').getByRole('navigation', { name: 'Principal' });
 }
 
+function activityArea(page: Page) {
+  return page.getByRole('navigation', { name: 'Áreas' }).getByRole('link', { name: /^Recorridos/ });
+}
+
+async function openActivitiesFromHome(page: Page): Promise<void> {
+  await nav(page).getByRole('link', { name: 'Inicio', exact: true }).click();
+  await activityArea(page).click();
+  await expect(page).toHaveURL(/\/activities$/);
+}
+
 function activityLinks(page: Page) {
   return page.locator('fg-activity-list-page').getByRole('list').getByRole('link');
 }
@@ -72,13 +83,14 @@ async function deleteFromDetail(page: Page): Promise<void> {
 }
 
 test.describe('J24 — Recorridos', () => {
-  test('J24.1 — la pestaña Recorridos abre su lista y muestra el estado vacío', async ({ page }) => {
+  test('J24.1 — el área Recorridos abre su lista y muestra el estado vacío', async ({ page }) => {
     await page.goto('/');
-    const tab = nav(page).getByRole('link', { name: 'Recorridos', exact: true });
-    await expect(tab).toBeVisible();
-    await tab.click();
+    await expect(nav(page).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
+    const area = activityArea(page);
+    await expect(area).toBeVisible();
+    await expect(area).toHaveAttribute('href', '/activities');
+    await area.click();
     await expect(page).toHaveURL(/\/activities$/);
-    await expect(tab).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Recorridos', level: 1, exact: true })).toBeVisible();
     await expect(page.getByText(EMPTY_STATE, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Importar GPX', exact: true })).toBeVisible();
@@ -183,7 +195,7 @@ test.describe('J24 — Recorridos', () => {
     ]);
     expect(download.suggestedFilename()).toMatch(/^forge-respaldo-\d{4}-\d{2}-\d{2}\.json$/);
 
-    await nav(page).getByRole('link', { name: 'Recorridos', exact: true }).click();
+    await openActivitiesFromHome(page);
     await activityLinks(page).getByText('Costanera', { exact: true }).click();
     await deleteFromDetail(page);
 
@@ -199,21 +211,51 @@ test.describe('J24 — Recorridos', () => {
       page.getByRole('button', { name: 'Restaurar', exact: true }).click(),
     ]);
 
-    await nav(page).getByRole('link', { name: 'Recorridos', exact: true }).click();
+    await openActivitiesFromHome(page);
     await expect(activityLinks(page)).toHaveCount(1);
     await activityLinks(page).getByText('Costanera', { exact: true }).click();
     await expectDetail(page, 'Costanera', 'Bici');
     await expect(page.getByRole('img', { name: 'Mapa del recorrido' })).toBeVisible();
   });
 
+  test('Inicio desplaza el diario sin mover la barra y abre el mismo diario en Historial', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    await expect(page.getByText('Todavía no hay registros.')).toBeVisible();
+    const now = new Date();
+    const day = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE').format(new Date()));
+    await seedSessions(page, Array.from({ length: 12 }, (_, i) => ({
+      id: `diary-${i}`, routineId: 'routine', dayId: 'day', date: day,
+      startedAt: now, createdAt: now, updatedAt: now, status: 'completed',
+    })));
+    await page.reload();
+
+    const bar = nav(page);
+    const main = page.getByRole('main');
+    const records = main.getByRole('link', { name: /Sesión de entrenamiento/ });
+    await expect(records).toHaveCount(12);
+    const initialBar = await bar.boundingBox();
+    expect(initialBar).not.toBeNull();
+    await records.last().scrollIntoViewIfNeeded();
+    await expect(records.last()).toBeInViewport();
+    expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await bar.boundingBox()).toEqual(initialBar);
+
+    await bar.getByRole('link', { name: 'Historial' }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await expect(main.getByRole('heading', { name: 'Historial', level: 1 })).toBeVisible();
+    await expect(main.getByRole('navigation', { name: 'Áreas' })).toHaveCount(0);
+    await expect(records).toHaveCount(12);
+  });
+
   for (const [number, width] of [[8, 320], [9, 360]] as const) {
-    test(`J24.${number} — las seis pestañas caben y se pueden tocar en ${width} px`, async ({ page }) => {
+    test(`J24.${number} — las cuatro pestañas caben y se pueden tocar en ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 640 });
       await page.goto('/activities');
       const bar = nav(page);
       await expect(bar).toBeVisible();
-      await expect(bar.getByRole('link')).toHaveCount(6);
-      await expect(bar.locator('.bottom-nav__label')).toHaveCount(6);
+      await expect(bar.getByRole('link')).toHaveCount(4);
+      await expect(bar.locator('.bottom-nav__label')).toHaveCount(4);
       await page.evaluate(() => document.fonts.ready);
 
       const { columns, tabs } = await bar.evaluate((element) => {
@@ -232,13 +274,13 @@ test.describe('J24 — Recorridos', () => {
         });
         return { columns: tracks.length, tabs };
       });
-      expect(columns).toBe(6);
-      expect(tabs).toHaveLength(6);
+      expect(columns).toBe(4);
+      expect(tabs.map(({ label }) => label)).toEqual(['Inicio', 'Entrenar', 'Historial', 'Perfil']);
       for (const tab of tabs) {
         const measurement = `${width} px: ${JSON.stringify(tab)}`;
         expect.soft(tab.scrollWidth, measurement).toBeLessThanOrEqual(tab.clientWidth);
         // Compare at the precision exposed by the computed grid track widths (CSS pixels).
-        expect.soft(Number(tab.width.toFixed(3)), measurement).toBeLessThanOrEqual(Number(tab.cellWidth.toFixed(3)));
+        expect.soft(Number(tab.width.toFixed(3)), measurement).toBeLessThanOrEqual(Number(tab.cellWidth?.toFixed(3)));
         expect.soft(tab.width, measurement).toBeGreaterThanOrEqual(44);
         expect.soft(tab.height, measurement).toBeGreaterThanOrEqual(48);
       }

@@ -7,6 +7,11 @@ export const routes: Routes = [
     loadChildren: () => import('@features/home/ui/home.routes').then((m) => m.default),
   },
   {
+    path: 'history',
+    data: { showHistory: true },
+    loadChildren: () => import('@features/home/ui/home.routes').then((m) => m.default),
+  },
+  {
     path: 'training',
     loadChildren: () =>
       import('@features/training/ui/training.routes').then((m) => m.default),

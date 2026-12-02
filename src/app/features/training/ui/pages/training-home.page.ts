@@ -454,6 +454,15 @@ function formatTarget(sets: readonly TargetSet[]): string {
       @if (errorMessage()) {
         <p class="text-danger" role="alert">{{ errorMessage() }}</p>
       }
+
+      <section>
+        <h2 class="t-h3 text-ink">Entrenar</h2>
+        <nav aria-label="Entrenar" class="flex flex-wrap gap-x-4 text-accent-ink font-medium">
+          <a routerLink="/routines" class="inline-flex min-h-11 items-center">Rutinas</a>
+          <a routerLink="/exercises" class="inline-flex min-h-11 items-center">Ejercicios</a>
+          <a routerLink="/progress" class="inline-flex min-h-11 items-center">Progreso</a>
+        </nav>
+      </section>
     </section>
   `,
 })

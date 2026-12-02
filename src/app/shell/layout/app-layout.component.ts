@@ -19,7 +19,7 @@ function leaf(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
   template: `
     <div class="app-layout">
       <!-- cdkScrollable: pages scroll here, not in the window, so drag-and-drop lists auto-scroll it. -->
-      <main class="app-layout__content" cdkScrollable>
+      <main class="app-layout__content" style="min-height: 0px" cdkScrollable>
         <router-outlet />
       </main>
       @if (chrome(); as c) {

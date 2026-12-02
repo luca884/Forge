@@ -455,7 +455,7 @@ describe('TrainingHomePage', () => {
       await setup();
       const h1 = root().querySelector('h1');
       expect(h1?.textContent?.trim()).toBe('Hoy');
-      expect(root().textContent).not.toContain('Entrenar');
+      expect(root().querySelector('nav[aria-label="Entrenar"]')?.querySelectorAll('a')).toHaveLength(3);
     });
 
     it('shows the current date above the title in Spanish ("Martes 27 de octubre")', async () => {
