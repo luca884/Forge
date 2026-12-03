@@ -4,6 +4,8 @@ import { Router, provideRouter } from '@angular/router';
 import { App } from '@capacitor/app';
 import * as runtime from '@core/platform/capacitor-runtime';
 import { AppComponent } from './app.component';
+import { FoodPickerComponent } from './features/nutrition/ui/components/food-picker.component';
+import { installDialogTestMethods } from './features/nutrition/ui/components/food-sheet.testing';
 
 jest.mock('@capacitor/app', () => ({
   App: { addListener: jest.fn(), minimizeApp: jest.fn() },
@@ -112,6 +114,65 @@ describe('AppComponent Android Back', () => {
     await open('/health');
     await settle();
     expect(addListener).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { url: '/health', canGoBack: true },
+    { url: '/', canGoBack: false },
+    { url: '/training/session', canGoBack: true },
+  ])('closes an open dialog before handling Back on $url', async ({ url, canGoBack }) => {
+    const { fixture, router } = await open(url);
+    installDialogTestMethods();
+    const dialog = document.createElement('dialog');
+    (fixture.nativeElement as HTMLElement).append(dialog);
+    dialog.showModal();
+
+    await pressBack(canGoBack);
+    await fixture.whenStable();
+
+    expect(dialog.open).toBe(false);
+    expect(router.url).toBe(url);
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('honors a prevented cancel without navigating or minimizing', async () => {
+    const { fixture, router } = await open('/health');
+    installDialogTestMethods();
+    const dialog = document.createElement('dialog');
+    (fixture.nativeElement as HTMLElement).append(dialog);
+    const cancel = jest.fn((event: Event) => event.preventDefault());
+    dialog.addEventListener('cancel', cancel);
+    dialog.showModal();
+
+    await pressBack(true);
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(dialog.open).toBe(true);
+    expect(router.url).toBe('/health');
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('restores focus to the food-picker opener after Back', async () => {
+    await open('/health');
+    installDialogTestMethods();
+    const picker = TestBed.createComponent(FoodPickerComponent);
+    picker.componentRef.setInput('foods', []);
+    picker.detectChanges();
+    const root = picker.nativeElement as HTMLElement;
+    const opener = root.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+    const dialog = root.querySelector('dialog')!;
+    opener.click();
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(dialog.querySelector('[aria-label="Cerrar selector"]'));
+
+    await pressBack(true);
+
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(minimize).not.toHaveBeenCalled();
   });
 
   it.each(['/health', '/training/session/summary'])('goes back through history from %s', async (url) => {
