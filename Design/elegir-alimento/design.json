@@ -1,0 +1,27 @@
+{
+  "title": "Elegir alimento",
+  "brief": "Tres bocetos para volver a elegir alimentos del catálogo al registrar una comida.",
+  "artboards": [
+    {
+      "file": "01-panel-dos-columnas.html",
+      "title": "Panel de dos columnas",
+      "tradeoff": "Más espacio para leer marcas y macros; entran menos alimentos por pantalla.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "02-panel-tres-columnas.html",
+      "title": "Panel de tres columnas",
+      "tradeoff": "Se ven más alimentos de un vistazo; los macros completos quedan en la selección.",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "03-grilla-en-pagina.html",
+      "title": "Grilla en la página",
+      "tradeoff": "Los recientes quedan a mano sin abrir un panel; la grilla ocupa espacio en el formulario.",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}
