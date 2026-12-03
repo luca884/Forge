@@ -1,6 +1,10 @@
 import { isNativePlatform, platformName } from './capacitor-runtime';
 
-type Shell = { androidBridge?: unknown; webkit?: unknown; CapacitorCustomPlatform?: unknown };
+interface Shell {
+  androidBridge?: unknown;
+  webkit?: unknown;
+  CapacitorCustomPlatform?: unknown;
+}
 const shell = globalThis as Shell;
 
 describe('capacitor-runtime', () => {

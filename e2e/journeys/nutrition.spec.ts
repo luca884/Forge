@@ -33,6 +33,23 @@ async function exportBackup(page: Page): Promise<{
 
 const meals = (page: Page) => page.locator('fg-nutrition-section');
 
+const barcode = (page: Page) => page.getByLabel('Código de barras');
+
+async function openFoodPicker(page: Page) {
+  await page.getByRole('button', { name: 'Elegir alimento', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Elegir alimento' });
+}
+
+async function chooseFood(page: Page, name: string): Promise<void> {
+  const sheet = await openFoodPicker(page);
+  await sheet.getByRole('button', { name }).click();
+}
+
+async function startNewFood(page: Page): Promise<void> {
+  const sheet = await openFoodPicker(page);
+  await sheet.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+}
+
 test.describe('J27 — Comidas por gramos', () => {
   test('J27.1 — carga un alimento y registra 50 g desde Salud con el cálculo por gramos', async ({ page }) => {
     await boot(page);
@@ -48,8 +65,19 @@ test.describe('J27 — Comidas por gramos', () => {
     await meals(page).getByRole('button', { name: 'Agregar comida' }).click();
     await expect(page).toHaveURL(/\/nutrition\/meals\/new\?day=\d{4}-\d{2}-\d{2}$/);
 
-    await page.getByLabel('Buscar alimentos').fill('ARROZ');
-    await page.getByRole('button', { name: 'Arroz blanco cocido' }).click();
+    const sheet = await openFoodPicker(page);
+    await expect(sheet.getByRole('button', { name: 'Cerrar selector' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sheet).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Elegir alimento', exact: true })).toBeFocused();
+    await openFoodPicker(page);
+    await page.mouse.click(10, 10);
+    await expect(sheet).not.toBeVisible();
+    await openFoodPicker(page);
+    await sheet.getByLabel('Buscar alimentos').fill('ARROZ');
+    await sheet.getByRole('button', { name: 'Arroz blanco cocido 130 kcal' }).click();
+    await expect(sheet).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cambiar alimento' })).toBeFocused();
     await page.getByLabel('Momento').selectOption({ label: 'Almuerzo' });
     await page.getByLabel('Gramos').fill('50');
     await expect(page.getByText('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g')).toBeVisible();
@@ -64,7 +92,7 @@ test.describe('J27 — Comidas por gramos', () => {
   test('J27.2 — si el alimento no está lo carga ahí mismo, y un nombre repetido no registra nada', async ({ page }) => {
     await boot(page);
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await startNewFood(page);
     await page.getByLabel('Nombre').fill('Pollo');
     await page.getByLabel('Calorías (kcal)').fill('165');
     await page.getByLabel('Proteína (g)').fill('31');
@@ -77,7 +105,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(meals(page).getByText('Pollo · 100 g · 165 kcal')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await startNewFood(page);
     await page.getByLabel('Nombre').fill('  pOLLO ');
     await page.getByLabel('Calorías (kcal)').fill('100');
     await page.getByLabel('Proteína (g)').fill('10');
@@ -97,7 +125,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await boot(page);
     await createFood(page, 'Arroz', ['130', '2,7', '28', '0,3']);
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'Arroz', exact: true }).click();
+    await chooseFood(page, 'Arroz');
     await page.getByLabel('Gramos').fill('100');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(meals(page).getByText('Arroz · 100 g · 130 kcal')).toBeVisible();
@@ -139,7 +167,7 @@ test.describe('J28 — Porciones del envase', () => {
     await expect(page.getByText(summary)).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'Ketchup', exact: true }).click();
+    await chooseFood(page, 'Ketchup');
     await expect(page.getByText(summary)).toBeVisible();
     await page.getByRole('button', { name: 'Gramos', exact: true }).click();
     const grams = page.getByLabel('Gramos', { exact: true });
@@ -174,7 +202,7 @@ test.describe('J28 — Porciones del envase', () => {
     await expect(page.getByText('333,3 kcal · P 33,3 g · C 60 g · G 6,7 g cada 100 g')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'Galletitas de agua', exact: true }).click();
+    await chooseFood(page, 'Galletitas de agua');
     await expect(page.getByText('Porción del envase: 2 galletitas · 30 g')).toBeVisible();
     await expect(page.getByLabel('Porciones', { exact: true })).toHaveValue('1');
     await expect(page.getByText('Aporta: 100 kcal · P 10 g · C 18 g · G 2 g')).toBeVisible();
@@ -216,8 +244,6 @@ async function answerProduct(page: Page, onRequest: () => void = () => undefined
   });
 }
 
-const searchButton = (page: Page) => page.getByRole('button', { name: 'Buscar', exact: true });
-
 test.describe('J29 — El código de barras del envase', () => {
   test('J29.1 — el código abre un borrador editable, no se guarda hasta Guardar y después ya es local', async ({ page }) => {
     await boot(page);
@@ -230,7 +256,7 @@ test.describe('J29 — El código de barras del envase', () => {
     await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
 
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page).toHaveURL(/\/nutrition\/foods\/new$/);
     await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
     await expect(page.getByLabel('Calorías (kcal)')).toHaveValue('420');
@@ -242,7 +268,7 @@ test.describe('J29 — El código de barras del envase', () => {
     await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
 
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
     await page.getByLabel('Nombre').fill('Galletitas Vento');
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -251,7 +277,7 @@ test.describe('J29 — El código de barras del envase', () => {
 
     // Ya está en el catálogo: gana lo guardado y no se vuelve a preguntar.
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page).toHaveURL(/\/nutrition\/foods\/[^/]+\/edit$/);
     await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas Vento');
     expect(lookups).toBe(2);
@@ -264,7 +290,7 @@ test.describe('J29 — El código de barras del envase', () => {
     await page.goto('/nutrition/meals/new');
     await page.getByLabel('Gramos', { exact: true }).fill('80');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
     await expect(page.getByLabel('Porción del envase (g)')).toHaveValue('30');
     await expect(page.getByLabel('Gramos', { exact: true })).toHaveValue('80');
@@ -276,7 +302,7 @@ test.describe('J29 — El código de barras del envase', () => {
 
     await page.goto('/nutrition/meals/new');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByText('Ya lo tenés en tu catálogo.')).toBeVisible();
     await expect(page.getByLabel('Porciones', { exact: true })).toHaveValue('1');
 
@@ -290,7 +316,7 @@ test.describe('J29 — El código de barras del envase', () => {
 
     await page.goto('/nutrition/foods');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByText('No pudimos buscar el código: no hay conexión. Cargá el alimento a mano.')).toBeVisible();
     await expect(page.getByText('Todavía no cargaste alimentos.')).toBeVisible();
 
@@ -320,7 +346,7 @@ test.describe('J29 — Enter no guarda la comida', () => {
 
     await page.goto('/nutrition/meals/new');
     // Un alimento ya elegido y con gramos: si Enter enviara el formulario, la comida se guardaría.
-    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await startNewFood(page);
     await page.getByLabel('Nombre').fill('Pollo');
     await page.getByLabel('Calorías (kcal)').fill('165');
     await page.getByLabel('Proteína (g)').fill('31');
@@ -348,7 +374,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     // El catálogo aprende el producto con su código a través de la búsqueda.
     await page.goto('/nutrition/foods');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByLabel('Nombre')).toHaveValue('Galletitas de agua (Vento)');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL(/\/nutrition\/foods$/);
@@ -356,7 +382,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
 
     // Con un alimento cargado a mano, el código no lo pisa: avisa y deja seguir con lo cargado.
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'No lo encuentro: cargar alimento nuevo' }).click();
+    await startNewFood(page);
     await page.getByLabel('Nombre').fill('Mi pollo');
     await page.getByLabel('Calorías (kcal)').fill('165');
     await page.getByLabel('Proteína (g)').fill('31');
@@ -364,7 +390,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await page.getByLabel('Grasas (g)').fill('3,6');
     await page.getByLabel('Gramos', { exact: true }).fill('100');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.getByText(
       'Ya estás cargando un alimento. «Galletitas de agua (Vento)» ya está en tu catálogo y lo reemplazaría.',
     )).toBeVisible();
@@ -378,10 +404,10 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
 
     // Elegir desde el selector y después por código deja el selector mostrando el alimento del código.
     await page.goto('/nutrition/meals/new');
-    await page.getByRole('button', { name: 'Otra cosa' }).click();
+    await chooseFood(page, 'Otra cosa');
     await expect(page.locator('fg-food-picker p').first()).toHaveText('Otra cosa');
     await page.getByLabel('Código de barras').fill(GTIN);
-    await searchButton(page).click();
+    await barcode(page).press('Enter');
     await expect(page.locator('fg-food-picker p').first()).toHaveText('Galletitas de agua (Vento)');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL(/\/health$/);

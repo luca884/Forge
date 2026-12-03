@@ -42,6 +42,7 @@ export class MealFormPage implements OnInit {
 
   private readonly injector = inject(Injector);
   private readonly gramsField = viewChild<unknown, ElementRef<HTMLElement>>('gramsField', { read: ElementRef });
+  private readonly newFoodFields = viewChild<unknown, ElementRef<HTMLElement>>('newFoodFields', { read: ElementRef });
 
   protected readonly editingId = this.route.paramMap.get('id');
   protected readonly meals = MEALS;
@@ -103,6 +104,9 @@ export class MealFormPage implements OnInit {
     this.draft.discardPending();
     this.draft.selectedFood.set(null);
     this.draft.inlineFood.set(true);
+    afterNextRender(() => {
+      this.newFoodFields()?.nativeElement.querySelector('input')?.focus();
+    }, { injector: this.injector });
   }
 
   protected useGrams(): void {

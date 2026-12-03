@@ -77,8 +77,8 @@ export function view(harness: RouterTestingHarness): HTMLElement {
 
 export function field(harness: RouterTestingHarness, label: string): HTMLInputElement {
   const input = Array.from(view(harness).querySelectorAll('label'))
-    .find((el) => el.textContent?.trim() === label)?.querySelector('input');
-  if (!input) throw new Error(`No hay un campo con etiqueta "${label}"`);
+    .find((el) => el.textContent?.trim() === label)?.control;
+  if (!(input instanceof HTMLInputElement)) throw new Error(`No hay un campo con etiqueta "${label}"`);
   return input;
 }
 
@@ -86,6 +86,13 @@ export function typeIn(harness: RouterTestingHarness, label: string, value: stri
   const input = field(harness, label);
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+export async function searchBarcode(harness: RouterTestingHarness): Promise<void> {
+  field(harness, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
+  await renderCatalog(harness);
 }
 
 export async function click(harness: RouterTestingHarness, name: string): Promise<void> {

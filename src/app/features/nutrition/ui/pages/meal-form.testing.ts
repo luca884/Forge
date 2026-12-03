@@ -3,7 +3,8 @@ import type { RouterTestingHarness } from '@angular/router/testing';
 import { DexieFoodRepository } from '../../data/dexie-food.repository';
 import { DexieMealEntryRepository } from '../../data/dexie-meal-entry.repository';
 import type { MealEntry } from '../../domain/meal-entry.entity';
-import { click, rice, typeIn, view } from './catalog.testing';
+import { installDialogTestMethods } from '../components/food-sheet.testing';
+import { click, renderCatalog, rice, typeIn, view } from './catalog.testing';
 
 export { setupCatalog as setupMealForm } from './catalog.testing';
 
@@ -38,7 +39,25 @@ export function savedMeals(): Promise<MealEntry[]> {
   return mealStorage().listRange('0001-01-01', '9999-12-31');
 }
 
+export async function openFoodPicker(harness: RouterTestingHarness): Promise<void> {
+  installDialogTestMethods();
+  const opener = view(harness).querySelector<HTMLButtonElement>('fg-food-picker button[aria-haspopup="dialog"]');
+  if (!opener) throw new Error('No hay un botón para elegir alimento');
+  opener.click();
+  await renderCatalog(harness);
+}
+
+export async function chooseFood(harness: RouterTestingHarness, name: string): Promise<void> {
+  await openFoodPicker(harness);
+  const tile = [...view(harness).querySelectorAll<HTMLButtonElement>('dialog[open] li button')]
+    .find((button) => button.querySelector('strong')?.textContent?.trim() === name);
+  if (!tile) throw new Error(`No hay un alimento con nombre "${name}"`);
+  tile.click();
+  await renderCatalog(harness);
+}
+
 export async function enterFood(harness: RouterTestingHarness, name: string, kcal = '165'): Promise<void> {
+  await openFoodPicker(harness);
   await click(harness, 'No lo encuentro: cargar alimento nuevo');
   typeIn(harness, 'Nombre', name);
   typeIn(harness, 'Calorías (kcal)', kcal);

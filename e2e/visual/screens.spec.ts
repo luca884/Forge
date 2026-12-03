@@ -134,6 +134,13 @@ async function openDiary(page: Page, path: '/' | '/history'): Promise<void> {
   await expect(diary.getByRole('link', { name: /Sesión de entrenamiento/ }).first()).toBeVisible();
 }
 
+async function openMealFoodPicker(page: Page) {
+  await seedNutrition(page);
+  await page.goto('/nutrition/meals/new');
+  await page.getByRole('button', { name: 'Elegir alimento', exact: true }).click();
+  return page.getByRole('dialog', { name: 'Elegir alimento', exact: true });
+}
+
 const SCREENS: readonly Screen[] = [
   { name: 'inicio', open: (page) => openDiary(page, '/') },
   { name: 'historial', open: (page) => openDiary(page, '/history') },
@@ -256,11 +263,18 @@ const SCREENS: readonly Screen[] = [
   {
     name: 'registrar-comida',
     open: async (page) => {
-      await seedNutrition(page);
-      await page.goto('/nutrition/meals/new');
-      await page.getByRole('button', { name: 'Arroz blanco cocido' }).click();
+      const picker = await openMealFoodPicker(page);
+      await picker.getByRole('button', { name: 'Arroz blanco cocido 130 kcal', exact: true }).click();
       await page.getByLabel('Gramos').fill('50');
       await expect(page.getByText('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g')).toBeVisible();
+    },
+  },
+  {
+    name: 'elegir-alimento',
+    open: async (page) => {
+      const picker = await openMealFoodPicker(page);
+      await expect(picker.getByRole('button', { name: 'Arroz blanco cocido 130 kcal', exact: true })).toBeVisible();
+      await expect(picker.getByRole('button', { name: 'Pechuga de pollo 165 kcal', exact: true })).toBeVisible();
     },
   },
   {

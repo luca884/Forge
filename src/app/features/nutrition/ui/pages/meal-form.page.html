@@ -10,20 +10,22 @@
   } @else if (isReady()) {
     <fg-card>
       <form [formGroup]="draft.form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-        <label class="flex flex-col gap-1.5">
-          <span class="t-caption text-ink-2">Día</span>
-          <input type="date" formControlName="day" [max]="draft.today"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="t-caption text-ink-2">Momento</span>
-          <select formControlName="meal"
-            class="h-11 px-3 rounded-[10px] bg-surface border border-line text-ink t-body">
-            @for (meal of meals; track meal) {
-              <option [value]="meal">{{ mealLabels[meal] }}</option>
-            }
-          </select>
-        </label>
+        <div class="grid grid-cols-1 min-[286px]:grid-cols-2 gap-2">
+          <label class="grid min-w-0 gap-1">
+            <span class="t-caption text-ink-2">Día</span>
+            <input type="date" formControlName="day" [max]="draft.today"
+              class="h-11 min-w-0 px-2 rounded-[10px] bg-surface border border-ink-2 text-ink t-body" />
+          </label>
+          <label class="grid min-w-0 gap-1">
+            <span class="t-caption text-ink-2">Momento</span>
+            <select formControlName="meal"
+              class="h-11 min-w-0 px-2 rounded-[10px] bg-surface border border-ink-2 text-ink t-body">
+              @for (meal of meals; track meal) {
+                <option [value]="meal">{{ mealLabels[meal] }}</option>
+              }
+            </select>
+          </label>
+        </div>
 
         @if (entry(); as saved) {
           <div>
@@ -45,7 +47,7 @@
             </div>
           }
           @if (draft.inlineFood()) {
-            <fg-new-food-fields [form]="draft.foodForm" />
+            <fg-new-food-fields #newFoodFields [form]="draft.foodForm" />
             @if (draft.barcode(); as code) {
               <p class="t-caption text-ink-2">Código de barras: {{ code }}</p>
             }

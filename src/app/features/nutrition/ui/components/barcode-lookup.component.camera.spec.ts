@@ -29,13 +29,14 @@ const scanner = { isAvailable: jest.fn<Promise<boolean>, []>(), scan: jest.fn<Pr
 
 function byLabel(root: HTMLElement, label: string): HTMLInputElement {
   const input = Array.from(root.querySelectorAll('label'))
-    .find((el) => el.textContent?.trim() === label)?.querySelector('input');
-  if (!input) throw new Error(`No hay un campo con etiqueta "${label}"`);
-  return input;
+    .find((el) => el.textContent?.trim() === label);
+  const control = input?.control;
+  if (!(control instanceof HTMLInputElement)) throw new Error(`No hay un campo con etiqueta "${label}"`);
+  return control;
 }
 
 function button(root: HTMLElement, text: string): HTMLButtonElement | undefined {
-  return Array.from(root.querySelectorAll('button')).find((el) => el.textContent?.trim() === text);
+  return Array.from(root.querySelectorAll('button')).find((el) => (el.getAttribute('aria-label') ?? el.textContent?.trim()) === text);
 }
 
 function press(root: HTMLElement, text: string): void {
@@ -74,7 +75,9 @@ async function proposeBySearch(rendered: ReturnType<typeof render>): Promise<voi
   lookup.execute.mockResolvedValueOnce({ kind: PRODUCT_LOOKUP_KIND.REMOTE, gtin: GTIN, draft });
   type(rendered.root, GTIN);
   rendered.fixture.detectChanges();
-  press(rendered.root, 'Buscar');
+  byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
   await settle(rendered.fixture);
 }
 
@@ -99,7 +102,7 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    expect(button(rendered.root, 'Escanear el código')).toBeUndefined();
+    expect(button(rendered.root, 'Escanear el código de barras')).toBeUndefined();
     expect(byLabel(rendered.root, 'Código de barras').inputMode).toBe('numeric');
     expect(scanner.scan).not.toHaveBeenCalled();
   });
@@ -111,9 +114,12 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
 
+    const input = byLabel(rendered.root, 'Código de barras');
+    expect(input.parentElement).toBe(button(rendered.root, 'Escanear el código de barras')?.parentElement);
+    expect(rendered.root.textContent).toContain('usá el ícono para leerlo con la cámara');
     expect(scanner.scan).toHaveBeenCalledTimes(1);
     expect(byLabel(rendered.root, 'Código de barras').value).toBe(GTIN);
     expect(lookup.execute).toHaveBeenCalledWith(GTIN);
@@ -127,7 +133,7 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
 
     expect(lookup.execute).not.toHaveBeenCalled();
@@ -147,7 +153,7 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const discardedBefore = rendered.emitted.discarded;
 
     scanner.scan.mockResolvedValue(null);
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
 
     expect(byLabel(rendered.root, 'Código de barras').value).toBe(GTIN);
@@ -171,13 +177,13 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
       failed.catch(() => undefined);
       return failed;
     });
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
 
     expect(byLabel(rendered.root, 'Código de barras').value).toBe(GTIN);
     expect(rendered.emitted.prefill).toEqual([{ gtin: GTIN, draft }]);
     expect(rendered.emitted.discarded).toBe(discardedBefore);
-    expect(button(rendered.root, 'Escanear el código')).toBeDefined();
+    expect(button(rendered.root, 'Escanear el código de barras')).toBeDefined();
   });
 
   it('no abre una segunda cámara mientras la primera está abierta', async () => {
@@ -188,9 +194,9 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
 
     expect(scanner.scan).toHaveBeenCalledTimes(1);
@@ -206,7 +212,7 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
     type(rendered.root, OTHER_GTIN);
     rendered.fixture.detectChanges();
@@ -226,7 +232,7 @@ describe('BarcodeLookupComponent con la cámara de Android', () => {
     const rendered = render();
     await settle(rendered.fixture);
 
-    press(rendered.root, 'Escanear el código');
+    press(rendered.root, 'Escanear el código de barras');
     await settle(rendered.fixture);
     rendered.fixture.destroy();
 

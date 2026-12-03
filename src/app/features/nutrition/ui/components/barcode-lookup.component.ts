@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { FgButtonComponent, FgInputComponent } from '@core/shared/ui';
+import { FgButtonComponent } from '@core/shared/ui';
 import { BarcodeScanner, CapacitorBarcodeScannerSource } from '../../data/capacitor-barcode-scanner';
 import { MAX_FOOD_NAME_LENGTH, type Food } from '../../domain/food.entity';
 import { isGtin, normalizeGtin } from '../../domain/food-barcode';
@@ -131,6 +131,7 @@ export function readBarcodePrefill(state: unknown): BarcodePrefill | undefined {
 
 /** Lo que se avisa mientras la cámara está abierta, antes de saber si hay código. */
 const SCANNING_NOTICE = 'Abriendo la cámara...';
+let nextBarcodeId = 0;
 
 /**
  * Entrada numérica del código del envase, compartida por el catálogo y el alta de la comida. Busca
@@ -142,25 +143,33 @@ const SCANNING_NOTICE = 'Abriendo la cámara...';
   selector: 'fg-barcode-lookup',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FgInputComponent, FgButtonComponent],
+  imports: [ReactiveFormsModule, FgButtonComponent],
   providers: [{ provide: BarcodeScanner, useClass: CapacitorBarcodeScannerSource }],
   template: `
-    <div class="flex flex-col gap-3">
-      <div class="flex items-end gap-2">
-        <div class="flex-1">
-          <fg-input label="Código de barras" inputmode="numeric" [tabularNums]="true" [formControl]="code"
-            (keydown.enter)="search($event)" />
-        </div>
-        <button type="button" fg-button variant="secondary" size="md" (click)="search()">
-          Buscar
-        </button>
+    <div class="grid gap-1">
+      <label class="t-caption text-ink-2" [attr.for]="fieldId">Código de barras</label>
+      <div class="forge-input-field flex items-center rounded-[10px] border border-ink-2 bg-surface">
+        <input [id]="fieldId" type="text" inputmode="numeric" enterkeyhint="search" placeholder="Números del envase"
+          [attr.aria-describedby]="helpId" [formControl]="code" (keydown.enter)="search($event)"
+          class="h-11 min-w-0 flex-1 bg-transparent px-2 t-body text-ink tabular-nums" />
+        @if (cameraAvailable()) {
+          <button type="button" class="grid size-11 shrink-0 place-items-center focus-visible:-outline-offset-4"
+            aria-label="Escanear el código de barras" title="Escanear el código" [disabled]="isScanning()"
+            (click)="scanWithCamera()">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M7 8v8m3-8v8m4-8v8m3-8v8" />
+            </svg>
+          </button>
+        }
       </div>
-      @if (cameraAvailable()) {
-        <button type="button" fg-button variant="secondary" [disabled]="isScanning()" (click)="scanWithCamera()">
-          Escanear el código
-        </button>
-      }
-      <p class="t-body-sm text-ink-2">Los números del envase. Se busca en tu catálogo y, si no está, en Open Food Facts.</p>
+      <p [id]="helpId" class="t-body-sm text-ink-2">
+        @if (cameraAvailable()) {
+          Escribí el código y tocá «Buscar» en el teclado, o usá el ícono para leerlo con la cámara. Ambos buscan por código.
+        } @else {
+          Escribí el código y tocá «Buscar» en el teclado o presioná Enter.
+        }
+      </p>
       @if (notice(); as message) {
         <p
           class="t-body-sm"
@@ -180,6 +189,8 @@ const SCANNING_NOTICE = 'Abriendo la cámara...';
 export class BarcodeLookupComponent {
   private readonly lookup = inject(LookupFoodByBarcodeUseCase);
   private readonly scanner = inject(BarcodeScanner);
+  protected readonly fieldId = `barcode-lookup-${++nextBarcodeId}`;
+  protected readonly helpId = `${this.fieldId}-help`;
 
   /** El alimento que ya está en el catálogo: se usa tal cual, con las correcciones del usuario. */
   readonly existing = output<Food>();
