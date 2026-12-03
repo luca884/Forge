@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de tres columnas · Forge</title>
+<style>
+:root {
+  --color-page: 246 246 244; --color-surface: 255 255 255; --color-line: 228 228 224;
+  --color-ink: 17 17 19; --color-ink-2: 91 91 96; --color-empty: 236 236 232;
+  --color-accent: 43 89 255; --color-accent-ink: 43 89 255; --color-accent-on: 255 255 255;
+  --color-accent-soft-alpha: .08; --color-shadow: rgba(17,17,19,.08);
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --r-sm: 6px; --r-lg: 12px; --r-2xl: 24px; --r-full: 9999px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: rgb(var(--color-empty)); color: rgb(var(--color-ink)); font: 15px/22px var(--font-sans); }
+[hidden] { display: none !important; }
+h1,h2,p { margin: 0; }
+h1 { font-size: 32px; line-height: 38px; letter-spacing: -.025em; font-weight: 600; }
+h2 { font-size: 24px; line-height: 30px; letter-spacing: -.02em; font-weight: 600; }
+button, input, select { font: inherit; color: inherit; min-width: 0; }
+button { cursor: pointer; }
+button, input, select { min-height: 44px; }
+button, input, select, .forge-input-field { border-radius: 10px; }
+input, select, .forge-input-field, .secondary { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-ink-2)); }
+input,select { padding-inline: 8px; width: 100%; }
+:focus-visible:not(input, select, textarea) { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+:is(input, select, textarea):focus-within, .forge-input-field:focus-within { outline: 2px solid rgb(var(--color-accent-ink)); outline-offset: -2px; }
+.forge-input-field > input:focus-within { outline: none; }
+.shell { max-width: 520px; margin: auto; min-height: 100dvh; background: rgb(var(--color-page)); }
+header { padding: 12px 20px; border-bottom: 1px solid rgb(var(--color-line)); }
+.kicker { font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.small { font-size: 13px; line-height: 18px; }
+.caption { font-size: 12px; line-height: 16px; }
+.muted { color: rgb(var(--color-ink-2)); }
+main { padding: 12px 16px 20px; }
+.form-card { display: grid; gap: 12px; background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); padding: 16px; }
+.split { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+label, .stack { display: grid; gap: 4px; min-width: 0; }
+.forge-input-field { display: flex; align-items: center; }
+.forge-input-field input { border: 0; background: transparent; flex: 1; }
+.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; background: transparent; border: 0; }
+.forge-input-field .icon:focus-visible { outline-offset: -4px; }
+svg { display: block; }
+.primary { background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); border: 1px solid rgb(var(--color-accent)); font-weight: 600; }
+.primary,.secondary { padding: 4px 12px; }
+.chosen { padding: 8px 12px; border-radius: var(--r-lg); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); overflow-wrap: anywhere; }
+dialog { width: min(100%,520px); max-width: none; max-height: 100dvh; margin: auto auto 0; padding: 0; color: inherit; background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-2xl) var(--r-2xl) 0 0; box-shadow: 0 12px 32px var(--color-shadow); overflow: auto; }
+dialog::backdrop { background: rgb(var(--color-ink) / .45); }
+body:has(dialog[open]) { overflow: hidden; }
+.chooser { display: grid; gap: 8px; }
+dialog .chooser { padding: 8px 16px 12px; }
+.handle { width: 36px; height: 4px; margin: auto; border-radius: var(--r-full); background: rgb(var(--color-line)); }
+.chooser-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scroll { height: min(38dvh, 320px); overflow-y: auto; overscroll-behavior-y: contain; scroll-padding: 4px; padding: 4px; scrollbar-gutter: stable; border-block: 1px solid rgb(var(--color-line)); }
+.inline .scroll { height: min(38dvh, 320px); }
+.grid { display: grid; grid-template-columns: repeat(var(--columns), minmax(0,1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.grid li { display: flex; min-width: 0; }
+.tile { width: 100%; min-height: 44px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: start; justify-content: space-between; gap: 4px; padding: 12px; border: 1px solid rgb(var(--color-ink-2)); border-radius: var(--r-lg); text-align: left; background: rgb(var(--color-page)); overflow-wrap: anywhere; }
+.tile[aria-pressed="true"] { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); border-color: rgb(var(--color-accent)); }
+.tile-title { display: grid; gap: 4px; }
+.tile strong { font-size: 15px; line-height: 22px; font-weight: 600; }
+.nutrients { font-variant-numeric: tabular-nums; }
+.nutrients span { white-space: nowrap; }
+.dense .tile { padding: 8px; }
+.dense .tile strong { font-size: 13px; line-height: 18px; }
+.empty { padding: 16px; display: grid; gap: 4px; }
+.notice { padding: 8px 12px; border-radius: var(--r-lg); background: rgb(var(--color-empty)); }
+.notice:empty { display: none; }
+@media (max-width: 340px) {
+  main, dialog .chooser { padding-inline: 8px; }
+  .form-card, .tile { padding: 8px; }
+  .dense .grid { --columns: 2 !important; }
+}
+@media (max-width: 285px) { .split { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<header><p class="kicker muted">Forge / Comidas</p><h1>Registrar comida</h1></header>
+<main>
+  <form id="meal-form" class="form-card" aria-label="Registrar comida">
+    <div class="split">
+      <label><span class="caption muted">Día</span><input type="date" name="day" value="2026-05-14" required></label>
+      <label><span class="caption muted">Momento</span><select name="meal"><option>Desayuno</option><option selected>Almuerzo</option><option>Merienda</option><option>Cena</option></select></label>
+    </div>
+    <div class="stack">
+      <label class="caption muted" for="barcode">Código de barras</label>
+      <div class="forge-input-field">
+        <input id="barcode" name="gtin" type="text" inputmode="numeric" enterkeyhint="search" placeholder="Números del envase" aria-describedby="barcode-help">
+        <button type="button" class="icon" id="scan" aria-label="Escanear el código de barras" title="Escanear el código"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M7 8v8m3-8v8m4-8v8m3-8v8"/></svg></button>
+      </div>
+      <p id="barcode-help" class="small muted">Escribí el código y tocá «Buscar» en el teclado, o usá el ícono para leerlo con la cámara. Ambos buscan por código.</p>
+      <p id="barcode-status" role="status" class="notice small"></p>
+    </div>
+    <section class="stack" aria-labelledby="food-label">
+      <h2 id="food-label">Alimento</h2>
+      <div class="chosen stack" id="chosen" role="status" hidden></div>
+      <button class="primary" id="open" type="button" aria-haspopup="dialog" aria-controls="sheet">Elegir alimento</button>
+      <p class="notice small" id="food-status" role="status" tabindex="-1"></p>
+    </section>
+    <label><span class="caption muted">Gramos</span><input name="grams" inputmode="decimal" placeholder="Ej.: 150"></label>
+    <button class="primary" type="submit">Guardar</button>
+    <p id="save-status" role="status" class="notice small"></p>
+  </form>
+</main>
+</div>
+<dialog id="sheet" aria-labelledby="chooser-title"><section class="chooser dense" aria-labelledby="chooser-title" style="--columns:3">
+  <div class="handle" aria-hidden="true"></div>
+  <div class="chooser-head">
+    <h2 id="chooser-title">Elegir alimento</h2>
+    <button class="icon" id="close" type="button" aria-label="Cerrar selector"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <label for="query"><span class="caption muted">Buscar alimentos</span>
+    <input id="query" type="search" placeholder="Nombre o marca" autocomplete="off" enterkeyhint="search">
+  </label>
+  <p id="result" class="small muted" role="status"></p>
+  <div class="scroll" id="scroll" role="region" aria-label="Alimentos del catálogo" tabindex="0">
+    <ul id="grid" class="grid"></ul>
+    <div class="empty" id="empty" hidden><strong id="empty-title"></strong><p class="small muted" id="empty-help"></p></div>
+  </div>
+  <button class="secondary small" id="new-food" type="button">No lo encuentro: cargar alimento nuevo</button>
+</section></dialog>
+<script>
+const foods = [["Pechuga de pollo","",165,31,0,3.6],["Arroz blanco","",130,2.7,28.2,0.3],["Banana","",89,1.1,22.8,0.3],["Yogur entero","La Serenísima",82,3.5,9.8,3.2],["Avena","Quaker",379,13.2,67.7,6.5],["Huevo","",143,12.6,0.7,9.5],["Pan lactal","Bimbo",257,8.5,47.5,3.7],["Dulce de leche","",315,6.8,56,7.4],["Ketchup","Hellmann's",104,1.2,24,0.2],["Leche descremada","",35,3.4,5,0.1],["Queso cremoso","",295,18,2,24],["Manzana","",52,0.3,13.8,0.2]].map(([name, brand, kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g], id) => ({
+  id, name, brand, kcalPer100g, proteinPer100g, carbsPer100g, fatPer100g
+}));
+const byId = id => document.getElementById(id);
+const query = byId('query');
+const sheet = byId('sheet');
+const opener = byId('open');
+const grid = byId('grid');
+const chosen = byId('chosen');
+const foodStatus = byId('food-status');
+const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1, useGrouping: false });
+const normalize = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+const label = food => food.brand ? food.name + ' (' + food.brand + ')' : food.name;
+const el = (tag, text, className) => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+};
+let selected = null;
+function nutrients(food, compact = false) {
+  const parts = [fmt.format(food.kcalPer100g) + ' kcal', 'P ' + fmt.format(food.proteinPer100g) + ' g', 'C ' + fmt.format(food.carbsPer100g) + ' g', 'G ' + fmt.format(food.fatPer100g) + ' g'];
+  if (compact) return el('span', parts[0], 'caption muted nutrients');
+  const line = el('span', '', 'caption muted nutrients');
+  parts.forEach((part, i) => {
+    if (i) line.append(' · ');
+    line.append(el('span', part));
+  });
+  line.append(' cada 100 g');
+  return line;
+}
+function choose(food, tile) {
+  selected = food;
+  chosen.hidden = false;
+  chosen.replaceChildren(el('span', 'Alimento elegido', 'kicker muted'), el('strong', label(food)), nutrients(food));
+  foodStatus.textContent = '';
+  grid.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+  grid.querySelector('.selection-mark')?.remove();
+  tile.setAttribute('aria-pressed', 'true');
+  tile.querySelector('.tile-title').prepend(el('span', '✓ Elegido', 'caption selection-mark'));
+  if (sheet) {
+    sheet.close();
+    opener.textContent = 'Cambiar alimento';
+    opener.focus();
+  }
+}
+function render(resetScroll = false) {
+  const filter = normalize(query.value);
+  const matches = foods.filter(food => normalize(food.name + ' ' + food.brand).includes(filter));
+  byId('result').textContent = filter ? (matches.length === 1 ? '1 resultado' : matches.length + ' resultados') + ' · Cada 100 g' :
+    '12 cargados anteriormente · Cada 100 g';
+  byId('empty').hidden = matches.length > 0;
+  byId('empty-title').textContent = foods.length ? 'No hay alimentos que coincidan.' : 'Todavía no cargaste alimentos.';
+  byId('empty-help').textContent = foods.length ? 'Probá otro nombre o marca, o cargá uno nuevo.' : 'Cargá tu primer alimento para tenerlo a mano.';
+  grid.replaceChildren(...matches.map(food => {
+    const tile = el('button', '', 'tile');
+    tile.type = 'button';
+    tile.setAttribute('aria-pressed', String(selected === food));
+    const title = el('span', '', 'tile-title');
+    if (selected === food) title.append(el('span', '✓ Elegido', 'caption selection-mark'));
+    title.append(el('strong', food.name));
+    if (food.brand) title.append(el('span', food.brand, 'caption muted'));
+    tile.append(title, nutrients(food, true));
+    tile.addEventListener('click', () => choose(food, tile));
+    const item = el('li', '');
+    item.append(tile);
+    return item;
+  }));
+  if (resetScroll) byId('scroll').scrollTop = 0;
+}
+query.addEventListener('input', () => render(true));
+query.addEventListener('keydown', event => {
+  if (event.key === 'Enter') event.preventDefault();
+});
+if (sheet) {
+  opener.addEventListener('click', () => {
+    query.value = '';
+    render(true);
+    sheet.showModal();
+    byId('close').focus();
+  });
+  byId('close').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('close', () => opener.focus());
+}
+byId('new-food').addEventListener('click', () => {
+  if (sheet) sheet.close();
+  foodStatus.textContent = 'Acá se abriría la carga manual de un alimento nuevo.';
+  if (sheet) sheet.addEventListener('close', () => foodStatus.focus(), { once: true });
+  else foodStatus.focus();
+});
+const barcode = byId('barcode');
+const barcodeStatus = byId('barcode-status');
+byId('scan').addEventListener('click', () => {
+  barcodeStatus.textContent = 'Acá se abriría la cámara. En este boceto no se activa.';
+});
+barcode.addEventListener('input', () => { barcodeStatus.textContent = ''; });
+barcode.addEventListener('keydown', event => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  barcodeStatus.textContent = /^(?:\d{8}|\d{12}|\d{13})$/.test(barcode.value.trim())
+    ? 'La búsqueda por código no está conectada en este boceto.'
+    : 'Ingresá un código de 8, 12 o 13 dígitos.';
+});
+byId('meal-form').addEventListener('submit', event => {
+  event.preventDefault();
+  byId('save-status').textContent = selected ? 'Este boceto no guarda la comida.' : 'Elegí un alimento.';
+});
+render();
+// Abrí el selector al cargar para que el lienzo muestre la dirección de diseño.
+sheet.showModal();
+byId('close').focus();
+</script>
+</body>
+</html>
