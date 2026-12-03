@@ -59,13 +59,14 @@ const lookup = { execute: jest.fn<Promise<ProductLookupResult>, [string]>() };
 
 function byLabel(root: HTMLElement, label: string): HTMLInputElement {
   const input = Array.from(root.querySelectorAll('label'))
-    .find((el) => el.textContent?.trim() === label)?.querySelector('input');
-  if (!input) throw new Error(`No hay un campo con etiqueta "${label}"`);
-  return input;
+    .find((el) => el.textContent?.trim() === label);
+  const control = input?.control;
+  if (!(control instanceof HTMLInputElement)) throw new Error(`No hay un campo con etiqueta "${label}"`);
+  return control;
 }
 
 function button(root: HTMLElement, text: string): HTMLButtonElement | undefined {
-  return Array.from(root.querySelectorAll('button')).find((el) => el.textContent?.trim() === text);
+  return Array.from(root.querySelectorAll('button')).find((el) => (el.getAttribute('aria-label') ?? el.textContent?.trim()) === text);
 }
 
 function press(root: HTMLElement, text: string): void {
@@ -97,7 +98,9 @@ async function search(rendered: ReturnType<typeof render>, code: string): Promis
   byLabel(rendered.root, 'Código de barras').value = code;
   byLabel(rendered.root, 'Código de barras').dispatchEvent(new Event('input'));
   rendered.fixture.detectChanges();
-  press(rendered.root, 'Buscar');
+  byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
   await settle(rendered.fixture);
 }
 
@@ -111,7 +114,12 @@ describe('BarcodeLookupComponent', () => {
 
   it('tiene la entrada numérica del código y solo busca cuando se lo pide', async () => {
     const rendered = render();
-    expect(byLabel(rendered.root, 'Código de barras').inputMode).toBe('numeric');
+    const field = byLabel(rendered.root, 'Código de barras');
+    expect(field.inputMode).toBe('numeric');
+    expect(field.getAttribute('enterkeyhint')).toBe('search');
+    expect(rendered.root.querySelector('#' + field.getAttribute('aria-describedby'))?.textContent)
+      .toContain('tocá «Buscar» en el teclado');
+    expect(button(rendered.root, 'Buscar')).toBeUndefined();
     expect(lookup.execute).not.toHaveBeenCalled();
 
     lookup.execute.mockResolvedValue({ kind: PRODUCT_LOOKUP_KIND.INVALID_CODE });
@@ -163,7 +171,9 @@ describe('BarcodeLookupComponent', () => {
     expect(discarded).toHaveLength(1);
 
     lookup.execute.mockResolvedValue({ kind: PRODUCT_LOOKUP_KIND.INVALID_CODE });
-    press(rendered.root, 'Buscar');
+    byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
     await settle(rendered.fixture);
     expect(discarded).toHaveLength(2);
   });
@@ -178,7 +188,9 @@ describe('BarcodeLookupComponent', () => {
     input.value = GTIN;
     input.dispatchEvent(new Event('input'));
     rendered.fixture.detectChanges();
-    press(rendered.root, 'Buscar');
+    byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
     await settle(rendered.fixture);
     expect(rendered.root.textContent).toContain('Buscando el código...');
 
@@ -196,7 +208,9 @@ describe('BarcodeLookupComponent', () => {
     expect(button(rendered.root, 'Cargar el alimento a mano')).toBeUndefined();
 
     lookup.execute.mockResolvedValueOnce({ kind: PRODUCT_LOOKUP_KIND.REMOTE, gtin: OTHER_GTIN, draft });
-    press(rendered.root, 'Buscar');
+    byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
     await settle(rendered.fixture);
 
     expect(rendered.emitted.prefill).toEqual([{ gtin: OTHER_GTIN, draft }]);
@@ -266,7 +280,9 @@ describe('BarcodeLookupComponent', () => {
     const rendered = render();
 
     byLabel(rendered.root, 'Código de barras').value = GTIN;
-    press(rendered.root, 'Buscar');
+    byLabel(rendered.root, 'Código de barras').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+  );
     await settle(rendered.fixture);
     expect(rendered.root.textContent).toContain('Buscando el código...');
 

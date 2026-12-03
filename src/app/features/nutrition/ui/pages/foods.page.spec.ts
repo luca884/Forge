@@ -9,7 +9,7 @@ import {
   type ProductLookupRequestInit,
   type ProductLookupResponse,
 } from '../../data/open-food-facts.product-lookup';
-import { click, currentUrl, field, openCatalog, renderCatalog, rice, riceSummary, rows, seedCatalog, setupCatalog, typeIn, view } from './catalog.testing';
+import { click, currentUrl, field, openCatalog, renderCatalog, rice, riceSummary, rows, searchBarcode, seedCatalog, setupCatalog, typeIn, view } from './catalog.testing';
 
 const catalogUrl = '/nutrition/foods';
 const newFoodUrl = `${catalogUrl}/new`;
@@ -146,7 +146,7 @@ describe('FoodsPage: código de barras del envase', () => {
 
   async function searchCode(harness: RouterTestingHarness, code: string): Promise<void> {
     typeIn(harness, 'Código de barras', code);
-    await click(harness, 'Buscar');
+    await searchBarcode(harness);
   }
 
   /** La pantalla del formulario carga el alimento guardado antes de mostrarlo. */
@@ -238,7 +238,7 @@ describe('FoodsPage: código de barras del envase', () => {
     expect(view(harness).textContent).not.toContain('Buscando el código...');
     expect(await foods().list()).toEqual([]);
 
-    await click(harness, 'Buscar');
+    await searchBarcode(harness);
     await until(harness, () => currentUrl() === newFoodUrl);
 
     expect(field(harness, 'Nombre').value).toBe('Otro producto (Marca)');

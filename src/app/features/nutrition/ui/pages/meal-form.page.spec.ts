@@ -12,8 +12,8 @@ import {
   type ProductLookupResponse,
 } from '../../data/open-food-facts.product-lookup';
 import { createFood } from '../../domain/food.entity';
-import { click, currentUrl, field, openCatalog, rice, riceSummary, seedCatalog, typeIn, view } from './catalog.testing';
-import { alertText, editDay, enterFood, foodCatalog, moment, newMealUrl, savedMeals, setupMealForm } from './meal-form.testing';
+import { click, currentUrl, field, openCatalog, rice, riceSummary, searchBarcode, seedCatalog, typeIn, view } from './catalog.testing';
+import { alertText, chooseFood, editDay, enterFood, foodCatalog, moment, newMealUrl, openFoodPicker, savedMeals, setupMealForm } from './meal-form.testing';
 
 @Component({ selector: 'fg-test-health', standalone: true, template: '<h1>Salud</h1>' })
 class TestHealthPage {}
@@ -56,7 +56,7 @@ describe('MealFormPage: new meal', () => {
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
     expect(field(page, 'Día').value).toBe(editDay);
     expect(moment(page).value).toBe('dinner');
-    await click(page, 'Arroz');
+    await chooseFood(page, 'Arroz');
     expect(view(page).textContent).toContain(riceSummary);
     expect(field(page, 'Gramos').inputMode).toBe('decimal');
     typeIn(page, 'Gramos', '50,0');
@@ -120,7 +120,7 @@ describe('MealFormPage: new meal', () => {
     await seedCatalog(biscuits);
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
 
-    await click(page, 'Galletitas');
+    await chooseFood(page, 'Galletitas');
     expect(field(page, 'Porciones').value).toBe('1');
     expect(view(page).textContent).toContain('2 galletitas · 30 g');
     expect(view(page).textContent).toContain('Aporta: 120 kcal · P 1,8 g · C 18 g · G 3,6 g');
@@ -141,7 +141,7 @@ describe('MealFormPage: new meal', () => {
   it('pasa de porciones a gramos medidos sin reinterpretar la cantidad', async () => {
     await seedCatalog(bulkCereals);
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
-    await click(page, 'Cereales');
+    await chooseFood(page, 'Cereales');
     expect(field(page, 'Porciones').value).toBe('1');
 
     typeIn(page, 'Porciones', '0,5');
@@ -168,7 +168,7 @@ describe('MealFormPage: new meal', () => {
     await seedCatalog(rice);
     const page = await openCatalog(newMealUrl);
 
-    await click(page, 'Arroz');
+    await chooseFood(page, 'Arroz');
     expect(field(page, 'Gramos').value).toBe('');
     expect(view(page).textContent).not.toContain('Porciones');
   });
@@ -197,7 +197,7 @@ describe('MealFormPage: new meal', () => {
   it('conserva la cantidad exacta al ir y volver entre porciones y gramos', async () => {
     await seedCatalog(biscuits);
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
-    await click(page, 'Galletitas');
+    await chooseFood(page, 'Galletitas');
 
     typeIn(page, 'Porciones', '0,25');
     page.detectChanges();
@@ -220,7 +220,7 @@ describe('MealFormPage: new meal', () => {
   it('una división que no termina no mueve los gramos medidos', async () => {
     await seedCatalog(biscuits);
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
-    await click(page, 'Galletitas');
+    await chooseFood(page, 'Galletitas');
     await click(page, 'Gramos');
 
     typeIn(page, 'Gramos', '50');
@@ -285,7 +285,7 @@ describe('MealFormPage: new meal', () => {
   it('no inventa una cantidad cuando lo escrito no es un número', async () => {
     await seedCatalog(biscuits);
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
-    await click(page, 'Galletitas');
+    await chooseFood(page, 'Galletitas');
 
     typeIn(page, 'Porciones', 'dos');
     page.detectChanges();
@@ -371,7 +371,7 @@ describe('MealFormPage: código de barras del envase', () => {
 
   async function searchCode(page: RouterTestingHarness, code: string): Promise<void> {
     typeIn(page, 'Código de barras', code);
-    await click(page, 'Buscar');
+    await searchBarcode(page);
   }
 
   it('el código que ya está en el catálogo elige ese alimento sin cambiar nada guardado', async () => {
@@ -534,7 +534,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
   async function searchCode(page: RouterTestingHarness, code: string): Promise<void> {
     typeIn(page, 'Código de barras', code);
-    await click(page, 'Buscar');
+    await searchBarcode(page);
   }
 
   function answerBody(body: unknown): void {
@@ -542,6 +542,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
   }
 
   async function startInlineFood(page: RouterTestingHarness): Promise<void> {
+    await openFoodPicker(page);
     await click(page, 'No lo encuentro: cargar alimento nuevo');
     typeIn(page, 'Nombre', 'Mi pollo');
     typeIn(page, 'Calorías (kcal)', '165');
@@ -643,7 +644,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     // Una búsqueda nueva con un código que no está tampoco trae nada de A, y la carga manual toma B.
     answerBody({ status: 0 });
-    await click(page, 'Buscar');
+    await searchBarcode(page);
     await until(page, () => view(page).textContent?.includes(notFound) === true);
 
     expect(view(page).textContent).not.toContain(productWarning(GTIN));
@@ -693,7 +694,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     const other = createFood({ ...rice, id: 'otro', name: 'Otro' });
     await seedCatalog(other, { ...rice, gtin: OTHER_GTIN });
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
-    await click(page, 'Otro');
+    await chooseFood(page, 'Otro');
     await startInlineFood(page);
     typeIn(page, 'Gramos', '100');
 
@@ -716,7 +717,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     const other = createFood({ ...rice, id: 'otro', name: 'Otro' });
     await seedCatalog(other, { ...rice, gtin: OTHER_GTIN });
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
-    await click(page, 'Otro');
+    await chooseFood(page, 'Otro');
     expect(view(page).querySelector('fg-food-picker p')?.textContent?.trim()).toBe('Otro');
 
     await searchCode(page, OTHER_GTIN);
@@ -732,7 +733,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     const yogurt = createFood({ ...rice, id: 'yogur', name: 'Yogur', servingGrams: 300, servingLabel: '1 pote' });
     await seedCatalog(yogurt, { ...biscuits, gtin: OTHER_GTIN });
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
-    await click(page, 'Yogur');
+    await chooseFood(page, 'Yogur');
     expect(field(page, 'Porciones').value).toBe('1');
     typeIn(page, 'Porciones', '0,5');
     page.detectChanges();
@@ -754,7 +755,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     const yogurt = createFood({ ...rice, id: 'yogur', name: 'Yogur', servingGrams: 300, servingLabel: '1 pote' });
     await seedCatalog(yogurt, { ...biscuits, gtin: OTHER_GTIN });
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=lunch`);
-    await click(page, 'Yogur');
+    await chooseFood(page, 'Yogur');
     await click(page, 'Gramos');
     expect(field(page, 'Gramos').value).toBe('300');
     typeIn(page, 'Gramos', '50');
