@@ -49,6 +49,13 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private handleBack(canGoBack: boolean): void {
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (dialog) {
+      // Let Escape handlers clean up (e.g. restore focus) or veto dismissal.
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+      return;
+    }
+
     if (this.router.isActive('/training/session', EXACT_PATH)) {
       // Like the session header's “Minimizar sesión”, leave the workout active.
       void this.router.navigate(['/training']);
