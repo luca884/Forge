@@ -10,7 +10,14 @@ import { FoodPickerComponent } from './features/nutrition/ui/components/food-pic
 import { installDialogTestMethods } from './features/nutrition/ui/components/food-sheet.testing';
 
 jest.mock('@capacitor/app', () => ({
-  App: { addListener: jest.fn(), minimizeApp: jest.fn() },
+  App: {
+    addListener: jest.fn(),
+    minimizeApp: jest.fn(),
+    // Capacitor's proxy treats `then` as a native method, not a Promise hook.
+    then() {
+      throw new Error('"App.then()" is not implemented on android');
+    },
+  },
 }));
 
 @Component({ standalone: true, template: '' })

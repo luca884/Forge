@@ -4,8 +4,8 @@ import { isNativePlatform } from '@core/platform/capacitor-runtime';
 import { AppLayoutComponent } from './shell/layout/app-layout.component';
 import { UpNavigationService } from './shell/navigation/up-navigation.service';
 
-/** Loaded on demand: the plugin (and @capacitor/core with it) stays out of the initial bundle. */
-const capacitorApp = () => import('@capacitor/app').then((module) => module.App);
+/** Load lazily and return the module: the App proxy itself answers to `then`. */
+const capacitorAppModule = () => import('@capacitor/app');
 
 @Component({
   selector: 'fg-root',
@@ -23,8 +23,8 @@ export class AppComponent implements OnInit, OnDestroy {
     if (!isNativePlatform()) return;
 
     // Android handles Back with the IME open before dispatching to the app.
-    void capacitorApp()
-      .then((App) =>
+    void capacitorAppModule()
+      .then(({ App }) =>
         App.addListener('backButton', () => {
           if (!this.destroyed) this.zone.run(() => this.handleBack());
         }),
@@ -49,7 +49,7 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     void this.navigation.up().then((handled) => {
-      if (!handled) void capacitorApp().then((App) => App.minimizeApp());
+      if (!handled) void capacitorAppModule().then(({ App }) => App.minimizeApp());
     });
   }
 }
