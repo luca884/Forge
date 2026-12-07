@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { Exercise, MuscleGroup, Equipment } from '../../domain/exercise.entity';
 import { ExerciseRepository } from '../../domain/exercise.repository';
 import { CreateCustomExerciseUseCase } from '../../domain/use-cases/create-custom-exercise.use-case';
 import { EditCustomExerciseUseCase } from '../../domain/use-cases/edit-custom-exercise.use-case';
 import { DeleteCustomExerciseUseCase } from '../../domain/use-cases/delete-custom-exercise.use-case';
 import { ExerciseInUseError } from '../../domain/errors/exercise-in-use.error';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { TrackingType } from '@core/shared/domain/tracking-type';
 import {
   DEFAULT_PLATE_WEIGHT_KG,
@@ -189,7 +190,7 @@ const TRACKING_TYPES: TrackingType[] = ['weight-reps', 'bodyweight-reps', 'time'
 })
 export class ExerciseFormPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly exerciseRepo = inject(ExerciseRepository);
   private readonly createUseCase = inject(CreateCustomExerciseUseCase);
   private readonly editUseCase = inject(EditCustomExerciseUseCase);
@@ -211,8 +212,6 @@ export class ExerciseFormPage implements OnInit {
   readonly loadedExercise = signal<Exercise | null>(null);
   readonly nameError = signal<string | null>(null);
   readonly formError = signal<string | null>(null);
-  readonly returnRoutineId = signal<string | null>(null);
-  readonly returnDayId = signal<string | null>(null);
 
   readonly weightUnitOptions = WEIGHT_UNIT_OPTIONS;
 
@@ -236,9 +235,6 @@ export class ExerciseFormPage implements OnInit {
   }
 
   private async loadForm(): Promise<void> {
-    this.returnRoutineId.set(this.route.snapshot.queryParamMap.get('returnRoutineId'));
-    this.returnDayId.set(this.route.snapshot.queryParamMap.get('returnDayId'));
-
     const id = this.route.snapshot.paramMap.get('id');
 
     if (id) {
@@ -290,7 +286,7 @@ export class ExerciseFormPage implements OnInit {
           weightUnit: resolvedUnit,
           plateWeightKg: resolvedPlateWeightKg,
         });
-        await this.router.navigate(['/exercises']);
+        await this.navigation.up();
       } else {
         const created = await this.createUseCase.execute({
           name,
@@ -300,16 +296,7 @@ export class ExerciseFormPage implements OnInit {
           weightUnit: resolvedUnit,
           plateWeightKg: resolvedPlateWeightKg,
         });
-        const returnRoutineId = this.returnRoutineId();
-        const returnDayId = this.returnDayId();
-        if (returnRoutineId && returnDayId) {
-          await this.router.navigate(
-            ['/routines', returnRoutineId, 'days', returnDayId, 'pick-exercise'],
-            { queryParams: { selectedExerciseId: created.id } },
-          );
-        } else {
-          await this.router.navigate(['/exercises']);
-        }
+        await this.navigation.up({ selectedExerciseId: created.id });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error al guardar';
@@ -332,7 +319,7 @@ export class ExerciseFormPage implements OnInit {
 
     try {
       await this.deleteUseCase.execute({ id });
-      await this.router.navigate(['/exercises']);
+      await this.navigation.up();
     } catch (err) {
       if (err instanceof ExerciseInUseError) {
         this.formError.set('No se puede borrar el ejercicio: está en uso en tu historial o rutinas');
@@ -345,12 +332,6 @@ export class ExerciseFormPage implements OnInit {
   }
 
   back(): void {
-    const returnRoutineId = this.returnRoutineId();
-    const returnDayId = this.returnDayId();
-    if (returnRoutineId && returnDayId) {
-      void this.router.navigate(['/routines', returnRoutineId, 'days', returnDayId, 'pick-exercise']);
-    } else {
-      void this.router.navigate(['/exercises']);
-    }
+    void this.navigation.up();
   }
 }

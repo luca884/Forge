@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { FoodRepository } from '../../domain/food.repository';
 import { DeleteFoodUseCase } from '../../domain/use-cases/delete-food.use-case';
@@ -67,6 +68,7 @@ import { NUTRIENT_BASIS } from '../format/food-portion';
 })
 export class FoodFormPage implements OnInit {
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly repository = inject(FoodRepository);
   private readonly saveFood = inject(SaveFoodUseCase);
   private readonly deleteFood = inject(DeleteFoodUseCase);
@@ -154,6 +156,6 @@ export class FoodFormPage implements OnInit {
   }
 
   protected back(): Promise<boolean> {
-    return this.router.navigate(['/nutrition', 'foods']);
+    return this.navigation.up();
   }
 }

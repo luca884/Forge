@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgIconComponent } from '@core/shared/ui';
 import { ToastService } from '@core/shared/ui/toast/toast.service';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
@@ -26,16 +27,17 @@ interface ExerciseBlock {
 @Component({
   selector: 'fg-session-detail-page',
   standalone: true,
-  imports: [RouterLink, FgIconComponent, ExerciseSessionCardComponent],
+  imports: [FgIconComponent, ExerciseSessionCardComponent],
   template: `
     <section class="bg-page text-ink flex flex-col gap-3 px-4 pt-1 pb-6">
-      <a
-        routerLink="/training"
+      <button
+        type="button"
+        (click)="back()"
         class="self-start -ml-2 h-11 px-2 flex items-center gap-0.5 text-[15px] font-medium text-ink no-underline"
       >
         <fg-icon name="chevron-left" [size]="20"></fg-icon>
         <span>Hoy</span>
-      </a>
+      </button>
 
       @if (loaded()) {
         @if (session(); as s) {
@@ -69,6 +71,7 @@ interface ExerciseBlock {
 export class SessionDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly sessions = inject(SessionRepository);
   private readonly days = inject(TrainingDayRepository);
   private readonly exercises = inject(ExerciseRepository);
@@ -100,6 +103,8 @@ export class SessionDetailPage implements OnInit {
   async onSetRemoved(setId: string): Promise<void> {
     await this.apply(() => this.correct.remove(this.sessionId(), setId), 'Serie borrada');
   }
+
+  protected back(): void { void this.navigation.up(); }
 
   private sessionId(): string {
     return this.route.snapshot.paramMap.get('sessionId') ?? '';

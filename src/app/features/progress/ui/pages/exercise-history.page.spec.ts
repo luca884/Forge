@@ -3,6 +3,7 @@
  * TDD strict — RED before implementation.
  * Verifies unit-aware rendering via UserPreferencesService mock.
  */
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -15,7 +16,7 @@ import { ToastService } from '@core/shared/ui';
 import type { PreferredUnit } from '@features/profile/domain/value-objects/preferred-unit.vo';
 import type { WorkedSet } from '@features/training/domain/worked-set';
 import type { PersonalRecord } from '../../domain/entities/personal-record.entity';
-import { Router, ActivatedRoute } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { PersonalRecordRepository } from '@core/shared/domain/ports/personal-record.repository';
 import { SessionRepository } from '@features/training/domain/session.repository';
 
@@ -80,7 +81,7 @@ describe('ExerciseHistoryPage', () => {
         { provide: UserPreferencesService, useValue: { unit: unitSignal, loadOnce: loadOnceSpy } },
         { provide: ExerciseRepository, useValue: { getById: jest.fn().mockResolvedValue(mockExercise) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: jest.fn().mockReturnValue('ex-1') } } } },
-        { provide: Router, useValue: { navigate: jest.fn() } },
+        { provide: UpNavigationService, useValue: { up: jest.fn().mockResolvedValue(true) } },
         // GetCurrentPRForExerciseUseCase and GetExerciseHistoryUseCase are in component providers[]
         {
           provide: PersonalRecordRepository,
@@ -163,7 +164,7 @@ describe('ExerciseHistoryPage', () => {
   });
 
   describe('redesign D-1', () => {
-    let routerNavigateSpy: jest.Mock;
+
     let getAllWorkedSetsMock: jest.Mock;
 
     function makeSet(overrides: Partial<WorkedSet>): WorkedSet {
@@ -181,8 +182,6 @@ describe('ExerciseHistoryPage', () => {
     }
 
     beforeEach(() => {
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      routerNavigateSpy = TestBed.inject(Router).navigate as jest.Mock;
       // eslint-disable-next-line @typescript-eslint/unbound-method
       getAllWorkedSetsMock = TestBed.inject(SessionRepository).getAllWorkedSetsForExercise as jest.Mock;
     });
@@ -212,8 +211,9 @@ describe('ExerciseHistoryPage', () => {
       await settle();
       const back = root().querySelector<HTMLButtonElement>('button[aria-label="Volver"]');
       expect(back?.textContent).toContain('Progreso');
+      const up = jest.spyOn(TestBed.inject(UpNavigationService), 'up');
       back!.click();
-      expect(routerNavigateSpy).toHaveBeenCalledWith(['/progress']);
+      expect(up).toHaveBeenCalledWith();
     });
 
     it('shows the summary tiles: 1RM est., Mejor serie, Reps máx. and Sesiones', async () => {

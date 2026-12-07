@@ -70,12 +70,12 @@ describe('FoodsPage', () => {
     expect(view(harness).querySelector('h1')?.textContent).toBe('Nuevo alimento');
   });
 
-  it('vuelve a Salud desde el encabezado', async () => {
+  it('vuelve a Comidas desde el encabezado', async () => {
     const harness = await openCatalog(catalogUrl);
 
     await click(harness, 'Volver');
-    expect(currentUrl()).toBe('/health');
-    expect(view(harness).querySelector('h1')?.textContent).toBe('Salud');
+    expect(currentUrl()).toBe('/nutrition');
+    expect(view(harness).querySelector('h1')?.textContent).toBe('Comidas');
   });
 });
 

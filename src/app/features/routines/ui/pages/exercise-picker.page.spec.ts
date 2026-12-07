@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -66,11 +67,13 @@ interface Opts {
 function makeFixture(opts: Opts = {}): {
   fixture: ComponentFixture<ExercisePickerPage>;
   navigateSpy: jest.Mock;
+  upSpy: jest.Mock;
   getExercisesSpy: jest.Mock;
   seedSpy: jest.Mock;
   addSpy: jest.Mock;
 } {
   const navigateSpy = jest.fn().mockResolvedValue(true);
+  const upSpy = jest.fn().mockResolvedValue(true);
   const defaultExercises: Exercise[] = [
     makeExercise('ex-1', 'Press de banca'),
     makeExercise('ex-2', 'Sentadilla', { muscleGroup: 'legs', equipment: 'barbell' }),
@@ -103,6 +106,7 @@ function makeFixture(opts: Opts = {}): {
     imports: [ExercisePickerPage, ReactiveFormsModule],
     providers: [
       { provide: Router, useValue: { navigate: navigateSpy } },
+      { provide: UpNavigationService, useValue: { up: upSpy } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap, queryParamMap } } },
       { provide: RoutineRepository, useValue: routineRepo },
     ],
@@ -119,7 +123,7 @@ function makeFixture(opts: Opts = {}): {
     })
     .compileComponents();
 
-  return { fixture: TestBed.createComponent(ExercisePickerPage), navigateSpy, getExercisesSpy, seedSpy, addSpy };
+  return { fixture: TestBed.createComponent(ExercisePickerPage), navigateSpy, upSpy, getExercisesSpy, seedSpy, addSpy };
 }
 
 // ---- DOM helpers ----
@@ -157,14 +161,14 @@ describe('ExercisePickerPage', () => {
     });
 
     it('"Cancelar" vuelve a /routines/r-1/days/d-1', async () => {
-      const { fixture, navigateSpy } = makeFixture({ routineId: 'r-1', dayId: 'd-1' });
+      const { fixture, upSpy } = makeFixture({ routineId: 'r-1', dayId: 'd-1' });
       await flush(fixture);
 
       const cancel = buttonByText(fixture, /^\s*Cancelar\s*$/);
       expect(cancel).toBeTruthy();
       cancel!.click();
 
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1', 'days', 'd-1']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
   });
 
@@ -394,7 +398,7 @@ describe('ExercisePickerPage', () => {
     });
 
     it('seleccionar varios y confirmar llama AddExercisesToDayUseCase con los ids y vuelve al editor', async () => {
-      const { fixture, addSpy, navigateSpy } = makeFixture({ routineId: 'r-1', dayId: 'd-1' });
+      const { fixture, addSpy, upSpy } = makeFixture({ routineId: 'r-1', dayId: 'd-1' });
       await flush(fixture);
 
       rows(fixture)[0]!.click();
@@ -407,7 +411,7 @@ describe('ExercisePickerPage', () => {
 
       expect(addSpy).toHaveBeenCalledTimes(1);
       expect(addSpy).toHaveBeenCalledWith({ dayId: 'd-1', exerciseIds: ['ex-1', 'ex-2'] });
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1', 'days', 'd-1']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
 
     it('la selección sobrevive a un cambio de filtro', async () => {

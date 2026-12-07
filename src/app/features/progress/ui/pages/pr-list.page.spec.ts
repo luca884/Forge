@@ -3,6 +3,7 @@
  * TDD strict — RED before implementation.
  * Verifies unit-aware formatting via UserPreferencesService mock.
  */
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, NO_ERRORS_SCHEMA } from '@angular/core';
 import { PRListPage } from './pr-list.page';
@@ -57,6 +58,7 @@ describe('PRListPage', () => {
         { provide: PersonalRecordRepository, useValue: { save: jest.fn(), getById: jest.fn(), getCurrentForExercise: jest.fn(), listAll: jest.fn().mockResolvedValue([mockPR]) } },
         { provide: ExerciseRepository, useValue: { getAll: jest.fn().mockResolvedValue([mockExercise]) } },
         { provide: Router, useValue: { navigate: jest.fn() } },
+        { provide: UpNavigationService, useValue: { up: jest.fn().mockResolvedValue(true) } },
       ],
     }).compileComponents();
   });
@@ -197,8 +199,9 @@ describe('PRListPage', () => {
       await settle();
       const back = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Volver"]');
       expect(back?.textContent).toContain('Progreso');
+      const up = jest.spyOn(TestBed.inject(UpNavigationService), 'up');
       back!.click();
-      expect(routerNavigateSpy).toHaveBeenCalledWith(['/progress']);
+      expect(up).toHaveBeenCalledWith();
     });
 
     it('filters are real buttons in a group, with Todos pressed by default', async () => {

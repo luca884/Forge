@@ -38,7 +38,8 @@
         <ul class="divide-y divide-line">
           @for (entry of group.entries; track entry.id) {
             <li>
-              <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']" class="block py-3 text-sm text-ink">
+              <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']"
+                [queryParams]="{ day: day() === today ? null : day() }" class="block py-3 text-sm text-ink">
                 {{ mealRow(entry) }}
               </a>
             </li>
@@ -50,7 +51,7 @@
     }
 
     <div class="mt-3 flex flex-wrap items-center gap-2">
-      <button type="button" fg-button size="sm" routerLink="/nutrition/meals/new" [queryParams]="{ day: day() }">
+      <button type="button" fg-button size="sm" routerLink="/nutrition/meals/new" [queryParams]="{ day: dayQuery() }">
         Agregar comida
       </button>
       <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/foods">

@@ -1,6 +1,7 @@
+import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { NavigationEnd, Router, provideRouter } from '@angular/router';
 import { App } from '@capacitor/app';
 import * as runtime from '@core/platform/capacitor-runtime';
 import { AppComponent } from './app.component';
@@ -54,17 +55,14 @@ describe('AppComponent Android Back', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(runtime, 'isNativePlatform').mockReturnValue(true);
-    historyBack = jest.spyOn(window.history, 'back').mockImplementation(() => undefined);
     addListener.mockResolvedValue({ remove });
     minimize.mockResolvedValue(undefined);
     TestBed.configureTestingModule({
       imports: [AppComponent],
       deferBlockBehavior: DeferBlockBehavior.Manual,
-      providers: [provideRouter(
-        ['', 'training', 'history', 'profile', 'health', 'training/session', 'training/session/summary']
-          .map((path) => ({ path, component: TestPage })),
-      )],
+      providers: [provideRouter([{ path: '**', component: TestPage }])],
     });
+    historyBack = jest.spyOn(TestBed.inject(Location), 'back').mockImplementation(() => undefined);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -175,33 +173,107 @@ describe('AppComponent Android Back', () => {
     expect(minimize).not.toHaveBeenCalled();
   });
 
-  it.each(['/health', '/training/session/summary'])('goes back through history from %s', async (url) => {
-    await open(url);
+  it.each([
+    ['/health', '/'],
+    ['/health/body/new', '/health'],
+    ['/health/body/2026-01-01/edit', '/health'],
+    ['/nutrition', '/'],
+    ['/nutrition/foods', '/nutrition'],
+    ['/nutrition/foods/new', '/nutrition/foods'],
+    ['/nutrition/foods/rice/edit', '/nutrition/foods'],
+    ['/nutrition/meals/new?day=2026-01-01&meal=lunch', '/nutrition?day=2026-01-01'],
+    ['/nutrition/meals/lunch/edit', '/nutrition'],
+    ['/activities', '/'],
+    ['/activities/42', '/activities'],
+    ['/training', '/'],
+    ['/training/session', '/training'],
+    ['/training/session/summary', '/training'],
+    ['/training/history/42', '/training'],
+    ['/history', '/'],
+    ['/profile', '/'],
+    ['/exercises', '/training'],
+    ['/exercises/new', '/exercises'],
+    ['/exercises/42/edit', '/exercises'],
+    ['/exercises/new?returnRoutineId=r&returnDayId=d', '/routines/r/days/d/pick-exercise'],
+    ['/routines', '/training'],
+    ['/routines/new', '/routines'],
+    ['/routines/r', '/routines'],
+    ['/routines/r/days/d', '/routines/r'],
+    ['/routines/r/days/d/pick-exercise?selectedExerciseId=42', '/routines/r/days/d'],
+    ['/routines/r/schedule', '/routines/r'],
+    ['/progress', '/training'],
+    ['/progress/prs', '/progress'],
+    ['/progress/exercise/42', '/progress'],
+  ])('replaces a direct entry at %s with its logical parent %s', async (url, parent) => {
+    const { fixture, router } = await open(url);
+    const navigate = jest.spyOn(router, 'navigateByUrl');
+    await pressBack(false);
+    await fixture.whenStable();
+    expect(router.url).toBe(parent);
+    expect(navigate).toHaveBeenCalledWith(parent, { replaceUrl: true });
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('uses history Back when the previous app entry is the parent', async () => {
+    const { router } = await open('/nutrition');
+    await router.navigateByUrl('/nutrition/foods');
     await pressBack(true);
     expect(historyBack).toHaveBeenCalledTimes(1);
     expect(minimize).not.toHaveBeenCalled();
   });
 
-  it('minimizes when an internal page has no previous entry', async () => {
-    await open('/health');
-    await pressBack(false);
-    expect(minimize).toHaveBeenCalledTimes(1);
-    expect(historyBack).not.toHaveBeenCalled();
-  });
-
-  it.each(['/', '/training', '/history', '/profile'])('minimizes on root tab %s despite history', async (url) => {
-    await open(url);
+  it('replaces the child rather than going Back to an unrelated page', async () => {
+    const { router } = await open('/health');
+    await router.navigateByUrl('/nutrition/foods');
+    const navigate = jest.spyOn(router, 'navigateByUrl');
     await pressBack(true);
-    expect(minimize).toHaveBeenCalledTimes(1);
-    expect(historyBack).not.toHaveBeenCalled();
-  });
-
-  it.each([true, false])('leaves session focus for Entrenar without minimizing the app (history: %s)', async (canGoBack) => {
-    const { fixture, router } = await open('/training/session');
-    await pressBack(canGoBack);
-    await fixture.whenStable();
-    expect(router.url).toBe('/training');
+    expect(router.url).toBe('/nutrition');
+    expect(navigate).toHaveBeenCalledWith('/nutrition', { replaceUrl: true });
     expect(historyBack).not.toHaveBeenCalled();
     expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('goes from a changed Comidas day to Inicio and minimizes on the next Back instead of revisiting Salud', async () => {
+    historyBack.mockRestore();
+    const { router } = await open('/health');
+    router.setUpLocationChangeListener();
+    await router.navigateByUrl('/');
+    await router.navigateByUrl('/nutrition');
+    await router.navigateByUrl('/nutrition?day=2026-01-01', { replaceUrl: true });
+
+    const onHome = new Promise<void>((resolve) => {
+      const subscription = router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd && event.urlAfterRedirects === '/') {
+          subscription.unsubscribe();
+          resolve();
+        }
+      });
+    });
+    await pressBack(true);
+    await onHome;
+    expect(router.url).toBe('/');
+    expect(minimize).not.toHaveBeenCalled();
+
+    await pressBack(true);
+    expect(router.url).toBe('/');
+    expect(minimize).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['/training', '/history', '/profile'])('returns from tab %s to Inicio instead of revisiting Salud', async (url) => {
+    const { router } = await open('/health');
+    await router.navigateByUrl(url);
+    await pressBack(true);
+    expect(router.url).toBe('/');
+    expect(minimize).not.toHaveBeenCalled();
+    expect(historyBack).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('minimizes on Inicio (browser can go Back: %s)', async (canGoBack) => {
+    const { router } = await open('/');
+    await pressBack(canGoBack);
+    expect(router.url).toBe('/');
+    expect(minimize).toHaveBeenCalledTimes(1);
+    expect(historyBack).not.toHaveBeenCalled();
   });
 });

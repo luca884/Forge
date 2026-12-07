@@ -8,7 +8,7 @@ describe('NutritionDayPage', () => {
 
   it('has a «Volver» back button in the header that navigates to Inicio, next to the «Comidas» h1', async () => {
     const page = await openCatalog('/nutrition');
-    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const el = view(page);
 
     const back = el.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
@@ -21,6 +21,6 @@ describe('NutritionDayPage', () => {
     expect(navigate).not.toHaveBeenCalled();
     back!.click();
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
   });
 });

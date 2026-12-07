@@ -1,5 +1,5 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgButtonComponent, FgCardComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { NutritionSectionComponent } from '@features/nutrition/ui/components/nutrition-section.component';
 import type { HealthDay } from '../../domain/health-day.entity';
@@ -163,7 +163,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
 })
 export class HealthPage implements OnInit {
   private readonly injector = inject(Injector);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly syncStatus = viewChild<ElementRef<HTMLParagraphElement>>('syncStatus');
   private readonly getDay = inject(GetHealthDayUseCase);
   private readonly getTrend = inject(GetHealthTrendUseCase);
@@ -196,7 +196,7 @@ export class HealthPage implements OnInit {
   }
 
   protected back(): Promise<boolean> {
-    return this.router.navigate(['/']);
+    return this.navigation.up();
   }
 
   protected onRange(range: TrendRange): void {

@@ -7,6 +7,7 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { PersonalRecord } from '../../domain/entities/personal-record.entity';
 import { GetAllPersonalRecordsUseCase } from '../../domain/use-cases/get-all-personal-records.use-case';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { GetExercisesMapUseCase } from '@features/exercises/domain/use-cases/get-exercises-map.use-case';
 import { Exercise } from '@features/exercises/domain/exercise.entity';
 import { formatTrackingValue } from '../helpers/format-tracking-value';
@@ -115,6 +116,7 @@ export class PRListPage implements OnInit {
   private readonly getAllPRs = inject(GetAllPersonalRecordsUseCase);
   private readonly getExercisesMap = inject(GetExercisesMapUseCase);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly userPrefs = inject(UserPreferencesService);
   private readonly toast = inject(ToastService);
 
@@ -172,7 +174,7 @@ export class PRListPage implements OnInit {
   }
 
   goBack(): void {
-    void this.router.navigate(['/progress']);
+    void this.navigation.up();
   }
 
   exerciseName(exerciseId: string): string {

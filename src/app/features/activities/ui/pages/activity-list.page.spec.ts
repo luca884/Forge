@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { Activity } from '../../domain/activity.entity';
@@ -86,10 +87,10 @@ describe('ActivityListPage', () => {
     const back = root.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
     expect(back).not.toBeNull();
     expect(root.querySelectorAll('button[aria-label="Volver"]')).toHaveLength(1);
-    expect(navigate).not.toHaveBeenCalled();
+    const up = jest.spyOn(TestBed.inject(UpNavigationService), 'up').mockResolvedValue(true);
     back!.click();
-    expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(up).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('shows the empty state and opens the GPX file picker', async () => {

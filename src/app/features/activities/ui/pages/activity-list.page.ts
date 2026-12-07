@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { DomainError } from '@core/shared/domain/errors/domain-error';
 import { FgButtonComponent, FgCardComponent, FgEmptyStateComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import type { ActivityType } from '../../domain/activity.entity';
@@ -107,6 +108,7 @@ export class ActivityListPage implements OnInit {
   private readonly list = inject(ListActivitiesUseCase);
   private readonly importer = inject(ImportActivityUseCase);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
 
   protected readonly activities = signal<ActivitySummary[] | null>(null);
   protected readonly loadError = signal(false);
@@ -126,7 +128,7 @@ export class ActivityListPage implements OnInit {
   }
 
   protected back(): Promise<boolean> {
-    return this.router.navigate(['/']);
+    return this.navigation.up();
   }
 
   protected onFileInput(input: HTMLInputElement): void {

@@ -1,6 +1,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { localDayId } from '@features/health/domain/local-day';
 import type { Food } from '../../domain/food.entity';
@@ -32,7 +33,7 @@ import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
 })
 export class MealFormPage implements OnInit {
   private readonly route = inject(ActivatedRoute).snapshot;
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly listFoods = inject(ListFoodsUseCase);
   private readonly saveFood = inject(SaveFoodUseCase);
   private readonly getEntry = inject(GetMealEntryUseCase);
@@ -154,7 +155,8 @@ export class MealFormPage implements OnInit {
     this.formError.set(null);
     try {
       await action();
-      await this.back();
+      const day = this.draft.form.controls.day.value;
+      await this.navigation.up({ day: day === this.draft.today ? null : day });
     } catch (err) {
       this.formError.set(err instanceof Error ? err.message : fallback);
     } finally {
@@ -162,5 +164,5 @@ export class MealFormPage implements OnInit {
     }
   }
 
-  protected back(): Promise<boolean> { return this.router.navigate(['/health']); }
+  protected back(): Promise<boolean> { return this.navigation.up(); }
 }

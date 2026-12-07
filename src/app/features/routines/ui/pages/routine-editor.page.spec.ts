@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -40,6 +41,7 @@ function makeFixture(opts: {
 } = {}): {
   fixture: ComponentFixture<RoutineEditorPage>;
   navigateSpy: jest.Mock;
+  upSpy: jest.Mock;
   createSpy: jest.Mock;
   editSpy: jest.Mock;
   addDaySpy: jest.Mock;
@@ -51,6 +53,7 @@ function makeFixture(opts: {
   toastMock: { success: jest.Mock; error: jest.Mock; info: jest.Mock };
 } {
   const navigateSpy = jest.fn().mockResolvedValue(true);
+  const upSpy = jest.fn().mockResolvedValue(true);
   const createSpy = jest.fn().mockResolvedValue({
     id: 'r-new',
     name: 'X',
@@ -93,6 +96,7 @@ function makeFixture(opts: {
     imports: [RoutineEditorPage],
     providers: [
       { provide: Router, useValue: { navigate: navigateSpy } },
+      { provide: UpNavigationService, useValue: { up: upSpy } },
       {
         provide: ActivatedRoute,
         useValue: { snapshot: { paramMap: { get: (_k: string) => opts.id ?? null } } },
@@ -118,7 +122,7 @@ function makeFixture(opts: {
 
   const fixture = TestBed.createComponent(RoutineEditorPage);
 
-  return { fixture, navigateSpy, createSpy, editSpy, addDaySpy, removeDaySpy, deleteRoutineSpy, dayRepoSpy, routineRepoSpy, setActiveSpy, toastMock };
+  return { fixture, navigateSpy, upSpy, createSpy, editSpy, addDaySpy, removeDaySpy, deleteRoutineSpy, dayRepoSpy, routineRepoSpy, setActiveSpy, toastMock };
 }
 
 describe('RoutineEditorPage', () => {
@@ -270,13 +274,13 @@ describe('RoutineEditorPage', () => {
   });
 
   describe('Navigation', () => {
-    it('leadingClick en fg-page-header → router.navigate(["/routines"])', async () => {
-      const { fixture, navigateSpy } = makeFixture();
+    it('leadingClick en fg-page-header → subir al padre', async () => {
+      const { fixture, upSpy } = makeFixture();
       await flush(fixture);
       const header = fixture.debugElement.query(By.css('fg-page-header'));
       header.triggerEventHandler('leadingClick', null);
       fixture.detectChanges();
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
 
     it('click en "Programa semanal" button[fg-button] → navigate(["/routines","r-1","schedule"])', async () => {
@@ -306,14 +310,14 @@ describe('RoutineEditorPage', () => {
 
   describe('Save flow', () => {
     it('trailing check con nombre vacío → submitAttempted=true, createSpy NO llamado, NO navega', async () => {
-      const { fixture, createSpy, editSpy, navigateSpy } = makeFixture();
+      const { fixture, createSpy, editSpy, upSpy } = makeFixture();
       await flush(fixture);
       fixture.componentInstance.trailingActions[0]!.click();
       await flush(fixture);
       expect(fixture.componentInstance.submitAttempted()).toBe(true);
       expect(createSpy).not.toHaveBeenCalled();
       expect(editSpy).not.toHaveBeenCalled();
-      expect(navigateSpy).not.toHaveBeenCalled();
+      expect(upSpy).not.toHaveBeenCalled();
     });
 
     it('fg-input muestra error "El nombre es obligatorio" tras submit con nombre vacío', async () => {
@@ -329,7 +333,7 @@ describe('RoutineEditorPage', () => {
     });
 
     it('trailing check con nombre válido en create mode → createSpy llamado, navega a /routines', async () => {
-      const { fixture, createSpy, navigateSpy } = makeFixture();
+      const { fixture, createSpy, upSpy } = makeFixture();
       await flush(fixture);
       fixture.componentInstance.form.controls['name']!.setValue('Push');
       fixture.componentInstance.trailingActions[0]!.click();
@@ -337,11 +341,11 @@ describe('RoutineEditorPage', () => {
       expect(createSpy).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Push' }),
       );
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
 
     it('trailing check con nombre válido en edit mode → editSpy llamado, navega a /routines', async () => {
-      const { fixture, editSpy, navigateSpy } = makeFixture({ id: 'r-1' });
+      const { fixture, editSpy, upSpy } = makeFixture({ id: 'r-1' });
       await flush(fixture);
       fixture.componentInstance.form.controls['name']!.setValue('Push v2');
       fixture.componentInstance.trailingActions[0]!.click();
@@ -349,7 +353,7 @@ describe('RoutineEditorPage', () => {
       expect(editSpy).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'r-1', name: 'Push v2' }),
       );
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
   });
 
@@ -459,7 +463,7 @@ describe('RoutineEditorPage', () => {
 
   describe('eliminar rutina', () => {
     it('deleteRoutine() elimina vía use case, avisa y navega a /routines', async () => {
-      const { fixture, deleteRoutineSpy, navigateSpy, toastMock } = makeFixture({
+      const { fixture, deleteRoutineSpy, upSpy, toastMock } = makeFixture({
         id: 'r-1',
         routineName: 'Test',
       });
@@ -470,7 +474,7 @@ describe('RoutineEditorPage', () => {
       await fixture.componentInstance.deleteRoutine();
 
       expect(deleteRoutineSpy).toHaveBeenCalledWith('r-1');
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines']);
+      expect(upSpy).toHaveBeenCalledWith();
       expect(toastMock.success).toHaveBeenCalled();
     });
 

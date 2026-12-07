@@ -2,6 +2,7 @@
  * SessionSummaryPage spec (D-2) — TDD strict.
  * Verifies volume hero, 4-stat grid, PR section, per-exercise breakdown.
  */
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
@@ -121,6 +122,7 @@ describe('SessionSummaryPage', () => {
         { provide: TrainingSessionStore, useValue: { activeSession: activeSessionSignal, workedSets: signal(workedSets), setsByExercise: signal(new Map()) } },
         { provide: SessionRepository, useValue: mockSessionRepo },
         { provide: Router, useValue: { navigate: jest.fn() } },
+        { provide: UpNavigationService, useValue: { up: jest.fn().mockResolvedValue(true) } },
         { provide: PersonalRecordRepository, useValue: mockPrRepo },
         { provide: ExerciseRepository, useValue: mockExerciseRepo },
         { provide: TrainingDayRepository, useValue: mockDayRepo },
@@ -282,8 +284,7 @@ describe('SessionSummaryPage', () => {
     const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Cerrar resumen"]');
     expect(btn).not.toBeNull();
     btn!.click();
-    const router = TestBed.inject(Router) as unknown as { navigate: jest.Mock };
-    expect(router.navigate).toHaveBeenCalledWith(['/training']);
+    expect(jest.spyOn(TestBed.inject(UpNavigationService), 'up')).toHaveBeenCalledWith();
   });
 
   // --- V-D2-Spec-3: PR section shows delta chip ---
