@@ -5,6 +5,7 @@ import { NavigationEnd, Router, provideRouter } from '@angular/router';
 import { App } from '@capacitor/app';
 import * as runtime from '@core/platform/capacitor-runtime';
 import { AppComponent } from './app.component';
+import { UpNavigationService } from './shell/navigation/up-navigation.service';
 import { FoodPickerComponent } from './features/nutrition/ui/components/food-picker.component';
 import { installDialogTestMethods } from './features/nutrition/ui/components/food-sheet.testing';
 
@@ -221,6 +222,50 @@ describe('AppComponent Android Back', () => {
     await pressBack(true);
     expect(historyBack).toHaveBeenCalledTimes(1);
     expect(minimize).not.toHaveBeenCalled();
+  });
+
+  it('coalesces two Up taps before the history pop and lands on the parent', async () => {
+    const { fixture, router } = await open('/health');
+    router.setUpLocationChangeListener();
+    await router.navigateByUrl('/routines');
+    await router.navigateByUrl('/routines/r');
+
+    const location = TestBed.inject(Location);
+    const navigation = TestBed.inject(UpNavigationService);
+    historyBack.mockRestore();
+    const back = location.back.bind(location);
+    const pops: (() => void)[] = [];
+    historyBack = jest.spyOn(location, 'back').mockImplementation(() => { pops.push(back); });
+
+    await Promise.all([navigation.up(), navigation.up()]);
+    expect(router.url).toBe('/routines/r');
+    expect(historyBack).toHaveBeenCalledTimes(1);
+    pops[0]!();
+    await settle();
+    await fixture.whenStable();
+    expect(router.url).toBe('/routines');
+
+    await navigation.up();
+    expect(router.url).toBe('/training');
+    expect(historyBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows another Up attempt if the browser never reports the pop', async () => {
+    const { router } = await open('/routines');
+    await router.navigateByUrl('/routines/r');
+    const navigation = TestBed.inject(UpNavigationService);
+
+    jest.useFakeTimers();
+    try {
+      await Promise.all([navigation.up(), navigation.up()]);
+      expect(historyBack).toHaveBeenCalledTimes(1);
+
+      jest.advanceTimersByTime(1000);
+      await navigation.up();
+      expect(historyBack).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('replaces the child rather than going Back to an unrelated page', async () => {
