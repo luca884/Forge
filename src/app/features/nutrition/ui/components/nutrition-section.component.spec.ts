@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { filter, firstValueFrom } from 'rxjs';
-import { click, currentUrl, field, renderCatalog, rows, typeIn, view } from '../pages/catalog.testing';
+import { click, currentUrl, field, openCatalog, renderCatalog, rows, typeIn, view } from '../pages/catalog.testing';
 import { enterFood } from '../pages/meal-form.testing';
 import { meals, nextDay, openSection, previousDay, seedBurned, seedMeal, setupSection, today, yesterday } from './nutrition-section.testing';
 
@@ -64,6 +64,33 @@ describe('Comidas', () => {
     expect(el.textContent).toContain('Hoy');
     expect(rows(page)).toEqual([riceRow]);
     expect(dayButton(el, nextDay).disabled).toBe(true);
+  });
+
+  it.each([
+    { origin: '/health', day: today, query: '' },
+    { origin: '/health', day: yesterday, query: `?day=${yesterday}` },
+    { origin: '/nutrition', day: today, query: '' },
+    { origin: '/nutrition', day: yesterday, query: `?day=${yesterday}` },
+  ])('uses the same day query for Editar and Agregar from $origin on $day', async ({ origin, day, query }) => {
+    await seedMeal({ day });
+    const page = await openCatalog(origin);
+    const openDay = async () => {
+      await click(page, previousDay);
+      if (day === today) await click(page, nextDay);
+      expect(currentUrl()).toBe(origin === '/nutrition' ? `${origin}${query}` : origin);
+    };
+
+    await openDay();
+    await click(page, riceRow);
+    expect(currentUrl()).toBe(`/nutrition/meals/arroz/edit${query}`);
+    expect(field(page, 'Día').value).toBe(day);
+
+    await page.navigateByUrl(origin);
+    await renderCatalog(page);
+    await openDay();
+    await click(page, 'Agregar comida');
+    expect(currentUrl()).toBe(`/nutrition/meals/new${query}`);
+    expect(field(page, 'Día').value).toBe(day);
   });
 
   it('opens the meal editor and reloads the updated row on returning', async () => {

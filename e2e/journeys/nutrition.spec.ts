@@ -64,7 +64,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await page.goto('/health');
     await expect(meals(page).getByText('Todavía no cargaste comidas este día.')).toBeVisible();
     await meals(page).getByRole('button', { name: 'Agregar comida' }).click();
-    await expect(page).toHaveURL(/\/nutrition\/meals\/new\?day=\d{4}-\d{2}-\d{2}$/);
+    await expect(page).toHaveURL('/nutrition/meals/new');
 
     const sheet = await openFoodPicker(page);
     await expect(sheet.getByRole('button', { name: 'Cerrar selector' })).toBeFocused();

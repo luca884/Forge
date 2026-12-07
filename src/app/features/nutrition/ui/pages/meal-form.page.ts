@@ -19,6 +19,7 @@ import { newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fie
 import { formatDecimal, formatFoodNutrients } from '../format/food-format';
 import { PORTION_BASIS } from '../format/food-portion';
 import { MEAL_LABELS } from '../format/meal-format';
+import { nutritionDayQuery } from '../nutrition-day-query';
 import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
 
 @Component({
@@ -156,7 +157,7 @@ export class MealFormPage implements OnInit {
     try {
       await action();
       const day = this.draft.form.controls.day.value;
-      await this.navigation.up({ day: day === this.draft.today ? null : day });
+      await this.navigation.up({ day: nutritionDayQuery(day, this.draft.today) });
     } catch (err) {
       this.formError.set(err instanceof Error ? err.message : fallback);
     } finally {
