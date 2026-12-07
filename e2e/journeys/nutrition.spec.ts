@@ -32,6 +32,7 @@ async function exportBackup(page: Page): Promise<{
 }
 
 const meals = (page: Page) => page.locator('fg-nutrition-section');
+const chosenFood = (page: Page) => page.locator('fg-food-picker').getByRole('status');
 
 const barcode = (page: Page) => page.getByLabel('Código de barras');
 
@@ -78,6 +79,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await sheet.getByRole('button', { name: 'Arroz blanco cocido 130 kcal' }).click();
     await expect(sheet).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Cambiar alimento' })).toBeFocused();
+    await expect(chosenFood(page).getByText('130 kcal · P 2,7 g · C 28 g · G 0,3 g cada 100 g')).toBeVisible();
     await page.getByLabel('Momento').selectOption({ label: 'Almuerzo' });
     await page.getByLabel('Gramos').fill('50');
     await expect(page.getByText('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g')).toBeVisible();
@@ -168,10 +170,12 @@ test.describe('J28 — Porciones del envase', () => {
 
     await page.goto('/nutrition/meals/new');
     await chooseFood(page, 'Ketchup');
-    await expect(page.getByText(summary)).toBeVisible();
+    await expect(chosenFood(page).getByText('Ketchup', { exact: true })).toBeVisible();
+    await expect(chosenFood(page)).not.toContainText('cada 100 g');
     await page.getByRole('button', { name: 'Gramos', exact: true }).click();
     const grams = page.getByLabel('Gramos', { exact: true });
     await expect(grams).toBeFocused();
+    await expect(chosenFood(page)).not.toContainText('cada 100 g');
     await page.keyboard.type('50');
     await expect(grams).toHaveValue('50');
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -304,6 +308,8 @@ test.describe('J29 — El código de barras del envase', () => {
     await page.getByLabel('Código de barras').fill(GTIN);
     await barcode(page).press('Enter');
     await expect(page.getByText('Ya lo tenés en tu catálogo.')).toBeVisible();
+    await expect(chosenFood(page).getByText('Galletitas de agua (Vento)', { exact: true })).toBeVisible();
+    await expect(chosenFood(page)).not.toContainText('cada 100 g');
     await expect(page.getByLabel('Porciones', { exact: true })).toHaveValue('1');
 
     await page.goto('/nutrition/foods');

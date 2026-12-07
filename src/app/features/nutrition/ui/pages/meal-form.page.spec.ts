@@ -57,7 +57,7 @@ describe('MealFormPage: new meal', () => {
     expect(field(page, 'Día').value).toBe(editDay);
     expect(moment(page).value).toBe('dinner');
     await chooseFood(page, 'Arroz');
-    expect(view(page).textContent).toContain(riceSummary);
+    expect(view(page).querySelector('fg-food-picker section [role="status"]')?.textContent).toContain(riceSummary);
     expect(field(page, 'Gramos').inputMode).toBe('decimal');
     typeIn(page, 'Gramos', '50,0');
     page.detectChanges();
@@ -121,6 +121,9 @@ describe('MealFormPage: new meal', () => {
     const page = await openCatalog(`${newMealUrl}?day=${editDay}&meal=dinner`);
 
     await chooseFood(page, 'Galletitas');
+    const card = view(page).querySelector('fg-food-picker section [role="status"]')!;
+    expect(card.textContent).toContain('Alimento elegido');
+    expect([...card.querySelectorAll('p')].map((line) => line.textContent?.trim())).toEqual(['Galletitas']);
     expect(field(page, 'Porciones').value).toBe('1');
     expect(view(page).textContent).toContain('2 galletitas · 30 g');
     expect(view(page).textContent).toContain('Aporta: 120 kcal · P 1,8 g · C 18 g · G 3,6 g');
