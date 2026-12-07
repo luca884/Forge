@@ -43,11 +43,13 @@ function makeFixture(opts: {
 } = {}): {
   fixture: ComponentFixture<WeeklyScheduleEditorPage>;
   upSpy: jest.Mock;
+  router: { url: string; navigate: jest.Mock };
   setScheduleSpy: jest.Mock;
   routineRepoSpy: { getById: jest.Mock };
   dayRepoSpy: { getByRoutineId: jest.Mock };
 } {
   const upSpy = jest.fn().mockResolvedValue(true);
+  const router = { url: `/routines/${opts.routineId ?? 'r-1'}/schedule`, navigate: jest.fn() };
   const setScheduleSpy = jest.fn().mockResolvedValue(undefined);
   const routineRepoSpy = {
     getById: jest.fn().mockResolvedValue(
@@ -63,7 +65,7 @@ function makeFixture(opts: {
   void TestBed.configureTestingModule({
     imports: [WeeklyScheduleEditorPage],
     providers: [
-      { provide: Router, useValue: { navigate: jest.fn() } },
+      { provide: Router, useValue: router },
       { provide: UpNavigationService, useValue: { up: upSpy } },
       {
         provide: ActivatedRoute,
@@ -86,7 +88,7 @@ function makeFixture(opts: {
 
   const fixture = TestBed.createComponent(WeeklyScheduleEditorPage);
 
-  return { fixture, upSpy, setScheduleSpy, routineRepoSpy, dayRepoSpy };
+  return { fixture, upSpy, router, setScheduleSpy, routineRepoSpy, dayRepoSpy };
 }
 
 describe('WeeklyScheduleEditorPage', () => {
@@ -215,6 +217,24 @@ describe('WeeklyScheduleEditorPage', () => {
         expect(upSpy).toHaveBeenCalledWith();
       } finally {
         setTimeoutSpy.mockRestore();
+      }
+    });
+
+    it('does not go up after saving if the user already left the editor', async () => {
+      const { fixture, upSpy, router } = makeFixture();
+      await flush(fixture);
+
+      jest.useFakeTimers();
+      try {
+        await fixture.componentInstance.save();
+        expect(fixture.componentInstance.successMessage()).toBe('Programa guardado correctamente.');
+
+        router.url = '/health';
+        jest.advanceTimersByTime(1000);
+        expect(upSpy).not.toHaveBeenCalled();
+        expect(router.navigate).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
       }
     });
 

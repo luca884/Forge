@@ -36,12 +36,14 @@ export class UpNavigationService {
   private readonly location = inject(Location);
   private readonly entries = new Map<string, AppEntry>();
   private start?: { id: number; url: string; key?: string };
+  private backPendingUntil = 0;
 
   constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.start = { id: event.id, url: this.location.path(true), key: this.entryKey() };
       } else if (event instanceof NavigationEnd) {
+        this.backPendingUntil = 0;
         this.recordEntry(event);
       }
     });
@@ -75,11 +77,15 @@ export class UpNavigationService {
   }
 
   async up(query?: ParentQuery): Promise<boolean> {
+    if (performance.now() < this.backPendingUntil) return true;
+
     const parent = this.parentUrl(this.router.url, query);
     if (parent === null) return false;
 
     const key = this.entryKey();
     if (key && this.entries.get(key)?.previous?.url === parent) {
+      // A history pop is asynchronous. Recover if the browser never reports it.
+      this.backPendingUntil = performance.now() + 1000;
       this.location.back();
     } else {
       await this.router.navigateByUrl(parent, { replaceUrl: true });
@@ -97,22 +103,24 @@ export class UpNavigationService {
     const navigation = this.router.getCurrentNavigation();
     if (start?.id !== event.id || !navigation || navigation.extras.skipLocationChange) return;
 
+    // History state stores a slot key; the in-memory slot points to its predecessor.
+    // Pop/replace updates a known slot in place (including Forward's references);
+    // a push creates a new slot pointing back to the one it left.
     const url = event.urlAfterRedirects;
     const before = start.key ? this.entries.get(start.key) : undefined;
     const replaces = navigation.trigger !== 'imperative' || navigation.extras.replaceUrl ||
       start.url === this.location.path(true);
-    if (replaces && before) {
-      // A browser Forward entry may still point at this slot after replaceUrl.
+    let key: string;
+    if (replaces && start.key && before) {
+      key = start.key;
       before.url = url;
-      if (this.entryKey() === start.key) return;
+      if (this.entryKey() === key) return;
+    } else {
+      key = crypto.getRandomValues(new Uint32Array(4)).join('-');
+      this.entries.set(key, { url, previous: before });
     }
 
-    // The browser cannot expose the preceding URL. Stamp Angular's current entry without
-    // losing its state, and trust only entries observed in this running app.
-    const key = replaces && start.key && before
-      ? start.key
-      : crypto.getRandomValues(new Uint32Array(4)).join('-');
-    this.entries.set(key, replaces && before ? before : { url, previous: before });
+    // Stamp Angular's current entry without losing its state.
     this.location.replaceState(this.location.path(true), '', {
       ...(this.location.getState() as object), forgeEntry: key,
     });

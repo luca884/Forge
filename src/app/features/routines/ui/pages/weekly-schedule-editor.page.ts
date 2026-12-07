@@ -170,7 +170,7 @@ export class WeeklyScheduleEditorPage implements OnInit {
 
       // Leave time to see the success message, unless the user already left.
       setTimeout(() => {
-        if (this.router.url === savedFrom) this.cancel();
+        if (this.router.url === savedFrom) void this.navigation.up();
       }, 1000);
     } catch {
       this.errorMessage.set('No se pudo guardar el programa. Intentá de nuevo.');
