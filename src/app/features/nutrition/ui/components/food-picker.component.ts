@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { FgButtonComponent } from '@core/shared/ui';
 import { foodNameKey, type Food } from '../../domain/food.entity';
 import { formatDecimal, formatFoodNutrients } from '../format/food-format';
+import { servingOf } from '../format/food-portion';
 
 let nextPickerId = 0;
 
@@ -19,7 +20,9 @@ let nextPickerId = 0;
         <div role="status" class="grid gap-1 rounded-lg bg-accent-soft px-3 py-2 break-words">
           <span class="t-micro text-ink-2">Alimento elegido</span>
           <p class="t-body font-semibold text-ink">{{ food.name }}</p>
-          <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(food) }}</p>
+          @if (servingOf(food) === null) {
+            <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(food) }}</p>
+          }
         </div>
       }
       <button #opener type="button" fg-button variant="primary" aria-haspopup="dialog"
@@ -143,6 +146,7 @@ export class FoodPickerComponent {
   private readonly query = computed(() => foodNameKey(this.searchValue()));
   private readonly picked = signal<Food | null>(null);
   protected readonly shown = computed(() => this.selection() ?? this.picked());
+  protected readonly servingOf = servingOf;
   protected readonly formatNutrients = formatFoodNutrients;
   protected readonly formatDecimal = formatDecimal;
   protected readonly filteredFoods = computed(() => {

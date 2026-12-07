@@ -5,7 +5,7 @@ import { installDialogTestMethods } from './food-sheet.testing';
 import { FoodPickerComponent } from './food-picker.component';
 
 const food = createFood(rice);
-const gnocchi = createFood({ ...rice, id: 'gnocchi', name: 'Ñoquis' });
+const gnocchi = createFood({ ...rice, id: 'gnocchi', name: 'Ñoquis', servingGrams: 80 });
 
 describe('FoodPickerComponent', () => {
   beforeEach(installDialogTestMethods);
@@ -79,9 +79,12 @@ describe('FoodPickerComponent', () => {
 
     fixture.componentRef.setInput('selection', gnocchi);
     fixture.detectChanges();
-    expect(root.querySelector('[role="status"]')?.textContent).toContain('Ñoquis');
+    const card = root.querySelector('section [role="status"]')!;
+    expect(card.textContent).toContain('Alimento elegido');
+    expect([...card.querySelectorAll('p')].map((line) => line.textContent?.trim())).toEqual(['Ñoquis']);
     opener.click();
     expect(sheet.querySelector('[aria-pressed="true"]')?.textContent).toContain('Ñoquis');
+    expect(sheet.textContent).toContain('2 cargados anteriormente · Cada 100 g');
   });
 
   it('offers inline entry when the catalog is empty', () => {
