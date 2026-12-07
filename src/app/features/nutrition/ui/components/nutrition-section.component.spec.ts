@@ -1,4 +1,10 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { NavigationEnd, Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
+import { filter, firstValueFrom } from 'rxjs';
 import { click, currentUrl, field, renderCatalog, rows, typeIn, view } from '../pages/catalog.testing';
+import { enterFood } from '../pages/meal-form.testing';
 import { meals, nextDay, openSection, previousDay, seedBurned, seedMeal, setupSection, today, yesterday } from './nutrition-section.testing';
 
 const riceRow = 'Arroz blanco cocido · 150 g · 195 kcal';
@@ -68,7 +74,7 @@ describe('Comidas', () => {
     expect(view(page).textContent).toContain('Editar comida');
     typeIn(page, 'Gramos', '100');
     await click(page, 'Guardar');
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe('/nutrition');
     expect(rows(page)).toEqual(['Arroz blanco cocido · 100 g · 130 kcal']);
   });
 
@@ -82,6 +88,33 @@ describe('Comidas', () => {
     await click(page, 'Mis alimentos');
     expect(currentUrl()).toBe('/nutrition/foods');
     expect(view(page).textContent).toContain('Alimentos');
+  });
+
+  it('shows the saved meal on the selected day and does not reopen the form on browser Back', async () => {
+    const router = TestBed.inject(Router);
+    TestBed.inject(UpNavigationService);
+    router.setUpLocationChangeListener();
+    const afterNavigation = () => firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationEnd)));
+    const page = await openSection();
+    await page.navigateByUrl('/nutrition');
+    await renderCatalog(page);
+    await click(page, previousDay);
+    expect(currentUrl()).toBe(`/nutrition?day=${yesterday}`);
+    await click(page, 'Agregar comida');
+    expect(field(page, 'Día').value).toBe(yesterday);
+    await enterFood(page, 'Pollo');
+    typeIn(page, 'Gramos', '100');
+
+    const saved = afterNavigation();
+    await click(page, 'Guardar');
+    expect((await saved).urlAfterRedirects).toBe(`/nutrition?day=${yesterday}`);
+    await renderCatalog(page);
+    expect(rows(page)).toEqual(['Pollo · 100 g · 165 kcal']);
+
+    const back = afterNavigation();
+    TestBed.inject(Location).back();
+    expect((await back).urlAfterRedirects).toBe('/health');
+    expect(currentUrl()).toBe('/health');
   });
 
   it('shows a load error as an alert rather than an empty day', async () => {

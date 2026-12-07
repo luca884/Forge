@@ -5,6 +5,7 @@ import { SessionRepository } from '../../domain/session.repository';
 import { WorkedSet } from '../../domain/worked-set';
 import { Session } from '../../domain/session.entity';
 import { GetPreviousSessionSetsUseCase } from '../../domain/use-cases/get-previous-session-sets.use-case';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { DisplayWeightPipe } from '@core/shared/ui/pipes/display-weight.pipe';
 import { loadKg, type WeightUnitInfo } from '@core/shared/domain/weight-unit';
@@ -205,6 +206,7 @@ export class SessionSummaryPage implements OnInit {
   private readonly sessionRepo = inject(SessionRepository);
   private readonly exerciseRepo = inject(ExerciseRepository);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly userPrefs = inject(UserPreferencesService);
   private readonly prRepo = inject(PersonalRecordRepository);
   private readonly toast = inject(ToastService);
@@ -432,7 +434,7 @@ export class SessionSummaryPage implements OnInit {
   }
 
   goHome(): void {
-    void this.router.navigate(['/training']);
+    void this.navigation.up();
   }
 
   /** Any weight shown on the page: same conversion and format as `displayWeight`, in the preferred unit. */

@@ -83,7 +83,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(page.getByText('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g')).toBeVisible();
     await page.getByRole('button', { name: 'Guardar' }).click();
 
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Almuerzo')).toBeVisible();
     await expect(meals(page).getByText('Arroz blanco cocido · 50 g · 65 kcal')).toBeVisible();
     await expect(meals(page).getByText('65 kcal · P 1,4 g · C 14 g · G 0,2 g', { exact: true })).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await page.getByLabel('Gramos').fill('100');
     await expect(page.getByText('Aporta: 165 kcal · P 31 g · C 0 g · G 3,6 g')).toBeVisible();
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Pollo · 100 g · 165 kcal')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
@@ -176,7 +176,7 @@ test.describe('J28 — Porciones del envase', () => {
     await expect(grams).toHaveValue('50');
     await page.getByRole('button', { name: 'Guardar' }).click();
 
-    await expect(page).toHaveURL('/health');
+    await expect(page).toHaveURL('/nutrition');
     await meals(page).getByRole('link', { name: 'Ketchup · 50 g · 66,7 kcal' }).click();
     await expect(page.getByText(summary)).toBeVisible();
     await expect(grams).toHaveValue('50');
@@ -213,7 +213,7 @@ test.describe('J28 — Porciones del envase', () => {
     await expect(page.getByLabel('Gramos', { exact: true })).toHaveValue('15');
 
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Galletitas de agua · 15 g · 50 kcal')).toBeVisible();
   });
 });
@@ -297,7 +297,7 @@ test.describe('J29 — El código de barras del envase', () => {
     await expect(page.getByText(`Código de barras: ${GTIN}`)).toBeVisible();
 
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Galletitas de agua (Vento) · 80 g · 336 kcal')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
@@ -399,7 +399,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await page.getByRole('button', { name: 'Seguir con lo que cargué' }).click();
     await expect(page.getByLabel('Nombre')).toHaveValue('Mi pollo');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Mi pollo · 100 g · 165 kcal')).toBeVisible();
 
     // Elegir desde el selector y después por código deja el selector mostrando el alimento del código.
@@ -410,7 +410,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await barcode(page).press('Enter');
     await expect(page.locator('fg-food-picker p').first()).toHaveText('Galletitas de agua (Vento)');
     await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page).toHaveURL(/\/health$/);
+    await expect(page).toHaveURL('/nutrition');
     await expect(meals(page).getByText('Galletitas de agua (Vento) · 30 g · 126 kcal')).toBeVisible();
   });
 });

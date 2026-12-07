@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { TrainingDay } from '../../domain/training-day.entity';
 import { TrainingDayRepository } from '../../domain/training-day.repository';
 import { RoutineRepository } from '../../domain/routine.repository';
@@ -87,6 +88,7 @@ export class WeeklyScheduleEditorPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   // Direct repo access — aceptado en proposal slice F §verification
   private readonly routineRepo = inject(RoutineRepository);
   private readonly dayRepo = inject(TrainingDayRepository);
@@ -148,6 +150,7 @@ export class WeeklyScheduleEditorPage implements OnInit {
   }
 
   async save(): Promise<void> {
+    const savedFrom = this.router.url;
     this.saving.set(true);
     this.errorMessage.set(null);
     this.successMessage.set(null);
@@ -165,8 +168,10 @@ export class WeeklyScheduleEditorPage implements OnInit {
       await this.setScheduleUseCase.execute({ routineId: this.routineId, schedule });
       this.successMessage.set('Programa guardado correctamente.');
 
-      // Navigate back after a brief moment
-      setTimeout(() => void this.router.navigate(['/routines', this.routineId]), 1000);
+      // Leave time to see the success message, unless the user already left.
+      setTimeout(() => {
+        if (this.router.url === savedFrom) this.cancel();
+      }, 1000);
     } catch {
       this.errorMessage.set('No se pudo guardar el programa. Intentá de nuevo.');
     } finally {
@@ -175,7 +180,7 @@ export class WeeklyScheduleEditorPage implements OnInit {
   }
 
   cancel(): void {
-    void this.router.navigate(['/routines', this.routineId]);
+    void this.navigation.up();
   }
 
   dowLabel(dow: DayOfWeek): string {

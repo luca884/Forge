@@ -63,8 +63,8 @@ describe('MealFormPage: new meal', () => {
     page.detectChanges();
     expect(view(page).textContent).toContain('Aporta: 65 kcal · P 1,4 g · C 14 g · G 0,2 g');
     await click(page, 'Guardar');
-    expect(currentUrl()).toBe('/health');
-    expect(view(page).textContent).toContain('Salud');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
+    expect(view(page).textContent).toContain('Arroz · 50 g · 65 kcal');
 
     await seedCatalog({ ...rice, name: 'Otro arroz', kcalPer100g: 150, proteinPer100g: 4, carbsPer100g: 30, fatPer100g: 1 });
     expect(await savedMeals()).toEqual([{
@@ -82,7 +82,7 @@ describe('MealFormPage: new meal', () => {
     expect(await foodCatalog().list()).toEqual([]);
     expect(await savedMeals()).toEqual([]);
     await click(page, 'Guardar');
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toEqual([{ ...chicken, updatedAt: expect.any(Number) }]);
     expect(await savedMeals()).toEqual([{
       id: 'nuevo', foodId: chicken.id, foodName: chicken.name, day: editDay, meal: 'lunch', grams: 100,
@@ -131,7 +131,7 @@ describe('MealFormPage: new meal', () => {
     expect(view(page).textContent).toContain('Aporta: 60 kcal · P 0,9 g · C 9 g · G 1,8 g');
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await savedMeals()).toEqual([{
       id: 'nuevo', foodId: 'galletitas', foodName: 'Galletitas', day: editDay, meal: 'dinner', grams: 15,
       kcalPer100g: 400, proteinPer100g: 6, carbsPer100g: 60, fatPer100g: 12, updatedAt: expect.any(Number),
@@ -157,7 +157,7 @@ describe('MealFormPage: new meal', () => {
     expect(view(page).textContent).toContain('Aporta: 166,5 kcal · P 3,6 g · C 36 g · G 1,4 g');
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await savedMeals()).toEqual([{
       id: 'nuevo', foodId: 'cereales', foodName: 'Cereales', day: editDay, meal: 'dinner', grams: 45,
       kcalPer100g: 370, proteinPer100g: 8, carbsPer100g: 80, fatPer100g: 3, updatedAt: expect.any(Number),
@@ -184,7 +184,7 @@ describe('MealFormPage: new meal', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toEqual([
       { ...chicken, servingGrams: 100, servingLabel: '1 pechuga', updatedAt: expect.any(Number) },
     ]);
@@ -254,7 +254,7 @@ describe('MealFormPage: new meal', () => {
       expect(view(page).textContent).not.toContain('Porciones');
       await click(page, 'Guardar');
 
-      expect(currentUrl()).toBe('/health');
+      expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
       const [saved] = await foodCatalog().list();
       expect(saved).toEqual({ ...chicken, updatedAt: expect.any(Number) });
       expect(saved).not.toHaveProperty('servingGrams');
@@ -388,7 +388,7 @@ describe('MealFormPage: código de barras del envase', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toEqual([biscuitsWithCode]);
     expect((await savedMeals())[0]).toMatchObject({ foodId: biscuitsWithCode.id, grams: 30 });
   });
@@ -413,7 +413,7 @@ describe('MealFormPage: código de barras del envase', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toMatchObject([
       { name: 'Galletitas de agua (Vento)', gtin: GTIN, servingGrams: 30, kcalPer100g: 420 },
     ]);
@@ -446,7 +446,7 @@ describe('MealFormPage: código de barras del envase', () => {
     typeIn(page, 'Gramos', '60');
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toMatchObject([{ name: 'Galletitas', gtin: GTIN }]);
     expect((await savedMeals())[0]).toMatchObject({ grams: 60 });
   });
@@ -575,7 +575,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     const [saved] = await foodCatalog().list();
     expect(saved).toMatchObject({ name: 'Mi pollo', kcalPer100g: 165, proteinPer100g: 31 });
     expect(saved).not.toHaveProperty('gtin');
@@ -600,7 +600,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await foodCatalog().list()).toMatchObject([
       { name: 'Galletitas de agua (Vento)', gtin: GTIN, kcalPer100g: 420 },
     ]);
@@ -622,7 +622,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect((await savedMeals())[0]).toMatchObject({ foodId: biscuitsWithCode.id, grams: 50 });
     expect(await foodCatalog().list()).toEqual([biscuitsWithCode]);
   });
@@ -675,7 +675,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
     expect(field(page, 'Nombre').value).toBe('Mi pollo');
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     // El catálogo lista por `nameKey`: el inventario exacto se afirma ordenado, con sus dos filas.
     const inventory = await foodCatalog().list();
     expect(inventory.map((food) => food.nameKey)).toEqual(['arroz', 'mi pollo']);
@@ -707,7 +707,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect((await savedMeals())[0]).toMatchObject({ foodId: 'arroz', foodName: 'Arroz', grams: 100 });
     // Mismo inventario exacto, en el orden por `nameKey` con el que el catálogo lo devuelve.
     expect(await foodCatalog().list()).toEqual([createFood({ ...rice, gtin: OTHER_GTIN }), other]);
@@ -747,7 +747,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect((await savedMeals())[0]).toMatchObject({ foodId: 'galletitas', grams: 150 });
   });
 
@@ -782,7 +782,7 @@ describe('MealFormPage: el código no pisa lo que ya se está cargando', () => {
 
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect((await savedMeals())[0]).toMatchObject({ grams: 30 });
   });
 

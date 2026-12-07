@@ -81,15 +81,7 @@ describe('ExerciseFormPage — onDelete', () => {
   });
 });
 
-// Helper to build the return-context fixture (create mode, query params present)
-async function makeReturnContextFixture(opts: {
-  queryParamGetFn?: (key: string) => string | null;
-} = {}): Promise<{
-  component: ExerciseFormPage;
-  navigateSpy: jest.Mock;
-  createMock: { execute: jest.Mock };
-}> {
-  const navigateSpy = jest.fn().mockResolvedValue(true);
+async function makeReturnContextFixture(withContext = true) {
   const createMock = {
     execute: jest.fn().mockResolvedValue({
       id: 'new-ex-id',
@@ -116,17 +108,10 @@ async function makeReturnContextFixture(opts: {
   const prRepoMock = { existsByExerciseId: jest.fn().mockResolvedValue(false) };
   const trainingDayRepoMock = { existsExerciseInAnyDay: jest.fn().mockResolvedValue(false) };
 
-  const defaultQueryParamGet = (key: string): string | null => {
-    if (key === 'returnRoutineId') return 'r-1';
-    if (key === 'returnDayId') return 'd-1';
-    return null;
-  };
-
   const activatedRouteMock = {
     snapshot: {
       // Create mode: no id in paramMap
       paramMap: { get: jest.fn().mockReturnValue(null) },
-      queryParamMap: { get: jest.fn().mockImplementation(opts.queryParamGetFn ?? defaultQueryParamGet) },
     },
   };
 
@@ -134,7 +119,6 @@ async function makeReturnContextFixture(opts: {
     imports: [ExerciseFormPage],
     providers: [
       provideRouter([]),
-      { provide: Router, useValue: { navigate: navigateSpy } },
       { provide: ActivatedRoute, useValue: activatedRouteMock },
       { provide: ExerciseRepository, useValue: exerciseRepoMock },
       { provide: SessionRepository, useValue: sessionRepoMock },
@@ -153,6 +137,11 @@ async function makeReturnContextFixture(opts: {
     })
     .compileComponents();
 
+  const router = TestBed.inject(Router);
+  jest.spyOn(router, 'url', 'get').mockReturnValue(
+    withContext ? '/exercises/new?returnRoutineId=r-1&returnDayId=d-1' : '/exercises/new',
+  );
+  const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(ExerciseFormPage);
   const comp = fixture.componentInstance;
   fixture.detectChanges();
@@ -171,38 +160,29 @@ describe('ExerciseFormPage — return-to-picker context (returnRoutineId + retur
     await component.onSubmit();
 
     expect(navigateSpy).toHaveBeenCalledWith(
-      ['/routines', 'r-1', 'days', 'd-1', 'pick-exercise'],
-      { queryParams: { selectedExerciseId: 'new-ex-id' } },
+      '/routines/r-1/days/d-1/pick-exercise?selectedExerciseId=new-ex-id',
+      { replaceUrl: true },
     );
   });
 
   it('on create success without return context: navigates to /exercises as before', async () => {
-    const { component, navigateSpy } = await makeReturnContextFixture({
-      queryParamGetFn: () => null,
-    });
+    const { component, navigateSpy } = await makeReturnContextFixture(false);
 
     component.exerciseForm.patchValue({ name: 'Push Up', muscleGroup: 'chest', trackingType: 'bodyweight-reps' });
     await component.onSubmit();
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/exercises']);
+    expect(navigateSpy).toHaveBeenCalledWith('/exercises', { replaceUrl: true });
   });
 
-  it('back() with return context navigates to picker without selectedExerciseId', async () => {
-    const { component, navigateSpy } = await makeReturnContextFixture();
+  it.each([
+    [true, '/routines/r-1/days/d-1/pick-exercise'],
+    [false, '/exercises'],
+  ])('back() (return context: %s) replaces the form with %s', async (withContext, parent) => {
+    const { component, navigateSpy } = await makeReturnContextFixture(withContext);
 
     component.back();
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1', 'days', 'd-1', 'pick-exercise']);
-  });
-
-  it('back() without return context navigates to /exercises', async () => {
-    const { component, navigateSpy } = await makeReturnContextFixture({
-      queryParamGetFn: () => null,
-    });
-
-    component.back();
-
-    expect(navigateSpy).toHaveBeenCalledWith(['/exercises']);
+    expect(navigateSpy).toHaveBeenCalledWith(parent, { replaceUrl: true });
   });
 });
 
@@ -218,7 +198,6 @@ describe('ExerciseFormPage — plate weight (S11)', () => {
       imports: [ExerciseFormPage],
       providers: [
         provideRouter([]),
-        { provide: Router, useValue: { navigate: jest.fn().mockResolvedValue(true) } },
         {
           provide: ActivatedRoute,
           useValue: {

@@ -10,6 +10,7 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { Exercise, MuscleGroup } from '@features/exercises/domain/exercise.entity';
 import { ExerciseFilter } from '@features/exercises/domain/exercise-filter';
 import { GetExercisesUseCase } from '@features/exercises/domain/use-cases/get-exercises.use-case';
@@ -167,6 +168,7 @@ import { RoutineRepository } from '../../domain/routine.repository';
 export class ExercisePickerPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly getExercises = inject(GetExercisesUseCase);
   private readonly seedExercises = inject(SeedExercisesUseCase);
   private readonly addExercises = inject(AddExercisesToDayUseCase);
@@ -310,12 +312,7 @@ export class ExercisePickerPage implements OnInit {
     const ids = [...this.selectedIds()];
     if (ids.length === 0) return;
     await this.addExercises.execute({ dayId: this.dayId(), exerciseIds: ids });
-    void this.router.navigate([
-      '/routines',
-      this.routineId(),
-      'days',
-      this.dayId(),
-    ]);
+    void this.navigation.up();
   }
 
   createExercise(): void {
@@ -326,11 +323,6 @@ export class ExercisePickerPage implements OnInit {
   }
 
   back(): void {
-    void this.router.navigate([
-      '/routines',
-      this.routineId(),
-      'days',
-      this.dayId(),
-    ]);
+    void this.navigation.up();
   }
 }

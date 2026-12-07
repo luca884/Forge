@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { foodNameKey, type Food } from '../../domain/food.entity';
 import { ListFoodsUseCase } from '../../domain/use-cases/list-foods.use-case';
@@ -58,6 +59,7 @@ import { formatFoodNutrients } from '../format/food-format';
 export class FoodsPage implements OnInit {
   private readonly listFoods = inject(ListFoodsUseCase);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
 
   protected readonly foods = signal<Food[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -97,6 +99,6 @@ export class FoodsPage implements OnInit {
   }
 
   protected back(): void {
-    void this.router.navigate(['/health']);
+    void this.navigation.up();
   }
 }

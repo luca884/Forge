@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -76,6 +77,7 @@ function makeFixture(opts: {
 } = {}): {
   fixture: ComponentFixture<TrainingDayEditorPage>;
   navigateSpy: jest.Mock;
+  upSpy: jest.Mock;
   getDayViewSpy: jest.Mock;
   editSpy: jest.Mock;
   removeSpy: jest.Mock;
@@ -84,6 +86,7 @@ function makeFixture(opts: {
   reorderSpy: jest.Mock;
 } {
   const navigateSpy = jest.fn().mockResolvedValue(true);
+  const upSpy = jest.fn().mockResolvedValue(true);
   const getDayViewSpy = jest.fn().mockResolvedValue(
     opts.view !== undefined ? opts.view : makeView(),
   );
@@ -105,6 +108,7 @@ function makeFixture(opts: {
     imports: [TrainingDayEditorPage, ReactiveFormsModule],
     providers: [
       { provide: Router, useValue: { navigate: navigateSpy } },
+      { provide: UpNavigationService, useValue: { up: upSpy } },
       { provide: RoutineRepository, useValue: routineRepo },
       {
         provide: ActivatedRoute,
@@ -142,7 +146,7 @@ function makeFixture(opts: {
     .compileComponents();
 
   const fixture = TestBed.createComponent(TrainingDayEditorPage);
-  return { fixture, navigateSpy, getDayViewSpy, editSpy, removeSpy, setTargetSetsSpy, setRestSecondsSpy, reorderSpy };
+  return { fixture, navigateSpy, upSpy, getDayViewSpy, editSpy, removeSpy, setTargetSetsSpy, setRestSecondsSpy, reorderSpy };
 }
 
 // ---- Tests ----
@@ -183,14 +187,14 @@ describe('TrainingDayEditorPage', () => {
     });
 
     it('el botón de volver muestra el nombre de la rutina y navega a /routines/:routineId', async () => {
-      const { fixture, navigateSpy } = makeFixture({ routineId: 'r-1' });
+      const { fixture, upSpy } = makeFixture({ routineId: 'r-1' });
       await flush(fixture);
 
       const back = fixture.debugElement.query(By.css('button[aria-label="Volver"]'));
       expect((back.nativeElement as HTMLElement).textContent).toContain('Torso / Pierna');
       (back.nativeElement as HTMLButtonElement).click();
 
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
 
     it('muestra el nombre del día en un campo editable con su etiqueta accesible', async () => {
@@ -318,7 +322,7 @@ describe('TrainingDayEditorPage', () => {
 
     it('"Listo" guarda y navega a /routines/:routineId', async () => {
       const view = makeView({ name: 'Día A' });
-      const { fixture, navigateSpy, editSpy } = makeFixture({ routineId: 'r-1', view });
+      const { fixture, upSpy, editSpy } = makeFixture({ routineId: 'r-1', view });
       await flush(fixture);
 
       fixture.componentInstance.form.patchValue({ name: 'Día A v2' });
@@ -328,7 +332,7 @@ describe('TrainingDayEditorPage', () => {
       expect(editSpy).toHaveBeenCalledWith(
         expect.objectContaining({ name: 'Día A v2' }),
       );
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
   });
 

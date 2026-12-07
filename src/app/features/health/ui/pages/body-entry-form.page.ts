@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { FgButtonComponent, FgCardComponent, FgInputComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import type { BodyEntry, BodyMeasurement } from '../../domain/body-entry.entity';
@@ -123,7 +124,7 @@ const toInput = (value: number | null): string => (value === null ? '' : String(
 })
 export class BodyEntryFormPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly prefs = inject(UserPreferencesService);
   private readonly saveEntry = inject(SaveBodyEntryUseCase);
   private readonly deleteEntry = inject(DeleteBodyEntryUseCase);
@@ -209,7 +210,7 @@ export class BodyEntryFormPage implements OnInit {
     this.isSaving.set(true);
     try {
       await this.saveEntry.execute({ id: value.date, weightKg, ...measurements }, this.editingId ?? undefined);
-      await this.router.navigate(['/health']);
+      await this.navigation.up();
     } catch (err) {
       this.formError.set(err instanceof Error ? err.message : 'No se pudo guardar el registro.');
     } finally {
@@ -223,7 +224,7 @@ export class BodyEntryFormPage implements OnInit {
     this.formError.set(null);
     try {
       await this.deleteEntry.execute(this.editingId);
-      await this.router.navigate(['/health']);
+      await this.navigation.up();
     } catch (err) {
       this.formError.set(err instanceof Error ? err.message : 'No se pudo borrar el registro.');
     } finally {
@@ -232,6 +233,6 @@ export class BodyEntryFormPage implements OnInit {
   }
 
   back(): void {
-    void this.router.navigate(['/health']);
+    void this.navigation.up();
   }
 }

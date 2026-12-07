@@ -1,6 +1,7 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import type { Activity, TrackPoint } from '../../domain/activity.entity';
 import { ActivityNotFoundError } from '../../domain/errors/activity-not-found.error';
@@ -69,7 +70,7 @@ describe('ActivityDetailPage', () => {
       remove: { imports: [RouteMapComponent] },
       add: { imports: [RouteMapStubComponent] },
     });
-    navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    navigate = jest.spyOn(TestBed.inject(UpNavigationService), 'up').mockResolvedValue(true);
   });
 
   async function render(): Promise<void> {
@@ -102,7 +103,7 @@ describe('ActivityDetailPage', () => {
     expect(navigate).not.toHaveBeenCalled();
 
     back!.click();
-    expect(navigate).toHaveBeenCalledWith(['/activities']);
+    expect(navigate).toHaveBeenCalledWith();
   });
 
   it.each(['error', 'loading'] as const)('keeps the back button while the page is in the %s state', async (kind) => {
@@ -173,7 +174,7 @@ describe('ActivityDetailPage', () => {
 
     finish();
     await flush(fixture);
-    expect(navigate).toHaveBeenCalledWith(['/activities']);
+    expect(navigate).toHaveBeenCalledWith();
   });
 
   it('shows a not-found state with a link back and no stats or delete action', async () => {

@@ -28,6 +28,7 @@ import {
 } from '../../domain/services/progression-target-calculator';
 import { TrainingSessionStore } from '../services/training-session.store';
 import { RestTimerService } from '../services/rest-timer.service';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { RestPreferencesService } from '@core/rest-preferences/rest-preferences.service';
 import { ScreenWakeLockService } from '@core/wake-lock/screen-wake-lock.service';
 import { ExerciseSessionCardComponent } from '../components/exercise-session-card.component';
@@ -338,6 +339,7 @@ export class TrainingSessionPage implements OnInit, OnDestroy {
   private readonly getProgressionTargetUseCase = inject(GetProgressionTargetUseCase);
   private readonly getPreviousSessionSetsUseCase = inject(GetPreviousSessionSetsUseCase);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly userPrefs = inject(UserPreferencesService);
   private readonly prRepo = inject(PersonalRecordRepository);
   private readonly toast = inject(ToastService);
@@ -601,7 +603,7 @@ export class TrainingSessionPage implements OnInit, OnDestroy {
     this.completing.set(true);
     try {
       await this.completeSessionUseCase.execute({ sessionId: session.id });
-      void this.router.navigate(['/training/session/summary']);
+      void this.router.navigate(['/training/session/summary'], { replaceUrl: true });
     } catch {
       this.completing.set(false);
       this.toast.error('No se pudo completar la sesión', 'Intentá de nuevo');
@@ -617,7 +619,7 @@ export class TrainingSessionPage implements OnInit, OnDestroy {
       await this.cancelSessionUseCase.execute({ sessionId: session.id });
       this.restTimer.cancel();
       this.store.clear();
-      void this.router.navigate(['/training']);
+      void this.navigation.up();
     } catch {
       this.cancelling.set(false);
       this.confirmingCancel.set(false);
@@ -634,6 +636,7 @@ export class TrainingSessionPage implements OnInit, OnDestroy {
   }
 
   goBack(): void {
+    // Minimizing keeps the live session reachable via browser Back.
     void this.router.navigate(['/training']);
   }
 

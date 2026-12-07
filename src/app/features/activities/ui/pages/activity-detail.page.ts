@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { FgButtonComponent, FgCardComponent, FgEmptyStateComponent, FgPageHeaderComponent } from '@core/shared/ui';
 import { distinctUntilChanged, from, map, startWith, switchMap } from 'rxjs';
 import type { Activity } from '../../domain/activity.entity';
@@ -110,7 +111,7 @@ const loading: DetailState = { kind: 'loading' };
 })
 export class ActivityDetailPage {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly getter = inject(GetActivityUseCase);
   private readonly deleter = inject(DeleteActivityUseCase);
   private destroyed = false;
@@ -139,7 +140,7 @@ export class ActivityDetailPage {
     inject(DestroyRef).onDestroy(() => { this.destroyed = true; });
   }
 
-  protected back(): Promise<boolean> { return this.router.navigate(['/activities']); }
+  protected back(): Promise<boolean> { return this.navigation.up(); }
 
   protected async deleteActivity(): Promise<void> {
     const detail = this.state();
@@ -150,7 +151,7 @@ export class ActivityDetailPage {
       await this.deleter.execute(detail.activity.id);
       if (!this.destroyed && this.state() === detail) {
         this.confirmingDelete.set(false);
-        await this.router.navigate(['/activities']);
+        await this.back();
       }
     } catch {
       if (this.state() === detail) this.deleteError.set(true);

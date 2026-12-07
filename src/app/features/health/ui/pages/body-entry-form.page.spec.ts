@@ -1,6 +1,7 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { InvalidBodyEntryInputError, type BodyEntry } from '../../domain/body-entry.entity';
 import { addDays } from '../../domain/health-trend';
@@ -68,7 +69,7 @@ describe('BodyEntryFormPage', () => {
         { provide: GetBodyEntryUseCase, useValue: get },
       ],
     });
-    navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    navigate = jest.spyOn(TestBed.inject(UpNavigationService), 'up').mockResolvedValue(true);
   });
 
   describe('new entry', () => {
@@ -88,7 +89,7 @@ describe('BodyEntryFormPage', () => {
       page.form.patchValue({ weight: '82,4', waist: '84', calf: ' 38.5 ' });
       await page.onSubmit();
       expect(save.execute).toHaveBeenCalledWith({ ...empty, id: localDayId(new Date()), weightKg: 82.4, waistCm: 84, calfCm: 38.5 }, undefined);
-      expect(navigate).toHaveBeenCalledWith(['/health']);
+      expect(navigate).toHaveBeenCalledWith();
     });
 
     it('converts a weight typed in lb to kg', async () => {
@@ -151,7 +152,7 @@ describe('BodyEntryFormPage', () => {
       page.form.patchValue({ date: '2026-11-21' });
       await page.onSubmit();
       expect(save.execute).toHaveBeenCalledWith({ ...empty, id: '2026-11-21', weightKg: 82.4, waistCm: 84, calfCm: 38.5 }, '2026-11-20');
-      expect(navigate).toHaveBeenCalledWith(['/health']);
+      expect(navigate).toHaveBeenCalledWith();
     });
 
     it('shows the weight in lb with one decimal and keeps the exact kg when it is not touched', async () => {
@@ -191,7 +192,7 @@ describe('BodyEntryFormPage', () => {
       const { page } = await open();
       await page.onDelete();
       expect(remove.execute).toHaveBeenCalledWith('2026-11-20');
-      expect(navigate).toHaveBeenCalledWith(['/health']);
+      expect(navigate).toHaveBeenCalledWith();
     });
 
     it('shows a delete error and stays on the page', async () => {
@@ -214,6 +215,6 @@ describe('BodyEntryFormPage', () => {
   it('goes back to Salud from the header', async () => {
     const { page } = await open();
     page.back();
-    expect(navigate).toHaveBeenCalledWith(['/health']);
+    expect(navigate).toHaveBeenCalledWith();
   });
 });

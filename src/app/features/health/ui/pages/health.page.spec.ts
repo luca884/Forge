@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { HealthDay } from '../../domain/health-day.entity';
 import { HealthDayRepository } from '../../domain/health-day.repository';
@@ -11,7 +12,7 @@ import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases
 import { HealthPage } from './health.page';
 import { formatDayShort } from '../format/body-format';
 import { signal } from '@angular/core';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
@@ -79,7 +80,7 @@ describe('HealthPage', () => {
   });
 
   it('has a «Volver» back button in the header that navigates to Inicio', async () => {
-    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = jest.spyOn(TestBed.inject(UpNavigationService), 'up').mockResolvedValue(true);
     const { el } = await open();
     const back = el.querySelector<HTMLButtonElement>('fg-page-header button[aria-label="Volver"]');
     expect(back).not.toBeNull();
@@ -89,7 +90,7 @@ describe('HealthPage', () => {
     expect(navigate).not.toHaveBeenCalled();
     back!.click();
     expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith();
   });
 
   it('shows Comidas immediately between the Hoy card and Tendencia', async () => {

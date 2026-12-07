@@ -1,3 +1,4 @@
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -41,12 +42,12 @@ function makeFixture(opts: {
   days?: TrainingDay[];
 } = {}): {
   fixture: ComponentFixture<WeeklyScheduleEditorPage>;
-  navigateSpy: jest.Mock;
+  upSpy: jest.Mock;
   setScheduleSpy: jest.Mock;
   routineRepoSpy: { getById: jest.Mock };
   dayRepoSpy: { getByRoutineId: jest.Mock };
 } {
-  const navigateSpy = jest.fn().mockResolvedValue(true);
+  const upSpy = jest.fn().mockResolvedValue(true);
   const setScheduleSpy = jest.fn().mockResolvedValue(undefined);
   const routineRepoSpy = {
     getById: jest.fn().mockResolvedValue(
@@ -62,7 +63,8 @@ function makeFixture(opts: {
   void TestBed.configureTestingModule({
     imports: [WeeklyScheduleEditorPage],
     providers: [
-      { provide: Router, useValue: { navigate: navigateSpy } },
+      { provide: Router, useValue: { navigate: jest.fn() } },
+      { provide: UpNavigationService, useValue: { up: upSpy } },
       {
         provide: ActivatedRoute,
         useValue: {
@@ -84,7 +86,7 @@ function makeFixture(opts: {
 
   const fixture = TestBed.createComponent(WeeklyScheduleEditorPage);
 
-  return { fixture, navigateSpy, setScheduleSpy, routineRepoSpy, dayRepoSpy };
+  return { fixture, upSpy, setScheduleSpy, routineRepoSpy, dayRepoSpy };
 }
 
 describe('WeeklyScheduleEditorPage', () => {
@@ -191,7 +193,7 @@ describe('WeeklyScheduleEditorPage', () => {
       });
 
       try {
-        const { fixture, navigateSpy } = makeFixture();
+        const { fixture, upSpy } = makeFixture();
         await flush(fixture);
 
         // Trigger save
@@ -204,20 +206,20 @@ describe('WeeklyScheduleEditorPage', () => {
         expect(successP).toBeTruthy();
 
         // navigate NOT yet called
-        expect(navigateSpy).not.toHaveBeenCalled();
+        expect(upSpy).not.toHaveBeenCalled();
 
         // Call the captured callback (simulates 1000ms passing)
         expect(capturedCallback).not.toBeNull();
         capturedCallback!();
         fixture.detectChanges();
-        expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1']);
+        expect(upSpy).toHaveBeenCalledWith();
       } finally {
         setTimeoutSpy.mockRestore();
       }
     });
 
     it('save rejects → errorMessage visible, router.navigate NOT called', async () => {
-      const { fixture, setScheduleSpy, navigateSpy } = makeFixture();
+      const { fixture, setScheduleSpy, upSpy } = makeFixture();
       setScheduleSpy.mockRejectedValue(new Error('fallo'));
       await flush(fixture);
 
@@ -227,18 +229,18 @@ describe('WeeklyScheduleEditorPage', () => {
       expect(fixture.componentInstance.errorMessage()).toBeTruthy();
       const alertP = fixture.debugElement.query(By.css('p[role="alert"]'));
       expect(alertP).toBeTruthy();
-      expect(navigateSpy).not.toHaveBeenCalled();
+      expect(upSpy).not.toHaveBeenCalled();
     });
   });
 
   describe('Navigation', () => {
-    it('leadingClick en fg-page-header → router.navigate(["/routines","r-1"])', async () => {
-      const { fixture, navigateSpy } = makeFixture();
+    it('leadingClick en fg-page-header → subir al padre', async () => {
+      const { fixture, upSpy } = makeFixture();
       await flush(fixture);
       const header = fixture.debugElement.query(By.css('fg-page-header'));
       header.triggerEventHandler('leadingClick', null);
       fixture.detectChanges();
-      expect(navigateSpy).toHaveBeenCalledWith(['/routines', 'r-1']);
+      expect(upSpy).toHaveBeenCalledWith();
     });
   });
 

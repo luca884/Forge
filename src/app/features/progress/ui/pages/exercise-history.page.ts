@@ -8,8 +8,8 @@
  * No dexie/data imports. Injects use cases and repos via inject().
  */
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { Router } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { OneRepMax } from '@core/shared/domain/value-objects/one-rep-max';
 import { loadKg } from '@core/shared/domain/weight-unit';
 import { GetExerciseHistoryUseCase } from '../../domain/use-cases/get-exercise-history.use-case';
@@ -171,7 +171,7 @@ export class ExerciseHistoryPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly getHistory = inject(GetExerciseHistoryUseCase);
   private readonly exerciseRepo = inject(ExerciseRepository);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly userPrefs = inject(UserPreferencesService);
   private readonly toast = inject(ToastService);
 
@@ -293,7 +293,7 @@ export class ExerciseHistoryPage implements OnInit {
   }
 
   goBack(): void {
-    void this.router.navigate(['/progress']);
+    void this.navigation.up();
   }
 
   formatWorkedSet(set: WorkedSet): string {

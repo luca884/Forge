@@ -45,6 +45,7 @@ import { ReorderExercisesInDayUseCase } from '../../domain/use-cases/reorder-exe
 import { TargetSetEditorComponent } from '../components/target-set-editor.component';
 import { TargetSet } from '../../domain/target-set';
 import { RoutineRepository } from '../../domain/routine.repository';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { RestPreferencesService } from '@core/rest-preferences/rest-preferences.service';
 
 /** "1 serie", "3 series". */
@@ -309,6 +310,7 @@ export class TrainingDayEditorPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly getDayWithExercises = inject(GetTrainingDayWithExercisesUseCase);
   private readonly editTrainingDay = inject(EditTrainingDayUseCase);
   private readonly removeExerciseFromDay = inject(RemoveExerciseFromDayUseCase);
@@ -396,7 +398,7 @@ export class TrainingDayEditorPage implements OnInit {
       name,
       label: label || undefined,
     });
-    void this.router.navigate(['/routines', this.routineId()]);
+    void this.navigation.up();
   }
 
   addExercise(): void {
@@ -465,6 +467,6 @@ export class TrainingDayEditorPage implements OnInit {
   }
 
   back(): void {
-    void this.router.navigate(['/routines', this.routineId()]);
+    void this.navigation.up();
   }
 }

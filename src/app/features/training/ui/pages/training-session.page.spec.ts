@@ -38,6 +38,7 @@ import { ScreenWakeLockService } from '@core/wake-lock/screen-wake-lock.service'
 import type { PreferredUnit } from '@features/profile/domain/value-objects/preferred-unit.vo';
 import type { WorkedSet } from '../../domain/worked-set';
 import { Router } from '@angular/router';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { SessionRepository } from '../../domain/session.repository';
 import { PersonalRecordDetector } from '../../domain/services/personal-record-detector';
 import { EventBus } from '@core/shared/events/event-bus';
@@ -168,6 +169,7 @@ describe('TrainingSessionPage', () => {
         { provide: LogSetUseCase, useValue: mockLogSetUseCase },
         { provide: CompleteSessionUseCase, useValue: { execute: jest.fn() } },
         { provide: Router, useValue: { navigate: jest.fn() } },
+        { provide: UpNavigationService, useValue: { up: jest.fn().mockResolvedValue(true) } },
         // LogSetUseCase and CompleteSessionUseCase are in component providers[] and inject these:
         { provide: SessionRepository, useValue: { save: jest.fn(), addSetToSession: jest.fn(), getActive: jest.fn(), getById: jest.fn(), getSetsForSession: jest.fn(), getAllWorkedSetsForExercise: jest.fn().mockResolvedValue([]) } },
         { provide: PersonalRecordDetector, useValue: { detect: jest.fn().mockResolvedValue(null), isPR: jest.fn().mockReturnValue(false) } },
@@ -811,13 +813,21 @@ describe('TrainingSessionPage', () => {
     });
   });
 
-  it('header has a "Minimizar sesión" button that goes back to /training', () => {
+  it('pushes /training when minimizing a live session so browser Back can reopen it', async () => {
+    activeSessionSignal.set(makeSession());
     fixture = TestBed.createComponent(TrainingSessionPage);
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate');
     const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'header button[aria-label="Minimizar sesión"]',
     );
-    expect(btn).toBeTruthy();
+
+    btn!.click();
+
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/training']);
   });
 
   it('uses only semantic Cuaderno classes (no forge-*, accent-<n>, ring-white, destructive-*)', () => {
@@ -1035,7 +1045,7 @@ describe('TrainingSessionPage', () => {
     let mockCancelUseCase: { execute: jest.Mock };
     let mockRestTimer: { remaining: ReturnType<typeof signal<null>>; start: jest.Mock; skip: jest.Mock; cancel: jest.Mock; setRestPlan: jest.Mock };
     let mockStoreWithSession: typeof mockStore & { clear: jest.Mock };
-    let mockRouterNav: jest.Mock;
+    let up: jest.Mock;
 
     beforeEach(async () => {
       mockCancelUseCase = { execute: jest.fn().mockResolvedValue(undefined) };
@@ -1049,7 +1059,7 @@ describe('TrainingSessionPage', () => {
         elapsedSeconds: signal(0),
         clear: jest.fn(),
       };
-      mockRouterNav = jest.fn().mockResolvedValue(true);
+      up = jest.fn().mockResolvedValue(true);
 
       await TestBed.configureTestingModule({
         imports: [TrainingSessionPage],
@@ -1060,7 +1070,7 @@ describe('TrainingSessionPage', () => {
           { provide: ExerciseRepository, useValue: { getAll: jest.fn().mockResolvedValue([]) } },
           { provide: LogSetUseCase, useValue: { execute: jest.fn() } },
           { provide: CompleteSessionUseCase, useValue: { execute: jest.fn() } },
-          { provide: Router, useValue: { navigate: mockRouterNav } },
+          { provide: UpNavigationService, useValue: { up } },
           { provide: SessionRepository, useValue: { save: jest.fn(), addSetToSession: jest.fn(), getActive: jest.fn(), getById: jest.fn(), getSetsForSession: jest.fn().mockResolvedValue([]), getAllWorkedSetsForExercise: jest.fn().mockResolvedValue([]) } },
           { provide: PersonalRecordDetector, useValue: { detect: jest.fn().mockResolvedValue(null), isPR: jest.fn().mockReturnValue(false) } },
           { provide: EventBus, useValue: { publish: jest.fn(), subscribe: jest.fn(() => () => {}) } },
@@ -1136,7 +1146,7 @@ describe('TrainingSessionPage', () => {
       expect(mockCancelUseCase.execute).toHaveBeenCalledWith({ sessionId: 'session-1' });
       expect(mockRestTimer.cancel).toHaveBeenCalled();
       expect(mockStoreWithSession.clear).toHaveBeenCalled();
-      expect(mockRouterNav).toHaveBeenCalledWith(['/training']);
+      expect(up).toHaveBeenCalledWith();
     });
 
     it('cancelSession() shows toast and re-enables button on error', async () => {

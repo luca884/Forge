@@ -28,6 +28,7 @@ import { TrainingDayRepository } from '../../domain/training-day.repository';
 import { RoutineRepository } from '../../domain/routine.repository';
 import { SetActiveRoutineUseCase } from '../../domain/use-cases/set-active-routine.use-case';
 import { ToastService } from '@core/shared/ui/toast/toast.service';
+import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 
 @Component({
   selector: 'fg-routine-editor-page',
@@ -209,6 +210,7 @@ export class RoutineEditorPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly navigation = inject(UpNavigationService);
   private readonly createRoutine = inject(CreateRoutineUseCase);
   private readonly editRoutine = inject(EditRoutineUseCase);
   private readonly addTrainingDay = inject(AddTrainingDayUseCase);
@@ -296,7 +298,7 @@ export class RoutineEditorPage implements OnInit {
       await this.createRoutine.execute({ name, description: description || undefined });
     }
 
-    void this.router.navigate(['/routines']);
+    void this.navigation.up();
   }
 
   async addDay(): Promise<void> {
@@ -339,7 +341,7 @@ export class RoutineEditorPage implements OnInit {
     try {
       await this.deleteRoutineUseCase.execute(id);
       this.toast.success('Rutina eliminada');
-      void this.router.navigate(['/routines']);
+      void this.navigation.up();
     } catch {
       this.toast.error('No se pudo eliminar la rutina', 'Intentá de nuevo');
       this.deleting.set(false);
@@ -348,6 +350,6 @@ export class RoutineEditorPage implements OnInit {
   }
 
   back(): void {
-    void this.router.navigate(['/routines']);
+    void this.navigation.up();
   }
 }

@@ -25,7 +25,7 @@ describe('MealFormPage: editing', () => {
     setMoment(page, 'dinner');
     typeIn(page, 'Gramos', '75,5');
     await click(page, 'Guardar');
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${editDay}`);
     expect(await savedMeals()).toEqual([{
       ...riceMeal, day: editDay, meal: 'dinner', grams: 75.5, updatedAt: expect.any(Number),
     }]);
@@ -43,19 +43,19 @@ describe('MealFormPage: editing', () => {
     typeIn(page, 'Gramos', '90');
     await click(page, 'Guardar');
 
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${riceMeal.day}`);
     expect(await savedMeals()).toEqual([{ ...riceMeal, grams: 90, updatedAt: expect.any(Number) }]);
     expect(await foodCatalog().list()).toEqual([
       createFood({ ...rice, servingGrams: 30, servingLabel: '2 galletitas' }),
     ]);
   });
 
-  it('deletes only the meal and returns to health', async () => {
+  it('deletes only the meal and returns to the recorded day in Comidas', async () => {
     await seedCatalog(rice);
     await mealStorage().save(riceMeal);
     const page = await openCatalog(editMealUrl);
     await click(page, 'Borrar comida');
-    expect(currentUrl()).toBe('/health');
+    expect(currentUrl()).toBe(`/nutrition?day=${riceMeal.day}`);
     expect(await savedMeals()).toEqual([]);
     expect(await foodCatalog().list()).toEqual([createFood(rice)]);
   });
