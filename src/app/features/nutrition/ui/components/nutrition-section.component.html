@@ -39,7 +39,7 @@
           @for (entry of group.entries; track entry.id) {
             <li>
               <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']"
-                [queryParams]="{ day: day() === today ? null : day() }" class="block py-3 text-sm text-ink">
+                [queryParams]="{ day: dayQuery() }" class="block py-3 text-sm text-ink">
                 {{ mealRow(entry) }}
               </a>
             </li>

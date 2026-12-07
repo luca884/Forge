@@ -12,6 +12,7 @@ import { MEALS, totalNutrients, type Meal, type MealEntry } from '../../domain/m
 import { ListMealEntriesUseCase } from '../../domain/use-cases/list-meal-entries.use-case';
 import { MEAL_LABELS } from '../format/meal-format';
 import { formatConsumed, formatMealDay, formatMealRow } from '../format/nutrition-day-format';
+import { nutritionDayQuery } from '../nutrition-day-query';
 
 interface DaySummary {
   readonly consumed: string;
@@ -39,7 +40,7 @@ export class NutritionSectionComponent implements OnInit {
 
   protected readonly today = localDayId(new Date());
   protected readonly day = signal(this.today);
-  protected readonly dayQuery = computed(() => this.day() === this.today && this.pageHeading() ? null : this.day());
+  protected readonly dayQuery = computed(() => nutritionDayQuery(this.day(), this.today));
   protected readonly dayLabel = computed(() => formatMealDay(this.day(), this.today));
   protected readonly result = signal<DaySummary | 'error' | null>(null);
   protected readonly mealLabel = MEAL_LABELS;
@@ -66,7 +67,7 @@ export class NutritionSectionComponent implements OnInit {
     if (this.pageHeading()) {
       void this.router.navigate([], {
         relativeTo: this.route,
-        queryParams: { day: day === this.today ? null : day },
+        queryParams: { day: nutritionDayQuery(day, this.today) },
         replaceUrl: true,
       });
     } else {
