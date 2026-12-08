@@ -8,6 +8,7 @@ import type { WorkedSet } from '@features/training/domain/worked-set';
 import { assertNever } from '@core/shared/domain/tracking-type';
 import type { PreferredUnit } from '@features/profile/domain/value-objects/preferred-unit.vo';
 import type { WeightUnit } from '@core/shared/domain/weight-unit';
+import { formatPlates } from '@core/shared/ui/format-plates';
 import { DisplayWeightPipe } from '@core/shared/ui/pipes/display-weight.pipe';
 
 const displayWeight = new DisplayWeightPipe();
@@ -15,11 +16,6 @@ const displayWeight = new DisplayWeightPipe();
 /** Single source of truth for weight formatting: the same pipe the templates use. */
 function applyUnit(kg: number, unit: PreferredUnit): string {
   return displayWeight.transform(kg, unit);
-}
-
-/** "1 placa", "7 placas": a plates set is never converted to lb nor suffixed "kg" (D4). */
-function formatPlates(count: number): string {
-  return `${count} ${count === 1 ? 'placa' : 'placas'}`;
 }
 
 /**
