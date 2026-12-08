@@ -57,6 +57,16 @@ describe('EditRoutineUseCase', () => {
     expect(updated.id).toBe('r1');
   });
 
+  it.each([
+    ['  New desc  ', 'New desc'],
+    ['  \t  ', undefined],
+  ])('normalizes the description %j before saving', async (description, expected) => {
+    await repo.save(makeRoutine({ description: 'Original desc' }));
+    const updated = await useCase.execute({ id: 'r1', name: 'Renamed', description });
+    expect(updated.description).toBe(expected);
+    expect(await repo.getById('r1')).toEqual(updated);
+  });
+
   it('should preserve isActive and other fields when editing', async () => {
     repo.routines = [makeRoutine({ isActive: true })];
 

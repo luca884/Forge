@@ -97,6 +97,15 @@ describe('CreateRoutineUseCase', () => {
     expect(typeof routine.id).toBe('string');
   });
 
+  it.each([
+    ['  My desc  ', 'My desc'],
+    ['  \t  ', undefined],
+  ])('normalizes the description %j before saving', async (description, expected) => {
+    const routine = await useCase.execute({ name: 'Test', description });
+    expect(routine.description).toBe(expected);
+    expect(await repo.getById(routine.id)).toEqual(routine);
+  });
+
   it('should include optional description when provided', async () => {
     const routine = await useCase.execute({ name: 'Test', description: 'My desc' });
     expect(routine.description).toBe('My desc');

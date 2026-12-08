@@ -721,6 +721,11 @@ describe('TrainingHomePage', () => {
         expect(root().querySelector('[data-hero] [data-routine-description]')?.textContent?.trim()).toBe('Rutina de fuerza');
       });
 
+      it('A4: shows no description line for a legacy whitespace-only description', async () => {
+        await setup({ routine: { ...mockRoutine, description: '  \t  ' } });
+        expect(root().querySelector('[data-hero] [data-routine-description]')).toBeNull();
+      });
+
       it('A4: shows no description line when the routine has none', async () => {
         const { description: _description, ...withoutDescription } = mockRoutine;
         await setup({ routine: withoutDescription });

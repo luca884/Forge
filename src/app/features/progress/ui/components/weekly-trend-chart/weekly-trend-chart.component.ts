@@ -120,7 +120,7 @@ function buildChart(
     </section>
 
     <ng-template #bars let-chart="chart">
-      <div role="group" [attr.aria-label]="chart.ariaLabel" class="grid grid-cols-[44px_minmax(0,1fr)] gap-x-1.5">
+      <div class="grid grid-cols-[44px_minmax(0,1fr)] gap-x-1.5">
         <div class="flex flex-col justify-between h-[112px] -mt-[5px] mb-[5px] font-mono text-[10px] leading-[10px] text-ink-2 text-right">
           @for (tick of chart.ticks; track $index) {
             <span>{{ tick }}</span>
@@ -129,7 +129,7 @@ function buildChart(
         <div class="relative h-[102px] border-b border-ink">
           <span class="absolute inset-x-0 top-0 border-t border-dashed border-line"></span>
           <span class="absolute inset-x-0 top-[51px] border-t border-dashed border-line"></span>
-          <div class="absolute inset-0 grid grid-flow-col auto-cols-fr items-end gap-x-1.5">
+          <div role="group" [attr.aria-label]="chart.ariaLabel" class="absolute inset-0 grid grid-flow-col auto-cols-fr items-end gap-x-1.5">
             @for (bar of chart.bars; track bar.weekStart) {
               <!-- The whole column is the tap target, plus half the 6 px gap on each side (::after), so
                    a tap between bars never falls through. The chosen week gets a soft accent background. -->

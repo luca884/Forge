@@ -39,6 +39,17 @@ describe('WeeklyTrendChartComponent', () => {
     expect(el().textContent).toContain('Sesiones semanales');
   });
 
+  it('groups only the bar controls, leaving visible axis ticks and date labels outside', () => {
+    fixture.componentRef.setInput('points', points);
+    fixture.detectChanges();
+
+    const groups = Array.from(el().querySelectorAll('[role="group"]'));
+    expect(groups.map((group) => group.querySelectorAll('button[data-bar]').length)).toEqual([2, 2]);
+    expect(groups.map((group) => group.textContent?.trim())).toEqual(['', '']);
+    const labels = Array.from(el().querySelectorAll('span'), (label) => label.textContent?.trim());
+    expect(labels).toEqual(expect.arrayContaining(['500', '250', '0', '2', '1', '13/7', '20/7']));
+  });
+
   it('scales each bar against a round axis maximum', () => {
     fixture.componentRef.setInput('points', points);
     fixture.detectChanges();

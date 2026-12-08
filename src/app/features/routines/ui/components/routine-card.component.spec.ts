@@ -290,6 +290,11 @@ describe('RoutineCardComponent', () => {
       expect(rendered.map((r) => r.strip)).toEqual(scenarios.map((s) => s.codes));
     });
 
+    it('B4: conserva el número completo y separa el sufijo de una sigla que termina en dígito', () => {
+      const codes = ['D1', 'D10', 'D1-2'];
+      expect(renderedCodes(['Día 1', 'Día 10', 'Día 1'])).toEqual({ strip: codes, table: codes });
+    });
+
     it('B4: la misma lista da siempre las mismas siglas, sin importar el orden de los días', () => {
       expect(renderedCodes(['Push', 'Pull']).table).toEqual(renderedCodes(['Push', 'Pull']).table);
       expect(renderedCodes(['Pull', 'Push']).table).toEqual(['PUL', 'PUS']);
