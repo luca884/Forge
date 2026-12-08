@@ -427,7 +427,7 @@ export class ProfilePage implements OnInit {
         this.toastService.info('Todavía no hay series para exportar.');
         return;
       }
-      this.fileDownload.downloadCsv(`forge-historial-${localDateStamp(new Date())}.csv`, content);
+      await this.fileDownload.downloadCsv(`forge-historial-${localDateStamp(new Date())}.csv`, content);
     } catch (err) {
       this.toastService.error('No se pudo exportar el historial', err instanceof Error ? err.message : undefined);
     } finally {
@@ -442,8 +442,9 @@ export class ProfilePage implements OnInit {
     try {
       const content = await this.exportBackupUseCase.execute();
       const filename = `forge-respaldo-${localDateStamp(new Date())}.json`;
-      this.fileDownload.downloadJson(filename, content);
-      this.toastService.success('Respaldo exportado', filename);
+      if (await this.fileDownload.downloadJson(filename, content)) {
+        this.toastService.success('Respaldo exportado', filename);
+      }
     } catch (err) {
       this.toastService.error('No se pudo exportar el respaldo', err instanceof Error ? err.message : undefined);
     } finally {

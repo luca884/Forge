@@ -71,9 +71,9 @@ function makeFixture(opts: {
   const backupExportSpy = opts.backupExportSpy ?? jest.fn().mockResolvedValue('{"format":"forge-backup"}');
   const restoreSpy = opts.restoreSpy ?? jest.fn().mockResolvedValue(undefined);
   const reloadSpy = jest.fn();
-  const downloadJsonSpy = jest.fn();
+  const downloadJsonSpy = jest.fn().mockResolvedValue(true);
   const exportSpy = opts.exportSpy ?? jest.fn().mockResolvedValue({ content: '', rowCount: 0 });
-  const downloadSpy = jest.fn();
+  const downloadSpy = jest.fn().mockResolvedValue(true);
   const clearSpy = opts.clearSpy ?? jest.fn().mockResolvedValue(undefined);
   const setUnitSpy = opts.setUnitSpy ?? jest.fn().mockResolvedValue(undefined);
   const toastMock = opts.toastMock ?? { success: jest.fn(), error: jest.fn(), info: jest.fn() };
@@ -417,6 +417,50 @@ describe('ProfilePage', () => {
       await flush(fixture);
 
       expect(buttonByText(fixture, 'Permitir notificaciones')).toBeUndefined();
+    });
+  });
+
+  describe.each([
+    { exportName: 'historial', handler: 'onExportHistory', download: 'downloadSpy', exporting: 'exporting' },
+    { exportName: 'respaldo', handler: 'onExportBackup', download: 'downloadJsonSpy', exporting: 'exportingBackup' },
+  ] as const)('Datos — Compartir $exportName', ({ exportName, handler, download, exporting }) => {
+    it('espera la descarga y muestra el error sin anunciar éxito si falla', async () => {
+      const context = makeFixture({ exportSpy: jest.fn().mockResolvedValue({ content: 'serie\r\n', rowCount: 1 }) });
+      const { fixture, toastMock } = context;
+      await flush(fixture);
+      let rejectShare!: (error: Error) => void;
+      const pendingShare = new Promise<boolean>((_, reject) => { rejectShare = reject; });
+      // Keep the rejection handled even on the pre-fix path that ignores the download.
+      void pendingShare.catch(() => undefined);
+      context[download].mockReturnValue(pendingShare);
+
+      const exportingFile = fixture.componentInstance[handler]();
+      await Promise.resolve();
+      const busyDuringShare = fixture.componentInstance[exporting]();
+      const announcedDuringShare = toastMock.success.mock.calls.length;
+      rejectShare(new Error('Error sharing item'));
+      await exportingFile;
+
+      expect(toastMock.error).toHaveBeenCalledWith(`No se pudo exportar el ${exportName}`, 'Error sharing item');
+      expect(busyDuringShare).toBe(true);
+      expect(announcedDuringShare).toBe(0);
+      expect(toastMock.success).not.toHaveBeenCalled();
+      expect(fixture.componentInstance[exporting]()).toBe(false);
+    });
+
+    it('no muestra ningún aviso si se cancela el menú de compartir', async () => {
+      const context = makeFixture({ exportSpy: jest.fn().mockResolvedValue({ content: 'serie\r\n', rowCount: 1 }) });
+      const { fixture, toastMock } = context;
+      await flush(fixture);
+      context[download].mockResolvedValue(false);
+
+      await fixture.componentInstance[handler]();
+
+      expect(context[download]).toHaveBeenCalledTimes(1);
+      expect(toastMock.error).not.toHaveBeenCalled();
+      expect(toastMock.success).not.toHaveBeenCalled();
+      expect(toastMock.info).not.toHaveBeenCalled();
+      expect(fixture.componentInstance[exporting]()).toBe(false);
     });
   });
 
