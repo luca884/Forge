@@ -496,12 +496,12 @@ describe('TrainingHomePage', () => {
       await setup({ suggestedDay: { day: mockDay, reason: 'scheduled' } });
       const rows = Array.from(root().querySelectorAll<HTMLElement>('[data-plan-row]'));
       expect(rows).toHaveLength(2);
-      expect(rows[0].textContent).toContain('Sentadilla');
-      expect(rows[0].textContent).toContain('4 × 6–8');
-      expect(rows[0].textContent).toContain('100 kg × 7');
-      expect(rows[1].textContent).toContain('Peso muerto');
-      expect(rows[1].textContent).toContain('3 × 5');
-      expect(rows[1].textContent).toContain('—');
+      expect(rows[0]!.textContent).toContain('Sentadilla');
+      expect(rows[0]!.textContent).toContain('4 × 6–8');
+      expect(rows[0]!.textContent).toContain('100 kg × 7');
+      expect(rows[1]!.textContent).toContain('Peso muerto');
+      expect(rows[1]!.textContent).toContain('3 × 5');
+      expect(rows[1]!.textContent).toContain('—');
     });
 
     it('summarises the day in the hero footer ("7 series")', async () => {
@@ -549,13 +549,13 @@ describe('TrainingHomePage', () => {
       const rows = Array.from(root().querySelectorAll<HTMLElement>('[data-journal-row]'));
       expect(rows).toHaveLength(2);
       // Más reciente primero
-      expect(rows[0].textContent).toContain('Torso');
+      expect(rows[0]!.textContent).toContain('Torso');
       // A2: el volumen pasa por DisplayWeightPipe: punto decimal y sin separador de miles.
-      expect(rows[0].textContent).toContain('52 min · 2500 kg · 3 series');
-      expect(rows[0].textContent).toContain('PR ×2');
-      expect(rows[1].textContent).toContain('Piernas');
-      expect(rows[1].textContent).toContain('57 min · 500 kg · 1 serie');
-      expect(rows[1].textContent).not.toContain('PR');
+      expect(rows[0]!.textContent).toContain('52 min · 2500 kg · 3 series');
+      expect(rows[0]!.textContent).toContain('PR ×2');
+      expect(rows[1]!.textContent).toContain('Piernas');
+      expect(rows[1]!.textContent).toContain('57 min · 500 kg · 1 serie');
+      expect(rows[1]!.textContent).not.toContain('PR');
     });
 
     it('each "Diario" row opens its session, to see and correct it', async () => {
@@ -616,11 +616,12 @@ describe('TrainingHomePage', () => {
         });
         unitSignal.set('lb');
         fixture.detectChanges();
-        const rows = Array.from(root().querySelectorAll<HTMLElement>('[data-plan-row]'));
-        expect(rows[0].textContent).toContain('7 placas × 8');
-        expect(rows[0].textContent).not.toMatch(/\bkg\b|\blb\b/);
+        const [platesRow, kgRow] = Array.from(root().querySelectorAll<HTMLElement>('[data-plan-row]'));
+        if (!platesRow || !kgRow) throw new Error('Expected a plan row for each exercise');
+        expect(platesRow.textContent).toContain('7 placas × 8');
+        expect(platesRow.textContent).not.toMatch(/\bkg\b|\blb\b/);
         // The kg exercise next to it keeps following the preferred unit.
-        expect(rows[1].textContent).toContain('308.6 lb × 5');
+        expect(kgRow.textContent).toContain('308.6 lb × 5');
       });
 
       it('"Última vez" of a single plate reads "1 placa × reps"', async () => {
@@ -851,9 +852,12 @@ describe('TrainingHomePage', () => {
 
     it('with two sessions today, it shows the latest', async () => {
       const first = completedSession('s-am', localDay(), 'd-1', 30);
-      const second = completedSession('s-pm', localDay(), 'd-2', 45);
-      second.startedAt = new Date(first.startedAt.getTime() + 3 * 3_600_000);
-      second.endedAt = new Date(second.startedAt.getTime() + 45 * 60_000);
+      const startedAt = new Date(first.startedAt.getTime() + 3 * 3_600_000);
+      const second: Session = {
+        ...completedSession('s-pm', localDay(), 'd-2', 45),
+        startedAt,
+        endedAt: new Date(startedAt.getTime() + 45 * 60_000),
+      };
       await setup({ suggestedDay: { day: mockDay, reason: 'scheduled' }, sessions: [first, second] });
 
       expect(heroTitle()).toBe('Torso');

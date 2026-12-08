@@ -464,6 +464,11 @@ describe('TrainingSessionPage', () => {
   }
 
   const rowButtons = () => fixture.debugElement.queryAll(By.css('[data-exercise-row]'));
+  const rowAt = (index: number) => {
+    const row = rowButtons()[index];
+    if (!row) throw new Error(`Expected an exercise row at index ${index}`);
+    return row;
+  };
 
   it('lists every exercise as a row and expands only the focused one with its sets', async () => {
     await arrangeTwoExercises();
@@ -475,12 +480,13 @@ describe('TrainingSessionPage', () => {
     // Only ONE exercise card is rendered (the expanded one), right under its row.
     const sessionCards = fixture.debugElement.queryAll(By.css('fg-exercise-session-card'));
     expect(sessionCards.length).toBe(1);
-    expect(sessionCards[0].attributes['ng-reflect-expanded']).toBe('true');
+    expect(sessionCards[0]!.attributes['ng-reflect-expanded']).toBe('true');
     // Row and sets are one block: the card sits inside the same framed item, without its own header.
-    const items = fixture.debugElement.queryAll(By.css('[data-exercise-item]'));
-    expect(items[1].query(By.css('fg-exercise-session-card'))).not.toBeNull();
-    expect((items[1].nativeElement as HTMLElement).classList).toContain('border');
-    expect(sessionCards[0].componentInstance.embedded()).toBe(true);
+    const [, expandedItem] = fixture.debugElement.queryAll(By.css('[data-exercise-item]'));
+    if (!expandedItem) throw new Error('Expected a second exercise item');
+    expect(expandedItem.query(By.css('fg-exercise-session-card'))).not.toBeNull();
+    expect((expandedItem.nativeElement as HTMLElement).classList).toContain('border');
+    expect(sessionCards[0]!.componentInstance.embedded()).toBe(true);
   });
 
   it('initial focus is the first incomplete exercise', async () => {
@@ -491,7 +497,7 @@ describe('TrainingSessionPage', () => {
   it('tapping a row expands that exercise (edit a past one anytime)', async () => {
     await arrangeTwoExercises();
 
-    (rowButtons()[0].nativeElement as HTMLButtonElement).click();
+    (rowAt(0).nativeElement as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.focusedItem()?.exercise.id).toBe(completedId);
@@ -501,15 +507,15 @@ describe('TrainingSessionPage', () => {
   it('tapping the expanded row collapses it; logging stays possible after reopening', async () => {
     await arrangeTwoExercises();
 
-    (rowButtons()[1].nativeElement as HTMLButtonElement).click();
+    (rowAt(1).nativeElement as HTMLButtonElement).click();
     fixture.detectChanges();
 
     expect(rowButtons().map((r) => r.attributes['aria-expanded'])).toEqual(['false', 'false']);
     expect(fixture.debugElement.query(By.css('fg-exercise-session-card'))).toBeNull();
 
-    (rowButtons()[1].nativeElement as HTMLButtonElement).click();
+    (rowAt(1).nativeElement as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(rowButtons()[1].attributes['aria-expanded']).toBe('true');
+    expect(rowAt(1).attributes['aria-expanded']).toBe('true');
   });
 
   // --- S4: ordenar ejercicios durante la sesión (se guarda en la rutina, S2) ---

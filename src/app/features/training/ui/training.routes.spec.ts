@@ -5,7 +5,11 @@ import type { Route } from '@angular/router';
 import routes from './training.routes';
 
 describe('training routes', () => {
-  const child = (path: string): Route | undefined => routes[0].children?.find((r) => r.path === path);
+  const child = (path: string): Route | undefined => {
+    const [root] = routes;
+    if (!root) throw new Error('Expected a training root route');
+    return root.children?.find((r) => r.path === path);
+  };
 
   it('the session runs in focus mode, without the bottom nav', () => {
     expect(child('session')?.data?.['hideBottomNav']).toBe(true);

@@ -47,7 +47,7 @@ describe('PwaUpdateService', () => {
 
     const toasts = toast.toasts();
     expect(toasts).toHaveLength(1);
-    expect(toasts[0].action?.label).toBe('Actualizar');
+    expect(toasts[0]!.action?.label).toBe('Actualizar');
   });
 
   it('does not stack duplicate toasts when VERSION_READY fires twice', () => {
@@ -73,7 +73,9 @@ describe('PwaUpdateService', () => {
 
     service.start();
     versionUpdates.next(versionReady());
-    toast.toasts()[0].action!.handler();
+    const [updateToast] = toast.toasts();
+    if (!updateToast?.action) throw new Error('Expected an update toast with an action');
+    updateToast.action.handler();
     // the handler is fire-and-forget: let activateUpdate() settle before asserting
     await new Promise((resolve) => setTimeout(resolve, 0));
 

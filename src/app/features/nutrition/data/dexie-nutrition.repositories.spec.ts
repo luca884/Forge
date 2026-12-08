@@ -59,7 +59,7 @@ describe('Dexie nutrition repositories', () => {
 
   describe('foods', () => {
     it('lists the catalog ordered by name key and finds by id and by name key', async () => {
-      for (const [id, name] of [['f2', 'pollo'], ['f1', 'arroz'], ['f3', 'zanahoria']]) await foods.save(food(id, name));
+      for (const [id, name] of [['f2', 'pollo'], ['f1', 'arroz'], ['f3', 'zanahoria']] as const) await foods.save(food(id, name));
       expect((await foods.list()).map((f) => f.name)).toEqual(['arroz', 'pollo', 'zanahoria']);
       expect(await foods.get('f2')).toEqual(food('f2', 'pollo'));
       expect(await foods.get('nope')).toBeNull();

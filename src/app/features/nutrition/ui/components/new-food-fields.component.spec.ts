@@ -69,6 +69,7 @@ describe('NewFoodFieldsComponent', () => {
 
     ['Arroz', '130', '2,7', '28', '0,3'].forEach((value, index) => {
       const input = [...fields.root.querySelectorAll('input')][index];
+      if (!input) throw new Error(`Expected an input at index ${index}`);
       input.value = value;
       input.dispatchEvent(new Event('input'));
     });

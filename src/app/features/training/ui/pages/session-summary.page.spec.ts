@@ -424,13 +424,13 @@ describe('SessionSummaryPage', () => {
     expect(el.textContent).toContain('Ejercicio por ejercicio');
     const rows = Array.from(el.querySelectorAll<HTMLElement>('[data-exercise-row]'));
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('Sentadilla');
-    expect(rows[0].querySelector('[data-row-sets]')?.textContent?.trim()).toBe('2');
-    expect(rows[0].querySelector('[data-row-best]')?.textContent?.trim()).toBe('102.5 kg×7');
-    expect(rows[0].querySelector('[data-row-delta]')?.textContent?.trim()).toBe('+2.5 kg');
-    expect(rows[1].querySelector('[data-row-delta]')?.textContent?.trim()).toBe('igual');
+    expect(rows[0]!.textContent).toContain('Sentadilla');
+    expect(rows[0]!.querySelector('[data-row-sets]')?.textContent?.trim()).toBe('2');
+    expect(rows[0]!.querySelector('[data-row-best]')?.textContent?.trim()).toBe('102.5 kg×7');
+    expect(rows[0]!.querySelector('[data-row-delta]')?.textContent?.trim()).toBe('+2.5 kg');
+    expect(rows[1]!.querySelector('[data-row-delta]')?.textContent?.trim()).toBe('igual');
     // Sin sesión previa: no hay con qué comparar.
-    expect(rows[2].querySelector('[data-row-delta]')?.textContent?.trim()).toBe('—');
+    expect(rows[2]!.querySelector('[data-row-delta]')?.textContent?.trim()).toBe('—');
   });
 
   it('A5: shows the total reps of each exercise under its name, only for exercises with reps', async () => {

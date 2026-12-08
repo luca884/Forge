@@ -203,9 +203,14 @@ describe('LineChartComponent', () => {
 
     it('does not change the drawing: invisible points, only the latest one marked, same hover size', () => {
       const chart = render();
-      const dataset = chart.data.datasets[0] as { pointRadius: (ctx: { dataIndex: number }) => number; pointHoverRadius: number };
-      expect(dataset.pointRadius({ dataIndex: 0 })).toBe(0);
-      expect(dataset.pointRadius({ dataIndex: 1 })).toBe(4);
+      const dataset = chart.data.datasets[0];
+      if (!dataset || !('pointRadius' in dataset) || typeof dataset.pointRadius !== 'function' || !('pointHoverRadius' in dataset)) {
+        throw new Error('Expected a chart dataset with a point radius callback and hover radius');
+      }
+      // The component's callback only reads dataIndex, unlike the general Chart.js callback type.
+      const line = dataset as typeof dataset & { pointRadius: (ctx: { dataIndex: number }) => number };
+      expect(line.pointRadius({ dataIndex: 0 })).toBe(0);
+      expect(line.pointRadius({ dataIndex: 1 })).toBe(4);
       expect(dataset.pointHoverRadius).toBe(5);
     });
   });
