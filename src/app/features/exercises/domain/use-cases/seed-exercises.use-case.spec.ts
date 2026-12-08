@@ -41,7 +41,8 @@ class InMemoryExerciseRepository extends ExerciseRepository {
     return Promise.resolve(this.exercises.length);
   }
 
-  override delete(_id: string): Promise<void> {
+  override delete(id: string): Promise<void> {
+    this.exercises = this.exercises.filter((exercise) => exercise.id !== id);
     return Promise.resolve();
   }
 }
@@ -110,5 +111,43 @@ describe('SeedExercisesUseCase', () => {
     for (const group of expected) {
       expect(groups.has(group)).toBe(true);
     }
+  });
+
+  it('seeds the entire catalog when names are requested on an empty library', async () => {
+    await useCase.execute();
+    const catalog = await repo.getAll();
+    for (const { id } of catalog) await repo.delete(id);
+
+    await useCase.ensureForNames(new Set(['Sentadilla']));
+
+    expect((await repo.getAll()).map(({ name }) => name)).toEqual(catalog.map(({ name }) => name));
+  });
+
+  it('adds only requested catalog exercises missing by normalized name', async () => {
+    const own: Exercise = {
+      id: 'own',
+      name: ' sentadilla ',
+      muscleGroup: 'legs',
+      trackingType: 'weight-reps',
+      weightUnit: 'kg',
+      isCustom: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    await repo.save({ ...own });
+
+    await useCase.ensureForNames(new Set(['Sentadilla', ' pEsO mUeRtO ']));
+
+    const library = await repo.getAll();
+    expect(library.map(({ name }) => name)).toEqual([own.name, 'Peso muerto']);
+    expect(library[0]).toEqual(own);
+    expect(repo.saveCallCount).toBe(2);
+  });
+
+  it('adds nothing when no names are requested, even on an empty library', async () => {
+    await useCase.ensureForNames(new Set());
+
+    expect(await repo.getAll()).toEqual([]);
+    expect(repo.saveCallCount).toBe(0);
   });
 });

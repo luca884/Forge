@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Exercise } from '@features/exercises/domain/exercise.entity';
+import { Exercise, normalizeExerciseName } from '@features/exercises/domain/exercise.entity';
 import { ExerciseRepository } from '@features/exercises/domain/exercise.repository';
 import { SeedExercisesUseCase } from '@features/exercises/domain/use-cases/seed-exercises.use-case';
 import { Routine } from '@features/routines/domain/routine.entity';
@@ -62,7 +62,8 @@ export class ApplyRoutineTemplateUseCase {
     await this.seedExercises.ensureForNames(exerciseNames);
     const library = new Map<string, Exercise>();
     for (const exercise of await this.exerciseRepo.getAll()) {
-      if (!library.has(exercise.name)) library.set(exercise.name, exercise);
+      const name = normalizeExerciseName(exercise.name);
+      if (!library.has(name)) library.set(name, exercise);
     }
 
     const routine = await this.createRoutine.execute({ name: template.name });
@@ -72,7 +73,7 @@ export class ApplyRoutineTemplateUseCase {
 
       // A name that neither the existing library nor the catalog has is skipped.
       const resolved = templateDay.exercises.flatMap((spec) => {
-        const exercise = library.get(spec.name);
+        const exercise = library.get(normalizeExerciseName(spec.name));
         return exercise ? [{ exercise, spec }] : [];
       });
       if (resolved.length === 0) continue;

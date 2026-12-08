@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { generateUUID } from '@core/shared/utils/uuid';
-import { Exercise, MuscleGroup } from '../exercise.entity';
+import { Exercise, MuscleGroup, normalizeExerciseName } from '../exercise.entity';
 import { ExerciseRepository } from '../exercise.repository';
 
 interface SeedEntry {
@@ -78,14 +78,20 @@ export class SeedExercisesUseCase {
   }
 
   async ensureForNames(names: ReadonlySet<string>): Promise<void> {
+    if (names.size === 0) return;
+
     const library = await this.repo.getAll();
     if (library.length === 0) {
       return this.execute();
     }
 
-    const existingNames = new Set(library.map((exercise) => exercise.name));
+    const requestedNames = new Set(Array.from(names, normalizeExerciseName));
+    const existingNames = new Set(library.map((exercise) => normalizeExerciseName(exercise.name)));
     await this.saveEntries(
-      SEED_ENTRIES.filter((entry) => names.has(entry.name) && !existingNames.has(entry.name)),
+      SEED_ENTRIES.filter((entry) => {
+        const name = normalizeExerciseName(entry.name);
+        return requestedNames.has(name) && !existingNames.has(name);
+      }),
     );
   }
 
