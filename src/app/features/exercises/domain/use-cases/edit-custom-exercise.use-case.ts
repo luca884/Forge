@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Exercise, Equipment, MuscleGroup } from '../exercise.entity';
+import { Exercise, Equipment, MuscleGroup, normalizeExerciseName } from '../exercise.entity';
 import { ExerciseRepository } from '../exercise.repository';
 import { WeightUnit, normalizePlateWeightKg } from '@core/shared/domain/weight-unit';
 import { DuplicateExerciseNameError } from '../errors/duplicate-exercise-name.error';
@@ -31,8 +31,9 @@ export class EditCustomExerciseUseCase {
       throw new ExerciseNotFoundError(input.id);
     }
 
-    if (input.name !== undefined) {
-      const trimmedName = input.name.trim();
+    const { name } = input;
+    if (name !== undefined) {
+      const trimmedName = name.trim();
 
       if (trimmedName === '') {
         throw new ExerciseNameRequiredError();
@@ -40,9 +41,7 @@ export class EditCustomExerciseUseCase {
 
       const all = await this.repo.getAll();
       const duplicate = all.find(
-        (e) =>
-          e.id !== input.id &&
-          e.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+        (e) => e.id !== input.id && normalizeExerciseName(e.name) === normalizeExerciseName(name),
       );
       if (duplicate) {
         throw new DuplicateExerciseNameError(trimmedName);
