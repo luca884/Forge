@@ -91,6 +91,25 @@ class InMemoryExerciseRepository extends ExerciseRepository {
 }
 
 const LONG_AGO = new Date('2026-01-01T00:00:00Z');
+const FULL_BODY_LAYOUT = {
+  A: ['Sentadilla', 'Press de banca', 'Remo con barra', 'Plancha'],
+  B: ['Peso muerto', 'Press militar', 'Jalón al pecho', 'Zancadas'],
+  C: ['Prensa de piernas', 'Press de banca con mancuernas', 'Remo en polea baja', 'Abdominales'],
+};
+
+function ownExercise(name = 'Mi ejercicio'): Exercise {
+  return {
+    id: 'ex-own',
+    name,
+    muscleGroup: 'core',
+    trackingType: 'weight-reps',
+    weightUnit: 'plates',
+    plateWeightKg: 10,
+    isCustom: true,
+    createdAt: LONG_AGO,
+    updatedAt: LONG_AGO,
+  };
+}
 
 function routineRow(id: string, overrides: Partial<Routine> = {}): Routine {
   return { id, name: `Rutina ${id}`, isActive: false, createdAt: LONG_AGO, updatedAt: LONG_AGO, ...overrides };
@@ -124,7 +143,7 @@ describe('ApplyRoutineTemplateUseCase', () => {
 
   /** Day names -> exercise names of a routine, in stored order. */
   async function layoutOf(routineId: string): Promise<Record<string, string[]>> {
-    const names = new Map(exercises.rows.map((e) => [e.id, e.name]));
+    const names = new Map((await exercises.getAll()).map((e) => [e.id, e.name]));
     const layout: Record<string, string[]> = {};
     for (const day of await days.getByRoutineId(routineId)) {
       layout[day.name] = [...day.exercises]
@@ -152,7 +171,7 @@ describe('ApplyRoutineTemplateUseCase', () => {
       ],
     });
     useCase = TestBed.inject(ApplyRoutineTemplateUseCase);
-    // The library the app ships with; the one test that needs it empty clears it.
+    // Start with the seeded catalog unless a test needs a different library.
     await TestBed.inject(SeedExercisesUseCase).execute();
   });
 
@@ -161,11 +180,7 @@ describe('ApplyRoutineTemplateUseCase', () => {
 
     expect(routine.name).toBe('Full body');
     expect(routines.rows.map((r) => r.id)).toEqual([routine.id]);
-    expect(await layoutOf(routine.id)).toEqual({
-      A: ['Sentadilla', 'Press de banca', 'Remo con barra', 'Plancha'],
-      B: ['Peso muerto', 'Press militar', 'Jalón al pecho', 'Zancadas'],
-      C: ['Prensa de piernas', 'Press de banca con mancuernas', 'Remo en polea baja', 'Abdominales'],
-    });
+    expect(await layoutOf(routine.id)).toEqual(FULL_BODY_LAYOUT);
     expect(Object.keys(await layoutOf(routine.id))).toEqual(['A', 'B', 'C']);
   });
 
@@ -221,17 +236,7 @@ describe('ApplyRoutineTemplateUseCase', () => {
         routineRow('r-other', { description: 'otra' }),
       ],
       days: [dayRow('d-1', 'r-active', 'ex-own'), dayRow('d-2', 'r-other', 'ex-own')],
-      own: {
-        id: 'ex-own',
-        name: 'Mi ejercicio',
-        muscleGroup: 'core',
-        trackingType: 'weight-reps',
-        weightUnit: 'plates',
-        plateWeightKg: 10,
-        isCustom: true,
-        createdAt: LONG_AGO,
-        updatedAt: LONG_AGO,
-      },
+      own: ownExercise(),
     });
     const installed = existing();
     routines.rows = installed.routines;
@@ -249,22 +254,45 @@ describe('ApplyRoutineTemplateUseCase', () => {
     expect(routines.rows).toHaveLength(before.routines.length + 1);
   });
 
-  it('seeds the exercise library first when it is empty, so a new install gets its exercises', async () => {
+  it('seeds the entire catalog when the exercise library is empty', async () => {
+    const catalogNames = (await exercises.getAll()).map((exercise) => exercise.name);
     exercises.rows = [];
 
     const routine = await useCase.execute('full-body');
 
-    expect(exercises.rows.length).toBeGreaterThan(0);
-    expect((await layoutOf(routine.id))['A']).toEqual(['Sentadilla', 'Press de banca', 'Remo con barra', 'Plancha']);
+    expect((await exercises.getAll()).map((exercise) => exercise.name)).toEqual(catalogNames);
+    expect(await layoutOf(routine.id)).toEqual(FULL_BODY_LAYOUT);
   });
 
-  it('skips an exercise that is no longer in the library by name and still creates the routine', async () => {
-    exercises.rows = exercises.rows.filter((e) => e.name !== 'Plancha');
+  it('fills all days by adding only the template exercises to a library of custom exercises', async () => {
+    const own = ownExercise();
+    exercises.rows = [];
+    await exercises.save(own);
+    const before = { ...own };
 
     const routine = await useCase.execute('full-body');
 
-    expect((await layoutOf(routine.id))['A']).toEqual(['Sentadilla', 'Press de banca', 'Remo con barra']);
-    expect(routines.rows.map((r) => r.id)).toEqual([routine.id]);
+    expect(await layoutOf(routine.id)).toEqual(FULL_BODY_LAYOUT);
+    const library = await exercises.getAll();
+    expect(library.map((exercise) => exercise.name).sort()).toEqual(
+      [before.name, ...Object.values(FULL_BODY_LAYOUT).flat()].sort(),
+    );
+    expect(library.filter((exercise) => exercise.isCustom)).toEqual([before]);
+  });
+
+  it('reuses an exact name match even when it is a custom exercise', async () => {
+    const own = ownExercise('Sentadilla');
+    exercises.rows = [];
+    await exercises.save(own);
+    const before = { ...own };
+
+    const routine = await useCase.execute('full-body');
+
+    const library = await exercises.getAll();
+    expect(library.filter((exercise) => exercise.name === before.name)).toEqual([before]);
+    const [dayA] = await days.getByRoutineId(routine.id);
+    expect(dayA?.exercises[0]?.exerciseId).toBe(before.id);
+    expect(await layoutOf(routine.id)).toEqual(FULL_BODY_LAYOUT);
   });
 
   it('adds an exercise without targets when its tracking type cannot take the template target', async () => {

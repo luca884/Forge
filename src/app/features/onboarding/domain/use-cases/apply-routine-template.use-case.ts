@@ -37,7 +37,8 @@ function targetSetsFor(exercise: Exercise, spec: TemplateExercise): TargetSet[] 
 /**
  * Creates a routine from a starter template (S3, D1) using only the existing routines use cases.
  *
- * It only ever adds: a new routine, its days, and library exercises when the library is empty.
+ * It only ever adds: a new routine, its days, and catalog exercises. It seeds the full catalog
+ * when the library is empty, or just the missing template exercises otherwise.
  * Routines, days and exercises that already exist are never deleted nor modified (L29), and
  * `CreateRoutineUseCase` leaves the current active routine alone, activating the new one only
  * when none is (J6a.2).
@@ -57,9 +58,8 @@ export class ApplyRoutineTemplateUseCase {
       throw new RoutineTemplateNotFoundError(templateId);
     }
 
-    // A fresh install has no exercises until some screen seeds them; Primer uso is the first screen
-    // such a user sees. It does nothing when the library already has exercises.
-    await this.seedExercises.execute();
+    const exerciseNames = new Set(template.days.flatMap((day) => day.exercises.map((spec) => spec.name)));
+    await this.seedExercises.ensureForNames(exerciseNames);
     const library = new Map<string, Exercise>();
     for (const exercise of await this.exerciseRepo.getAll()) {
       if (!library.has(exercise.name)) library.set(exercise.name, exercise);
@@ -70,7 +70,7 @@ export class ApplyRoutineTemplateUseCase {
     for (const templateDay of template.days) {
       const day = await this.addTrainingDay.execute({ routineId: routine.id, name: templateDay.name });
 
-      // An exercise missing from the library by name (renamed or deleted) is skipped.
+      // A name that neither the existing library nor the catalog has is skipped.
       const resolved = templateDay.exercises.flatMap((spec) => {
         const exercise = library.get(spec.name);
         return exercise ? [{ exercise, spec }] : [];

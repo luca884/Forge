@@ -74,8 +74,24 @@ export class SeedExercisesUseCase {
       return;
     }
 
+    await this.saveEntries(SEED_ENTRIES);
+  }
+
+  async ensureForNames(names: ReadonlySet<string>): Promise<void> {
+    const library = await this.repo.getAll();
+    if (library.length === 0) {
+      return this.execute();
+    }
+
+    const existingNames = new Set(library.map((exercise) => exercise.name));
+    await this.saveEntries(
+      SEED_ENTRIES.filter((entry) => names.has(entry.name) && !existingNames.has(entry.name)),
+    );
+  }
+
+  private async saveEntries(entries: readonly SeedEntry[]): Promise<void> {
     const now = new Date();
-    for (const entry of SEED_ENTRIES) {
+    for (const entry of entries) {
       const exercise: Exercise = {
         id: generateUUID(),
         name: entry.name,
