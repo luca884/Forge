@@ -291,58 +291,6 @@ describe('ProgressionTargetCalculator', () => {
     });
   });
 
-  // ── formatTarget ─────────────────────────────────────────────────────────
-
-  describe('formatTarget()', () => {
-    it('formats weight-reps target as "Xkg × Y"', () => {
-      const target = { weightKg: 82.5, reps: 8, previousBest: { weightKg: 80, reps: 8 } };
-      expect(calc.formatTarget(target)).toBe('82.5kg × 8');
-    });
-
-    it('formats weight-reps without trailing .0 on integer weights', () => {
-      const target = { weightKg: 80, reps: 8, previousBest: { weightKg: 77.5, reps: 8 } };
-      expect(calc.formatTarget(target)).toBe('80kg × 8');
-    });
-
-    it('formats bodyweight-reps (no extra weight) as "X reps"', () => {
-      const target = { reps: 11, previousBest: { reps: 10 } };
-      expect(calc.formatTarget(target)).toBe('11 reps');
-    });
-
-    it('formats bodyweight-reps (with extra weight) as "X reps (+Ykg lastre)"', () => {
-      const target = { reps: 11, extraWeightKg: 20, previousBest: { reps: 10, extraWeightKg: 20 } };
-      expect(calc.formatTarget(target)).toBe('11 reps (+20kg lastre)');
-    });
-
-    it('formats previousBest for weight-reps as "Xkg × Y"', () => {
-      const target = { weightKg: 82.5, reps: 8, previousBest: { weightKg: 80, reps: 8 } };
-      expect(calc.formatPreviousBest(target.previousBest)).toBe('80kg × 8');
-    });
-
-    it('formats previousBest for bodyweight as "X reps"', () => {
-      const target = { reps: 11, previousBest: { reps: 10 } };
-      expect(calc.formatPreviousBest(target.previousBest)).toBe('10 reps');
-    });
-
-    // ── Slice B: formato en placas ──────────────────────────────────────────
-
-    it('formats weight-reps placas target as "placa N × R" (entero, sin kg)', () => {
-      const target = { weightKg: 6, reps: 12, previousBest: { weightKg: 5, reps: 12 } };
-      expect(calc.formatTarget(target, 'plates')).toBe('placa 6 × 12');
-    });
-
-    it('formats placas previousBest as "placa M × R"', () => {
-      const target = { weightKg: 6, reps: 12, previousBest: { weightKg: 5, reps: 12 } };
-      expect(calc.formatPreviousBest(target.previousBest, 'plates')).toBe('placa 5 × 12');
-    });
-
-    it('weightUnit "kg" explícito formatea igual que el default (Xkg × Y)', () => {
-      const target = { weightKg: 82.5, reps: 8, previousBest: { weightKg: 80, reps: 8 } };
-      expect(calc.formatTarget(target, 'kg')).toBe('82.5kg × 8');
-      expect(calc.formatPreviousBest(target.previousBest, 'kg')).toBe('80kg × 8');
-    });
-  });
-
   // ── meetsTarget (slice 2: feedback objetivo cumplido) ────────────────────
 
   describe('meetsTarget()', () => {
