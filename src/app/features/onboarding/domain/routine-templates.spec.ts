@@ -57,7 +57,7 @@ describe('ROUTINE_TEMPLATES', () => {
     expect(ROUTINE_TEMPLATES.map((t) => [t.name, t.summary])).toEqual([
       ['Torso / Pierna', '4 días · 4 ejercicios por día'],
       ['Full body', '3 días · ideal para empezar'],
-      ['Push / Pull / Piernas', '6 días · volumen alto'],
+      ['Push / Pull / Piernas', '3 días · volumen alto'],
     ]);
   });
 

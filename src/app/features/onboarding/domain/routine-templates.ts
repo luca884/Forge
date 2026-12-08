@@ -95,7 +95,7 @@ export const ROUTINE_TEMPLATES: readonly RoutineTemplate[] = [
   {
     id: 'push-pull-piernas',
     name: 'Push / Pull / Piernas',
-    summary: '6 días · volumen alto',
+    summary: '3 días · volumen alto',
     days: [
       {
         name: 'Push',

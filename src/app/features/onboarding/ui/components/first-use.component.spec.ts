@@ -89,7 +89,7 @@ describe('FgFirstUseComponent', () => {
     expect(rows).toEqual([
       { lines: ['Torso / Pierna', '4 días · 4 ejercicios por día'], label: 'Usar plantilla Torso / Pierna', visible: 'Usar' },
       { lines: ['Full body', '3 días · ideal para empezar'], label: 'Usar plantilla Full body', visible: 'Usar' },
-      { lines: ['Push / Pull / Piernas', '6 días · volumen alto'], label: 'Usar plantilla Push / Pull / Piernas', visible: 'Usar' },
+      { lines: ['Push / Pull / Piernas', '3 días · volumen alto'], label: 'Usar plantilla Push / Pull / Piernas', visible: 'Usar' },
     ]);
   });
 
