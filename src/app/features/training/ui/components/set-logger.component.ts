@@ -18,13 +18,12 @@ import { TargetSet } from '@features/routines/domain/target-set';
 import { WorkedSet } from '../../domain/worked-set';
 import { applySetEdit } from './set-edit.mapper';
 import { FgButtonComponent } from '@core/shared/ui';
-import { FgIconComponent } from '@core/shared/ui';
 import { FgWheelPickerComponent } from '@core/shared/ui';
 
 @Component({
   selector: 'fg-set-logger',
   standalone: true,
-  imports: [ReactiveFormsModule, FgButtonComponent, FgIconComponent, FgWheelPickerComponent],
+  imports: [ReactiveFormsModule, FgButtonComponent, FgWheelPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Solo el reseteo del <input type="number"> (sin flechas del navegador) y los
   // números grandes en mono; los colores salen de los tokens semánticos.
@@ -134,12 +133,6 @@ import { FgWheelPickerComponent } from '@core/shared/ui';
         }
       }
 
-      @if (lastSet() && !isEditing()) {
-        <div class="t-body-sm text-ink-2 mb-2.5 flex items-center gap-1.5">
-          <fg-icon name="history" [size]="12"></fg-icon>
-          <span class="font-mono tabular-nums">{{ lastSet() }}</span>
-        </div>
-      }
       @if (isEditing()) {
         <button fg-button
                 type="submit"
@@ -206,7 +199,6 @@ export class SetLoggerComponent implements OnInit {
   // ── Additive optional signal inputs (D-1 redesign, not breaking consumers) ─
   readonly setNumber = input<number | null>(null);
   readonly targetLabel = input<string>('');
-  readonly lastSet = input<string | null>(null);
   readonly state = input<'idle' | 'logged'>('idle');
   /** Additive prefill via TargetSet (CC-5: legacy prefillWeightKg/prefillReps remain as fallback). */
   readonly prefillTarget = input<TargetSet | null>(null);

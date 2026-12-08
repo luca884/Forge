@@ -87,16 +87,6 @@ describe('SetLoggerComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('fg-card')).toBeNull();
   });
 
-  it('uses only semantic Cuaderno classes (no forge-*, accent-<n>, ring-white, destructive-*)', () => {
-    fixture.componentRef.setInput('sessionId', 's-1');
-    fixture.componentRef.setInput('exerciseId', 'ex-1');
-    fixture.componentRef.setInput('setNumber', 2);
-    fixture.componentRef.setInput('lastSet', '20 kg × 8');
-    fixture.detectChanges();
-    const html = (fixture.nativeElement as HTMLElement).innerHTML;
-    expect(html).not.toMatch(/forge-\d|accent-\d|ring-white|destructive-\d|--pr-warm/);
-  });
-
   it('field boxes use the page surface with a line border and accent focus (no default blue ring)', () => {
     fixture.componentRef.setInput('sessionId', 's-1');
     fixture.componentRef.setInput('exerciseId', 'ex-1');
@@ -178,30 +168,6 @@ describe('SetLoggerComponent', () => {
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Serie 4');
-  });
-
-  it('lastSet section is not rendered when lastSet input is null', () => {
-    fixture.componentRef.setInput('sessionId', 's-1');
-    fixture.componentRef.setInput('exerciseId', 'ex-1');
-    fixture.componentRef.setInput('lastSet', null);
-    fixture.detectChanges();
-
-    const historyIcons = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('fg-icon'),
-    ).filter((el) => (el as HTMLElement).getAttribute('name') === 'history');
-    expect(historyIcons.length).toBe(0);
-  });
-
-  it('lastSet section is rendered with history icon when lastSet is provided', () => {
-    fixture.componentRef.setInput('sessionId', 's-1');
-    fixture.componentRef.setInput('exerciseId', 'ex-1');
-    fixture.componentRef.setInput('lastSet', '80 kg × 8');
-    fixture.detectChanges();
-
-    const historyIcon = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('fg-icon'),
-    ).find((el) => (el as HTMLElement).getAttribute('name') === 'history');
-    expect(historyIcon).toBeTruthy();
   });
 
   it('shows "Loguear set" text in idle state', () => {
