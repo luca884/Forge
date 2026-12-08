@@ -13,6 +13,8 @@ import { Exercise } from '@features/exercises/domain/exercise.entity';
 class StubTrainingDayRepository extends TrainingDayRepository {
   days: TrainingDay[] = [];
 
+  override async existsExerciseInAnyDay(_exerciseId: string): Promise<boolean> { return false; }
+
   override async getById(id: string): Promise<TrainingDay | null> {
     return this.days.find(d => d.id === id) ?? null;
   }

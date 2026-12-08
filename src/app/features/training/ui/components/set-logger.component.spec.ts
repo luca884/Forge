@@ -606,7 +606,7 @@ describe('SetLoggerComponent', () => {
       fixture.componentInstance.onSubmit();
 
       expect(captured).toHaveLength(1);
-      expect(captured[0].id).toBe('ws-9');
+      expect(captured[0]!.id).toBe('ws-9');
       expect((captured[0] as { reps: { value: number } }).reps.value).toBe(12);
       expect((captured[0] as { weight: { value: number } }).weight.value).toBe(100);
     });
@@ -685,7 +685,7 @@ describe('SetLoggerComponent', () => {
 
     it('el input de placas tiene step="1" (entero)', () => {
       setupPlates();
-      const input = (fixture.nativeElement as HTMLElement).querySelector(
+      const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
         'input[aria-label="Placas"]',
       );
       expect(input).toBeTruthy();
@@ -694,7 +694,7 @@ describe('SetLoggerComponent', () => {
 
     it('el input de placas tiene min="1"', () => {
       setupPlates();
-      const input = (fixture.nativeElement as HTMLElement).querySelector(
+      const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
         'input[aria-label="Placas"]',
       );
       expect(input).toBeTruthy();

@@ -69,6 +69,11 @@ describe('SessionDetailPage', () => {
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const cards = () => fixture.debugElement.queryAll(By.directive(ExerciseSessionCardComponent));
+  const cardAt = (index: number): ExerciseSessionCardComponent => {
+    const card = cards()[index];
+    if (!card) throw new Error(`Expected an exercise card at index ${index}`);
+    return card.componentInstance as ExerciseSessionCardComponent;
+  };
 
   beforeEach(() => {
     sets = [lift('a', 'ex-sq', 5, 100), lift('b', 'ex-dl', 20, 140), lift('c', 'ex-sq', 10, 105)];
@@ -99,19 +104,19 @@ describe('SessionDetailPage', () => {
     await render();
     sets = [lift('a', 'ex-sq', 5, 90), lift('b', 'ex-dl', 20, 140), lift('c', 'ex-sq', 10, 105)];
 
-    (cards()[0].componentInstance as ExerciseSessionCardComponent).setEdited.emit(lift('a', 'ex-sq', 5, 90));
+    cardAt(0).setEdited.emit(lift('a', 'ex-sq', 5, 90));
     await settle();
 
     expect(correct.edit).toHaveBeenCalledWith('s1', lift('a', 'ex-sq', 5, 90));
     expect(toast.success).toHaveBeenCalledWith('Serie corregida');
-    expect((cards()[0].componentInstance as ExerciseSessionCardComponent).loggedSets[0]).toEqual(lift('a', 'ex-sq', 5, 90));
+    expect(cardAt(0).loggedSets[0]).toEqual(lift('a', 'ex-sq', 5, 90));
   });
 
   it('a removed set is removed through the use case; an exercise left with no sets disappears (S2)', async () => {
     await render();
     sets = [lift('a', 'ex-sq', 5, 100), lift('c', 'ex-sq', 10, 105)];
 
-    (cards()[1].componentInstance as ExerciseSessionCardComponent).setRemoved.emit('b');
+    cardAt(1).setRemoved.emit('b');
     await settle();
 
     expect(correct.remove).toHaveBeenCalledWith('s1', 'b');
@@ -123,11 +128,11 @@ describe('SessionDetailPage', () => {
     correct.edit.mockRejectedValue(new Error('fallo DB'));
     await render();
 
-    (cards()[0].componentInstance as ExerciseSessionCardComponent).setEdited.emit(lift('a', 'ex-sq', 5, 90));
+    cardAt(0).setEdited.emit(lift('a', 'ex-sq', 5, 90));
     await settle();
 
     expect(toast.error).toHaveBeenCalledWith('No se pudo guardar la corrección', 'fallo DB');
-    expect((cards()[0].componentInstance as ExerciseSessionCardComponent).loggedSets[0]).toEqual(lift('a', 'ex-sq', 5, 100));
+    expect(cardAt(0).loggedSets[0]).toEqual(lift('a', 'ex-sq', 5, 100));
   });
 
   it('an unknown session says so', async () => {

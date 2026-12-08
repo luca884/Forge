@@ -6,6 +6,8 @@ import { TrainingDay } from '../training-day.entity';
 class StubTrainingDayRepository extends TrainingDayRepository {
   days: TrainingDay[] = [];
 
+  override async existsExerciseInAnyDay(_exerciseId: string): Promise<boolean> { return false; }
+
   override async getById(_id: string): Promise<TrainingDay | null> { return null; }
   override async getByRoutineId(_routineId: string): Promise<TrainingDay[]> { return this.days; }
   override async save(_day: TrainingDay): Promise<void> {}

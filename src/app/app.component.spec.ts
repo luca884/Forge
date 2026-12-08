@@ -89,7 +89,7 @@ describe('AppComponent Android Back', () => {
   async function pressBack(canGoBack: boolean) {
     await settle();
     expect(addListener).toHaveBeenCalledWith('backButton', expect.any(Function));
-    addListener.mock.calls[0][1]({ canGoBack });
+    addListener.mock.calls[0]![1]({ canGoBack });
     await settle();
   }
 

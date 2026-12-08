@@ -6,6 +6,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { TrainingDayEditorPage } from './training-day-editor.page';
 import {
   GetTrainingDayWithExercisesUseCase,
+  type ExerciseInDayView,
   type TrainingDayView,
 } from '../../domain/use-cases/get-training-day-with-exercises.use-case';
 import { EditTrainingDayUseCase } from '../../domain/use-cases/edit-training-day.use-case';
@@ -209,8 +210,8 @@ describe('TrainingDayEditorPage', () => {
       const set: TargetSet = { type: 'weight-reps', reps: 8, weightKg: 60 };
       const view = makeView({
         exercises: [
-          { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [set, set, set], trackingType: 'weight-reps' },
-          { exerciseId: 'ex-2', exerciseName: 'Row', order: 1, targetSets: [set], trackingType: 'weight-reps' },
+          { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [set, set, set], trackingType: 'weight-reps', weightUnit: 'kg' },
+          { exerciseId: 'ex-2', exerciseName: 'Row', order: 1, targetSets: [set], trackingType: 'weight-reps', weightUnit: 'kg' },
         ],
       });
       const { fixture } = makeFixture({ view });
@@ -223,7 +224,7 @@ describe('TrainingDayEditorPage', () => {
     it('resume en singular', async () => {
       const set: TargetSet = { type: 'weight-reps', reps: 8 };
       const view = makeView({
-        exercises: [{ exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [set], trackingType: 'weight-reps' }],
+        exercises: [{ exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [set], trackingType: 'weight-reps', weightUnit: 'kg' }],
       });
       const { fixture } = makeFixture({ view });
       await flush(fixture);
@@ -242,6 +243,8 @@ describe('TrainingDayEditorPage', () => {
             exerciseName: 'Bench Press',
             order: 0,
             targetSets: [],
+            trackingType: 'weight-reps',
+            weightUnit: 'kg',
           },
         ],
       });
@@ -261,6 +264,8 @@ describe('TrainingDayEditorPage', () => {
             exerciseName: '[Ejercicio eliminado]',
             order: 0,
             targetSets: [],
+            trackingType: 'weight-reps',
+            weightUnit: 'kg',
           },
         ],
       });
@@ -286,7 +291,7 @@ describe('TrainingDayEditorPage', () => {
     it('renders one fg-card holding the exercise table and no fg-empty-state when exercises exist', async () => {
       const view = makeView({
         exercises: [
-          { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [] },
+          { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [], trackingType: 'weight-reps', weightUnit: 'kg' },
         ],
       });
       const { fixture } = makeFixture({ view });
@@ -366,11 +371,13 @@ describe('TrainingDayEditorPage', () => {
     });
 
     it('remove exercise calls RemoveExerciseFromDayUseCase and reloads', async () => {
-      const ex = {
+      const ex: ExerciseInDayView = {
         exerciseId: 'ex-1',
         exerciseName: 'Squat',
         order: 0,
         targetSets: [],
+        trackingType: 'weight-reps',
+        weightUnit: 'kg',
       };
       const view = makeView({ exercises: [ex] });
       const { fixture, removeSpy, getDayViewSpy } = makeFixture({ view, dayId: 'd-1' });
@@ -401,6 +408,7 @@ describe('TrainingDayEditorPage', () => {
           targetSets: [],
           exerciseName: 'Press de banca',
           trackingType: 'weight-reps',
+          weightUnit: 'kg',
         },
       ],
     });
@@ -467,10 +475,10 @@ describe('TrainingDayEditorPage', () => {
     const w = (reps: number): TargetSet => ({ type: 'weight-reps', reps, weightKg: 50 });
     const view = makeView({
       exercises: [
-        { exerciseId: 'ex-1', exerciseName: 'Sentadilla', order: 0, targetSets: [w(6), w(7), w(8), w(8)], restSeconds: 180, trackingType: 'weight-reps' },
-        { exerciseId: 'ex-2', exerciseName: 'Peso muerto', order: 1, targetSets: [w(5), w(5), w(5)], trackingType: 'weight-reps' },
-        { exerciseId: 'ex-3', exerciseName: 'Plancha', order: 2, targetSets: [{ type: 'time', durationSec: 60 }, { type: 'time', durationSec: 60 }], trackingType: 'time' },
-        { exerciseId: 'ex-4', exerciseName: 'Remo ergómetro', order: 3, targetSets: [], trackingType: 'distance-time' },
+        { exerciseId: 'ex-1', exerciseName: 'Sentadilla', order: 0, targetSets: [w(6), w(7), w(8), w(8)], restSeconds: 180, trackingType: 'weight-reps', weightUnit: 'kg' },
+        { exerciseId: 'ex-2', exerciseName: 'Peso muerto', order: 1, targetSets: [w(5), w(5), w(5)], trackingType: 'weight-reps', weightUnit: 'kg' },
+        { exerciseId: 'ex-3', exerciseName: 'Plancha', order: 2, targetSets: [{ type: 'time', durationSec: 60 }, { type: 'time', durationSec: 60 }], trackingType: 'time', weightUnit: 'kg' },
+        { exerciseId: 'ex-4', exerciseName: 'Remo ergómetro', order: 3, targetSets: [], trackingType: 'distance-time', weightUnit: 'kg' },
       ],
     });
 
@@ -549,6 +557,7 @@ describe('TrainingDayEditorPage', () => {
           order: i,
           targetSets: [...c.sets],
           trackingType: c.trackingType,
+          weightUnit: 'kg',
         })),
       });
       const { fixture } = makeFixture({ view });
@@ -596,7 +605,7 @@ describe('TrainingDayEditorPage', () => {
   describe('placeholder del descanso', () => {
     const view = makeView({
       exercises: [
-        { exerciseId: 'ex-1', exerciseName: 'Sentadilla', order: 0, targetSets: [], trackingType: 'weight-reps' },
+        { exerciseId: 'ex-1', exerciseName: 'Sentadilla', order: 0, targetSets: [], trackingType: 'weight-reps', weightUnit: 'kg' },
       ],
     });
 
@@ -629,9 +638,9 @@ describe('TrainingDayEditorPage', () => {
   describe('S3: ordenar ejercicios arrastrando la manija', () => {
     const view = makeView({
       exercises: [
-        { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [], trackingType: 'weight-reps' },
-        { exerciseId: 'ex-2', exerciseName: 'Row', order: 1, targetSets: [], trackingType: 'weight-reps' },
-        { exerciseId: 'ex-3', exerciseName: 'Curl', order: 2, targetSets: [], trackingType: 'weight-reps' },
+        { exerciseId: 'ex-1', exerciseName: 'Squat', order: 0, targetSets: [], trackingType: 'weight-reps', weightUnit: 'kg' },
+        { exerciseId: 'ex-2', exerciseName: 'Row', order: 1, targetSets: [], trackingType: 'weight-reps', weightUnit: 'kg' },
+        { exerciseId: 'ex-3', exerciseName: 'Curl', order: 2, targetSets: [], trackingType: 'weight-reps', weightUnit: 'kg' },
       ],
     });
 

@@ -20,25 +20,29 @@ describe('ToastService', () => {
       service.show({ title: 'Hello' });
       const toasts = service.toasts();
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].title).toBe('Hello');
-      expect(toasts[0].kind).toBe('info');
+      expect(toasts[0]!.title).toBe('Hello');
+      expect(toasts[0]!.kind).toBe('info');
     });
 
     it('adds a toast with the explicit kind when provided', () => {
       service.show({ title: 'Saved', kind: 'success' });
       const toasts = service.toasts();
       expect(toasts).toHaveLength(1);
-      expect(toasts[0].kind).toBe('success');
+      expect(toasts[0]!.kind).toBe('success');
     });
 
     it('adds body when provided', () => {
       service.show({ title: 'Title', body: 'Some detail' });
-      expect(service.toasts()[0].body).toBe('Some detail');
+      const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
+      expect(toast.body).toBe('Some detail');
     });
 
     it('returns the id of the new toast', () => {
       const id = service.show({ title: 'Test' });
-      expect(service.toasts()[0].id).toBe(id);
+      const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
+      expect(toast.id).toBe(id);
     });
 
     it('assigns unique incrementing ids to successive toasts', () => {
@@ -58,12 +62,15 @@ describe('ToastService', () => {
       const handler = jest.fn();
       service.show({ title: 'Update', action: { label: 'Actualizar', handler } });
       const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
       expect(toast.action).toEqual({ label: 'Actualizar', handler });
     });
 
     it('leaves action undefined when omitted', () => {
       service.show({ title: 'Plain' });
-      expect(service.toasts()[0].action).toBeUndefined();
+      const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
+      expect(toast.action).toBeUndefined();
     });
   });
 
@@ -73,6 +80,7 @@ describe('ToastService', () => {
     it('creates a toast with kind=success', () => {
       service.success('Done', 'All good');
       const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
       expect(toast.kind).toBe('success');
       expect(toast.title).toBe('Done');
       expect(toast.body).toBe('All good');
@@ -83,6 +91,7 @@ describe('ToastService', () => {
     it('creates a toast with kind=error', () => {
       service.error('Failed', 'Try again');
       const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
       expect(toast.kind).toBe('error');
       expect(toast.title).toBe('Failed');
       expect(toast.body).toBe('Try again');
@@ -93,6 +102,7 @@ describe('ToastService', () => {
     it('creates a toast with kind=info', () => {
       service.info('FYI');
       const [toast] = service.toasts();
+      if (!toast) throw new Error('Expected a toast');
       expect(toast.kind).toBe('info');
       expect(toast.title).toBe('FYI');
     });

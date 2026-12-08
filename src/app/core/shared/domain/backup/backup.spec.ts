@@ -80,13 +80,13 @@ describe('backup codec', () => {
 
   it('reads version 1 and supplies empty activity and health tables', () => {
     const text = tampered((r) => {
-      r.version = 1;
-      delete r.data.activities;
-      delete r.data.activityTracks;
-      delete r.data.healthDaily;
-      delete r.data.bodyEntries;
-      delete r.data.foods;
-      delete r.data.mealEntries;
+      r['version'] = 1;
+      delete r['data'].activities;
+      delete r['data'].activityTracks;
+      delete r['data'].healthDaily;
+      delete r['data'].bodyEntries;
+      delete r['data'].foods;
+      delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] } });
@@ -94,11 +94,11 @@ describe('backup codec', () => {
 
   it('reads version 2 and supplies empty health and body tables, keeping its activities', () => {
     const text = tampered((r) => {
-      r.version = 2;
-      delete r.data.healthDaily;
-      delete r.data.bodyEntries;
-      delete r.data.foods;
-      delete r.data.mealEntries;
+      r['version'] = 2;
+      delete r['data'].healthDaily;
+      delete r['data'].bodyEntries;
+      delete r['data'].foods;
+      delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] } });
@@ -106,10 +106,10 @@ describe('backup codec', () => {
 
   it('reads version 3 and supplies an empty body table, keeping its health days', () => {
     const text = tampered((r) => {
-      r.version = 3;
-      delete r.data.bodyEntries;
-      delete r.data.foods;
-      delete r.data.mealEntries;
+      r['version'] = 3;
+      delete r['data'].bodyEntries;
+      delete r['data'].foods;
+      delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [], foods: [], mealEntries: [] } });
@@ -117,9 +117,9 @@ describe('backup codec', () => {
 
   it('reads version 4 and supplies empty food and meal tables, keeping its body entries', () => {
     const text = tampered((r) => {
-      r.version = 4;
-      delete r.data.foods;
-      delete r.data.mealEntries;
+      r['version'] = 4;
+      delete r['data'].foods;
+      delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [] } });
@@ -137,10 +137,10 @@ describe('backup codec', () => {
       updatedAt: 1793813400000,
     };
     const text = tampered((r) => {
-      r.version = 5;
-      delete r.data.foods[0].gtin;
-      delete r.data.foods[0].servingGrams;
-      delete r.data.foods[0].servingLabel;
+      r['version'] = 5;
+      delete r['data'].foods[0].gtin;
+      delete r['data'].foods[0].servingGrams;
+      delete r['data'].foods[0].servingLabel;
     });
     const backup = sampleBackup();
     expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood] } });
@@ -149,59 +149,59 @@ describe('backup codec', () => {
   it.each<[string, string]>([
     ['not JSON', 'esto no es json'],
     ['not an object', '[]'],
-    ['another format', tampered((r) => (r.format = 'otra-app'))],
-    ['no version', tampered((r) => delete r.version)],
-    ['a missing table', tampered((r) => delete r.data.sessions)],
-    ['missing activities in version 2', tampered((r) => delete r.data.activities)],
-    ['missing tracks in version 2', tampered((r) => (r.version = 2, delete r.data.activityTracks))],
-    ['missing health days in version 3', tampered((r) => (r.version = 3, delete r.data.healthDaily))],
-    ['missing health days in version 4', tampered((r) => delete r.data.healthDaily)],
-    ['missing body entries in version 4', tampered((r) => (r.version = 4, delete r.data.bodyEntries))],
-    ['missing foods in version 5', tampered((r) => delete r.data.foods)],
-    ['missing meal entries in version 5', tampered((r) => delete r.data.mealEntries)],
-    ['missing foods in version 6', tampered((r) => delete r.data.foods)],
-    ['missing meal entries in version 6', tampered((r) => delete r.data.mealEntries)],
-    ['a food without id', tampered((r) => delete r.data.foods[0].id)],
-    ['a food with an empty id', tampered((r) => (r.data.foods[0].id = ''))],
-    ['a meal entry without id', tampered((r) => delete r.data.mealEntries[0].id)],
-    ['a food with a barcode that fails its check digit', tampered((r) => (r.data.foods[0].gtin = '7790040000000'))],
-    ['a food with a barcode written with spaces', tampered((r) => (r.data.foods[0].gtin = '7790 0400 0000 1'))],
-    ['a food with a barcode that is not text', tampered((r) => (r.data.foods[0].gtin = 7790040000001))],
-    ['a food with a null barcode', tampered((r) => (r.data.foods[0].gtin = null))],
-    ['a food with serving grams at zero', tampered((r) => (r.data.foods[0].servingGrams = 0))],
-    ['a food with serving grams over the limit', tampered((r) => (r.data.foods[0].servingGrams = 10001))],
-    ['a food with a blank household measure', tampered((r) => (r.data.foods[0].servingLabel = '   '))],
-    ['a food with a household measure over 40 characters', tampered((r) => (r.data.foods[0].servingLabel = 'a'.repeat(41)))],
-    ['a food with a household measure but no serving grams', tampered((r) => delete r.data.foods[0].servingGrams)],
-    ['a meal entry with an empty id', tampered((r) => (r.data.mealEntries[0].id = ''))],
-    ['a body entry without id', tampered((r) => delete r.data.bodyEntries[0].id)],
-    ['a body entry with an empty id', tampered((r) => (r.data.bodyEntries[0].id = ''))],
-    ['a health day without id', tampered((r) => delete r.data.healthDaily[0].id)],
-    ['a health day with an empty id', tampered((r) => (r.data.healthDaily[0].id = ''))],
-    ['missing tracks primary key', tampered((r) => delete r.data.activityTracks[0].activityId)],
-    ['empty tracks primary key', tampered((r) => (r.data.activityTracks[0].activityId = ''))],
+    ['another format', tampered((r) => (r['format'] = 'otra-app'))],
+    ['no version', tampered((r) => delete r['version'])],
+    ['a missing table', tampered((r) => delete r['data'].sessions)],
+    ['missing activities in version 2', tampered((r) => delete r['data'].activities)],
+    ['missing tracks in version 2', tampered((r) => (r['version'] = 2, delete r['data'].activityTracks))],
+    ['missing health days in version 3', tampered((r) => (r['version'] = 3, delete r['data'].healthDaily))],
+    ['missing health days in version 4', tampered((r) => delete r['data'].healthDaily)],
+    ['missing body entries in version 4', tampered((r) => (r['version'] = 4, delete r['data'].bodyEntries))],
+    ['missing foods in version 5', tampered((r) => delete r['data'].foods)],
+    ['missing meal entries in version 5', tampered((r) => delete r['data'].mealEntries)],
+    ['missing foods in version 6', tampered((r) => delete r['data'].foods)],
+    ['missing meal entries in version 6', tampered((r) => delete r['data'].mealEntries)],
+    ['a food without id', tampered((r) => delete r['data'].foods[0].id)],
+    ['a food with an empty id', tampered((r) => (r['data'].foods[0].id = ''))],
+    ['a meal entry without id', tampered((r) => delete r['data'].mealEntries[0].id)],
+    ['a food with a barcode that fails its check digit', tampered((r) => (r['data'].foods[0].gtin = '7790040000000'))],
+    ['a food with a barcode written with spaces', tampered((r) => (r['data'].foods[0].gtin = '7790 0400 0000 1'))],
+    ['a food with a barcode that is not text', tampered((r) => (r['data'].foods[0].gtin = 7790040000001))],
+    ['a food with a null barcode', tampered((r) => (r['data'].foods[0].gtin = null))],
+    ['a food with serving grams at zero', tampered((r) => (r['data'].foods[0].servingGrams = 0))],
+    ['a food with serving grams over the limit', tampered((r) => (r['data'].foods[0].servingGrams = 10001))],
+    ['a food with a blank household measure', tampered((r) => (r['data'].foods[0].servingLabel = '   '))],
+    ['a food with a household measure over 40 characters', tampered((r) => (r['data'].foods[0].servingLabel = 'a'.repeat(41)))],
+    ['a food with a household measure but no serving grams', tampered((r) => delete r['data'].foods[0].servingGrams)],
+    ['a meal entry with an empty id', tampered((r) => (r['data'].mealEntries[0].id = ''))],
+    ['a body entry without id', tampered((r) => delete r['data'].bodyEntries[0].id)],
+    ['a body entry with an empty id', tampered((r) => (r['data'].bodyEntries[0].id = ''))],
+    ['a health day without id', tampered((r) => delete r['data'].healthDaily[0].id)],
+    ['a health day with an empty id', tampered((r) => (r['data'].healthDaily[0].id = ''))],
+    ['missing tracks primary key', tampered((r) => delete r['data'].activityTracks[0].activityId)],
+    ['empty tracks primary key', tampered((r) => (r['data'].activityTracks[0].activityId = ''))],
     ['a missing original table in version 1', tampered((r) => {
-      r.version = 1;
-      delete r.data.sessions;
-      delete r.data.activities;
-      delete r.data.activityTracks;
-      delete r.data.healthDaily;
-      delete r.data.bodyEntries;
-      delete r.data.foods;
-      delete r.data.mealEntries;
+      r['version'] = 1;
+      delete r['data'].sessions;
+      delete r['data'].activities;
+      delete r['data'].activityTracks;
+      delete r['data'].healthDaily;
+      delete r['data'].bodyEntries;
+      delete r['data'].foods;
+      delete r['data'].mealEntries;
     })],
-    ['a table that is not a list', tampered((r) => (r.data.routines = {}))],
-    ['a row that is not an object', tampered((r) => r.data.exercises.push('x'))],
-    ['a row without id', tampered((r) => delete r.data.routines[0].id)],
-    ['a row with an empty id', tampered((r) => (r.data.workedSets[0].id = ''))],
-    ['a missing required date', tampered((r) => delete r.data.sessions[0].startedAt)],
-    ['an invalid date', tampered((r) => (r.data.personalRecords[0].achievedAt = 'ayer'))],
-    ['an invalid optional date', tampered((r) => (r.data.sessions[0].endedAt = 42))],
-    ['an invalid export date', tampered((r) => (r.exportedAt = 'nunca'))],
-    ['a missing export date', tampered((r) => delete r.exportedAt)],
-    ['a null optional date', tampered((r) => (r.data.sessions[0].endedAt = null))],
-    ['version 0', tampered((r) => (r.version = 0))],
-    ['version as text', tampered((r) => (r.version = '1'))],
+    ['a table that is not a list', tampered((r) => (r['data'].routines = {}))],
+    ['a row that is not an object', tampered((r) => r['data'].exercises.push('x'))],
+    ['a row without id', tampered((r) => delete r['data'].routines[0].id)],
+    ['a row with an empty id', tampered((r) => (r['data'].workedSets[0].id = ''))],
+    ['a missing required date', tampered((r) => delete r['data'].sessions[0].startedAt)],
+    ['an invalid date', tampered((r) => (r['data'].personalRecords[0].achievedAt = 'ayer'))],
+    ['an invalid optional date', tampered((r) => (r['data'].sessions[0].endedAt = 42))],
+    ['an invalid export date', tampered((r) => (r['exportedAt'] = 'nunca'))],
+    ['a missing export date', tampered((r) => delete r['exportedAt'])],
+    ['a null optional date', tampered((r) => (r['data'].sessions[0].endedAt = null))],
+    ['version 0', tampered((r) => (r['version'] = 0))],
+    ['version as text', tampered((r) => (r['version'] = '1'))],
     ['an empty file', ''],
     ['a byte order mark before the JSON', '﻿' + serializeBackup(sampleBackup())],
   ])('rejects %s', (_case, text) => {
@@ -210,12 +210,12 @@ describe('backup codec', () => {
   });
 
   it('ignores tables it does not know', () => {
-    const parsed = parseBackup(tampered((r) => (r.data.otraTabla = [{ id: 'x' }])));
+    const parsed = parseBackup(tampered((r) => (r['data'].otraTabla = [{ id: 'x' }])));
     expect(Object.keys(parsed.data).sort()).toEqual([...BACKUP_TABLES].sort());
   });
 
   it('rejects a backup from a newer version of Forge with its own message', () => {
-    const text = tampered((r) => (r.version = 7));
+    const text = tampered((r) => (r['version'] = 7));
     expect(() => parseBackup(text)).toThrow(InvalidBackupError);
     expect(() => parseBackup(text)).toThrow('Este respaldo es de una versión más nueva de Forge. Actualizá la app y probá de nuevo.');
   });

@@ -11,7 +11,7 @@ import { APPEARANCE_STORAGE_KEY } from './appearance.service';
 function bootScript(): string {
   const indexHtml = readFileSync(resolve(__dirname, '../../../index.html'), 'utf8');
   const scripts = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
-  const script = scripts.find((code) => code.includes(APPEARANCE_STORAGE_KEY));
+  const script = scripts.find((code) => code?.includes(APPEARANCE_STORAGE_KEY));
   if (!script) throw new Error(`No inline script reads ${APPEARANCE_STORAGE_KEY} in index.html`);
   return script;
 }

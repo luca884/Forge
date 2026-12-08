@@ -70,10 +70,10 @@ describe('training-day.mapper', () => {
       const day = toTrainingDay(row);
 
       expect(day.exercises).toHaveLength(1);
-      expect(day.exercises[0].exerciseId).toBe('ex-1');
-      expect(day.exercises[0].order).toBe(0);
-      expect(day.exercises[0].targetSets).toHaveLength(1);
-      expect(day.exercises[0].targetSets[0]).toEqual(targetSet);
+      expect(day.exercises[0]!.exerciseId).toBe('ex-1');
+      expect(day.exercises[0]!.order).toBe(0);
+      expect(day.exercises[0]!.targetSets).toHaveLength(1);
+      expect(day.exercises[0]!.targetSets[0]).toEqual(targetSet);
     });
 
     it('should resolve targetSets to empty array when exercise.targetSets is undefined', () => {
@@ -83,7 +83,9 @@ describe('training-day.mapper', () => {
       const row = baseRow({ exercises });
       const day = toTrainingDay(row);
 
-      expect(day.exercises[0].targetSets).toEqual([]);
+      const [exercise] = day.exercises;
+      if (!exercise) throw new Error('Expected a mapped exercise');
+      expect(exercise.targetSets).toEqual([]);
     });
 
     it('should map optional restSeconds and note', () => {
@@ -93,8 +95,10 @@ describe('training-day.mapper', () => {
       const row = baseRow({ exercises });
       const day = toTrainingDay(row);
 
-      expect(day.exercises[0].restSeconds).toBe(90);
-      expect(day.exercises[0].note).toBe('Focus on form');
+      const [exercise] = day.exercises;
+      if (!exercise) throw new Error('Expected a mapped exercise');
+      expect(exercise.restSeconds).toBe(90);
+      expect(exercise.note).toBe('Focus on form');
     });
 
     it('should map optional label', () => {
@@ -134,6 +138,7 @@ describe('training-day.mapper', () => {
       });
       const row = toTrainingDayRow(day);
       const exRow = (row.exercises as ExerciseInDayRow[])[0];
+      if (!exRow) throw new Error('Expected a serialized exercise');
 
       expect(exRow.exerciseId).toBe('ex-2');
       expect(exRow.targetSets).toHaveLength(1);
@@ -146,6 +151,7 @@ describe('training-day.mapper', () => {
       });
       const row = toTrainingDayRow(day);
       const exRow = (row.exercises as ExerciseInDayRow[])[0];
+      if (!exRow) throw new Error('Expected a serialized exercise');
 
       expect(exRow.restSeconds).toBe(60);
       expect(exRow.note).toBe('slow');
@@ -192,7 +198,7 @@ describe('training-day.mapper', () => {
       expect(result.label).toBe('Upper');
       expect(result.exercises).toHaveLength(2);
 
-      const ex1 = result.exercises[0];
+      const ex1 = result.exercises[0]!;
       expect(ex1.exerciseId).toBe('ex-1');
       expect(ex1.order).toBe(0);
       expect(ex1.targetSets).toHaveLength(2);
@@ -200,7 +206,7 @@ describe('training-day.mapper', () => {
       expect(ex1.restSeconds).toBe(120);
       expect(ex1.note).toBe('Heavy day');
 
-      const ex2 = result.exercises[1];
+      const ex2 = result.exercises[1]!;
       expect(ex2.exerciseId).toBe('ex-2');
       expect(ex2.targetSets[0]).toEqual(timeTarget);
     });
@@ -212,8 +218,10 @@ describe('training-day.mapper', () => {
       const result = toTrainingDay(toTrainingDayRow(day));
 
       expect(result.label).toBeUndefined();
-      expect(result.exercises[0].restSeconds).toBeUndefined();
-      expect(result.exercises[0].note).toBeUndefined();
+      const [exercise] = result.exercises;
+      if (!exercise) throw new Error('Expected a round-tripped exercise');
+      expect(exercise.restSeconds).toBeUndefined();
+      expect(exercise.note).toBeUndefined();
     });
   });
 });
