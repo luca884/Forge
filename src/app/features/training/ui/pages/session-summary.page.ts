@@ -14,7 +14,7 @@ import { PersonalRecord } from '@features/progress/domain/entities/personal-reco
 import { FgButtonComponent, FgCardComponent, FgIconComponent, FgSkeletonComponent, ToastService } from '@core/shared/ui';
 import { ExerciseRepository } from '../../../exercises/domain/exercise.repository';
 import { TrainingDayRepository } from '../../../routines/domain/training-day.repository';
-import { formatPlates } from '../format-plates';
+import { formatPlates } from '@core/shared/ui/format-plates';
 
 /** Format elapsed seconds as MM:SS or H:MM:SS */
 function formatHMS(totalSeconds: number): string {

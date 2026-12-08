@@ -9,7 +9,7 @@ import { DisplayWeightPipe } from '@core/shared/ui/pipes/display-weight.pipe';
 import { PreferredUnit } from '@features/profile/domain/value-objects/preferred-unit.vo';
 import type { WeightUnit } from '@core/shared/domain/weight-unit';
 import { FgIconComponent } from '@core/shared/ui';
-import { formatPlates } from '../format-plates';
+import { formatPlates } from '@core/shared/ui/format-plates';
 
 @Component({
   selector: 'fg-pr-celebration',

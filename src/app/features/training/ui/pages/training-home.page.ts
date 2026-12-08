@@ -24,7 +24,7 @@ import { TrainingSessionStore } from '../services/training-session.store';
 import { SessionAlreadyInProgressError } from '../../domain/errors/session-already-in-progress.error';
 import { FgCardComponent, FgButtonComponent, FgIconComponent, ToastService } from '@core/shared/ui';
 import { DAYS_OF_WEEK, DayOfWeek } from '../../../routines/domain/value-objects/weekly-schedule';
-import { formatPlates } from '../format-plates';
+import { formatPlates } from '@core/shared/ui/format-plates';
 import { FgFirstUseComponent } from '@features/onboarding/ui/components/first-use.component';
 
 // ─── File-local types ─────────────────────────────────────────────────────────

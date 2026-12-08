@@ -12,7 +12,7 @@ import { DisplayWeightPipe } from '@core/shared/ui/pipes/display-weight.pipe';
 import { PreferredUnit } from '@features/profile/domain/value-objects/preferred-unit.vo';
 import { FgChipComponent } from '@core/shared/ui/chip/chip.component';
 import { FgIconComponent } from '@core/shared/ui';
-import { formatPlates } from '../format-plates';
+import { formatPlates } from '@core/shared/ui/format-plates';
 
 /** Two cells of a sheet row: the first holds the weight/distance/time, the second the reps/time. */
 type RowCells = [string, string];

@@ -43,7 +43,7 @@ import { FgIconComponent } from '@core/shared/ui';
 import { ToastService } from '@core/shared/ui';
 import { DisplayWeightPipe } from '@core/shared/ui/pipes/display-weight.pipe';
 import type { WeightUnit } from '@core/shared/domain/weight-unit';
-import { formatPlates } from '../format-plates';
+import { formatPlates } from '@core/shared/ui/format-plates';
 
 interface ExerciseWithData {
   exercise: Exercise;
