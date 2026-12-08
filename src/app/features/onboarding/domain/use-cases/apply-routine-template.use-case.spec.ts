@@ -280,8 +280,8 @@ describe('ApplyRoutineTemplateUseCase', () => {
     expect(library.filter((exercise) => exercise.isCustom)).toEqual([before]);
   });
 
-  it('reuses an exact name match even when it is a custom exercise', async () => {
-    const own = ownExercise('Sentadilla');
+  it.each(['Sentadilla', 'sentadilla', ' Sentadilla '])('reuses the custom exercise named %j', async (name) => {
+    const own = ownExercise(name);
     exercises.rows = [];
     await exercises.save(own);
     const before = { ...own };
@@ -289,9 +289,23 @@ describe('ApplyRoutineTemplateUseCase', () => {
     const routine = await useCase.execute('full-body');
 
     const library = await exercises.getAll();
-    expect(library.filter((exercise) => exercise.name === before.name)).toEqual([before]);
+    expect(library.filter((exercise) => exercise.name.trim().toLowerCase() === 'sentadilla')).toEqual([before]);
     const [dayA] = await days.getByRoutineId(routine.id);
     expect(dayA?.exercises[0]?.exerciseId).toBe(before.id);
+    expect(await layoutOf(routine.id)).toEqual({
+      ...FULL_BODY_LAYOUT,
+      A: [name, ...FULL_BODY_LAYOUT.A.slice(1)],
+    });
+  });
+
+  it('adds no exercises to the library when applying the same template again', async () => {
+    exercises.rows = [ownExercise()];
+    await useCase.execute('full-body');
+    const afterFirst = (await exercises.getAll()).map((exercise) => ({ ...exercise }));
+
+    const routine = await useCase.execute('full-body');
+
+    expect(await exercises.getAll()).toEqual(afterFirst);
     expect(await layoutOf(routine.id)).toEqual(FULL_BODY_LAYOUT);
   });
 

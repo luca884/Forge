@@ -43,3 +43,7 @@ export interface Exercise {
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
+
+export function normalizeExerciseName(name: string): string {
+  return name.trim().toLowerCase();
+}
