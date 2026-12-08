@@ -19,7 +19,7 @@ export class CreateRoutineUseCase {
     const routine: Routine = {
       id: generateUUID(),
       name: input.name,
-      description: input.description,
+      description: input.description?.trim() || undefined,
       isActive: activeRoutine === null,
       createdAt: now,
       updatedAt: now,

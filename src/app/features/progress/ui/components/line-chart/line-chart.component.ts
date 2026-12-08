@@ -1,7 +1,8 @@
 /**
  * <fg-line-chart> — chart adapter component (ADR-13, D-30, CC-18).
  *
- * IMPLEMENTATION: bare Chart.js via ElementRef<HTMLCanvasElement> + ngAfterViewInit.
+ * IMPLEMENTATION: bare Chart.js via ElementRef<HTMLCanvasElement>. AfterViewChecked rebinds the
+ * chart when the canvas changes; an effect repaints it when the theme or accent changes.
  * ng2-charts was NOT used: ng2-charts@6 requires @angular/cdk@^21 which is incompatible
  * with Angular 19.2. Per D-34/R2 fallback: bare chart.js only.
  *

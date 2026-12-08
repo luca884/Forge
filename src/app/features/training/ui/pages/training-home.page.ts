@@ -313,7 +313,7 @@ function formatTarget(sets: readonly TargetSet[]): string {
             </div>
             <span data-routine-card class="text-[13px] leading-[18px] text-ink-2 text-right">{{ activeRoutine()!.name }}</span>
           </div>
-          @if (activeRoutine()!.description) {
+          @if (activeRoutine()!.description?.trim()) {
             <p data-routine-description class="-mt-1 px-4 pb-2.5 text-[13px] leading-[18px] text-ink-2">{{ activeRoutine()!.description }}</p>
           }
 

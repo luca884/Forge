@@ -220,10 +220,9 @@ describe('SessionSummaryPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-total-unit]')?.textContent?.trim()).toBe('kg');
   });
 
-  it('A2: the volume total is converted to the preferred unit, with decimal point and no thousands separator', async () => {
+  it('A2: the volume total updates when the preferred unit changes, with decimal point and no thousands separator', async () => {
     // 2 × (100 kg × 10) = 2000 kg = 4409.2 lb
     await setup([makeWeightRepsSet('ws-1', 'ex-1', 100, 10), makeWeightRepsSet('ws-2', 'ex-1', 100, 10)]);
-    unitSignal.set('lb');
 
     fixture = TestBed.createComponent(SessionSummaryPage);
     fixture.detectChanges();
@@ -232,6 +231,12 @@ describe('SessionSummaryPage', () => {
     fixture.detectChanges();
 
     const totals = (fixture.nativeElement as HTMLElement).querySelector('[aria-label="Totales"]')!;
+    expect(totals.querySelectorAll('[data-total-value]')[1]?.textContent?.trim()).toBe('2000');
+    expect(totals.querySelector('[data-total-unit]')?.textContent?.trim()).toBe('kg');
+
+    unitSignal.set('lb');
+    fixture.detectChanges();
+
     expect(totals.querySelectorAll('[data-total-value]')[1]?.textContent?.trim()).toBe('4409.2');
     expect(totals.querySelector('[data-total-unit]')?.textContent?.trim()).toBe('lb');
     expect(totals.textContent).not.toContain('kg');

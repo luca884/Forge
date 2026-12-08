@@ -21,7 +21,7 @@ export class EditRoutineUseCase {
     const updated: Routine = {
       ...existing,
       name: input.name,
-      description: input.description,
+      description: input.description?.trim() || undefined,
       updatedAt: new Date(),
     };
 

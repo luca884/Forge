@@ -53,32 +53,23 @@ function currentDow(): DayOfWeek {
   return DOW_BY_JS_DAY[new Date().getDay()] as DayOfWeek;
 }
 
-/** "Torso A" -> "TA", "Día 1" -> "D1", "Piernas" -> "PI". */
-function dayCode(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0] ?? '';
-  const code = words.length > 1 ? first.charAt(0) + (words[1] ?? '').charAt(0) : first.slice(0, 2);
-  return code.toUpperCase();
-}
-
 /** Largo máximo de una sigla con letras: la columna de la tabla mide 28 px. */
 const MAX_DAY_CODE_LENGTH = 4;
 
 /**
- * Candidatas de sigla de un nombre, de la más corta a la más larga (hasta 4 letras): la base de
- * `dayCode` y, después, más letras del primer término con las iniciales de los demás
+ * Candidatas de sigla de un nombre, de la más corta a la más larga (hasta 4 letras):
+ * primero la base y, después, más letras del primer término con las iniciales de los demás
  * ("Push" -> PU, PUS, PUSH; "Torso A" -> TA, TOA, TORA; "Pecho y tríceps" -> PY, PYT, PEYT).
+ * Los términos numéricos se conservan enteros: "Día 10" -> D10.
  */
 function dayCodeLadder(name: string): readonly string[] {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0] ?? '';
-  const initials = words
-    .slice(1)
-    .map((word) => word.charAt(0))
-    .join('');
-  const ladder = [dayCode(name)];
+  const [first = '', ...rest] = name.trim().split(/\s+/).filter(Boolean);
+  const initials = rest.map((word) => /^\d+$/.test(word) ? word : word.charAt(0));
+  const base = initials.length > 0 ? first.charAt(0) + initials[0] : first.slice(0, 2);
+  const suffix = initials.join('');
+  const ladder = [base.toUpperCase()];
   for (let letters = 1; letters <= first.length; letters++) {
-    const candidate = (first.slice(0, letters) + initials).toUpperCase();
+    const candidate = (first.slice(0, letters) + suffix).toUpperCase();
     if (candidate.length > MAX_DAY_CODE_LENGTH) break;
     if (candidate.length > (ladder.at(-1) ?? '').length) ladder.push(candidate);
   }
@@ -148,8 +139,9 @@ function uniqueDayCodes(days: readonly TrainingDay[]): ReadonlyMap<string, strin
     ...labelled.map((day) => [day.id, day.label!.trim()] as const),
     ...dayClaims.map(({ id, claim }) => {
       const base = claimedCode(claim);
+      const separator = /\d$/.test(base) ? '-' : '';
       let code = base;
-      for (let n = 2; taken.has(code); n++) code = `${base}${n}`;
+      for (let n = 2; taken.has(code); n++) code = `${base}${separator}${n}`;
       taken.add(code);
       return [id, code] as const;
     }),
