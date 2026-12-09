@@ -208,6 +208,26 @@ export interface MealEntryRow {
   updatedAt: number;
 }
 
+/** Ajustes nutricionales: un solo registro por instalación (`id: 'me'`); los campos son los de `NutritionSettings`. */
+export interface NutritionSettingsRow {
+  id: 'me';
+  sex: 'male' | 'female';
+  /** Día AAAA-MM-DD. */
+  birthDate: string;
+  heightCm: number;
+  activityLevel: 'sedentary' | 'light' | 'moderate' | 'high' | 'very_high';
+  goal: 'lose' | 'maintain' | 'gain';
+  /** Solo cuando el objetivo es bajar. */
+  losePacePct?: 0.5 | 1;
+  proteinPerKg: number;
+  /** Metas pisadas a mano; ausente = usar la calculada. */
+  kcalOverride?: number;
+  proteinOverrideG?: number;
+  carbsOverrideG?: number;
+  fatOverrideG?: number;
+  updatedAt: number;
+}
+
 export class ForgeDatabase extends Dexie {
   profile!: Table<ProfileRow, string>;
   routines!: Table<RoutineRow, string>;
@@ -223,6 +243,7 @@ export class ForgeDatabase extends Dexie {
   bodyEntries!: Table<BodyEntryRow, string>;
   foods!: Table<FoodRow, string>;
   mealEntries!: Table<MealEntryRow, string>;
+  nutritionSettings!: Table<NutritionSettingsRow, string>;
 
   constructor() {
     super('forge');
@@ -279,6 +300,11 @@ export class ForgeDatabase extends Dexie {
     // como estaban.
     this.version(8).stores({
       foods: 'id, &nameKey, &gtin',
+    });
+
+    // v9 — solo agrega la tabla de ajustes nutricionales (un solo registro). Nada de lo anterior cambia.
+    this.version(9).stores({
+      nutritionSettings: 'id',
     });
   }
 }
