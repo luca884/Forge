@@ -228,6 +228,18 @@ export interface NutritionSettingsRow {
   updatedAt: number;
 }
 
+/** Informe de composición corporal (5 masas de Kerr); `id` es el día AAAA-MM-DD, uno por día. */
+export interface CompositionReportRow {
+  id: string;
+  adiposeKg: number;
+  muscleKg: number;
+  boneKg: number;
+  residualKg: number;
+  skinKg: number;
+  sumSixSkinfoldsMm: number | null;
+  updatedAt: number;
+}
+
 export class ForgeDatabase extends Dexie {
   profile!: Table<ProfileRow, string>;
   routines!: Table<RoutineRow, string>;
@@ -244,6 +256,7 @@ export class ForgeDatabase extends Dexie {
   foods!: Table<FoodRow, string>;
   mealEntries!: Table<MealEntryRow, string>;
   nutritionSettings!: Table<NutritionSettingsRow, string>;
+  compositionReports!: Table<CompositionReportRow, string>;
 
   constructor() {
     super('forge');
@@ -305,6 +318,11 @@ export class ForgeDatabase extends Dexie {
     // v9 — solo agrega la tabla de ajustes nutricionales (un solo registro). Nada de lo anterior cambia.
     this.version(9).stores({
       nutritionSettings: 'id',
+    });
+
+    // v10 — solo agrega la tabla de informes de composición corporal (uno por día). Nada de lo anterior cambia.
+    this.version(10).stores({
+      compositionReports: 'id',
     });
   }
 }
