@@ -78,6 +78,11 @@ describe('SavePlateFromEntriesUseCase', () => {
     expect((await run('Otro', ['m4', 'm3'])).items).toEqual([{ foodId: 'f1', grams: 150.3 }]);
   });
 
+  it('sums the stored grams first and rounds once at the end', async () => {
+    Object.assign(stored, { h1: entry('h1', 'f1', 0.125), h2: entry('h2', 'f1', 0.125) });
+    expect((await run('Mínimo', ['h1', 'h2'])).items).toEqual([{ foodId: 'f1', grams: 0.25 }]);
+  });
+
   it('names the entry whose food is no longer in the catalog and saves nothing', async () => {
     const attempt = run('Plato', ['m1', 'mx']);
     await expect(attempt).rejects.toThrow(new EntryFoodMissingError('Alimento gone'));

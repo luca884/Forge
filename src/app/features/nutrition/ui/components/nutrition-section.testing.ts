@@ -6,6 +6,7 @@ import { HealthDayRepository } from '@features/health/domain/health-day.reposito
 import { addDays } from '@features/health/domain/health-trend';
 import { localDayId } from '@features/health/domain/local-day';
 import { GetHealthDayUseCase } from '@features/health/domain/use-cases/get-health-day.use-case';
+import { DexieFoodRepository } from '../../data/dexie-food.repository';
 import { DexieMealEntryRepository } from '../../data/dexie-meal-entry.repository';
 import { createMealEntry, type MealEntry } from '../../domain/meal-entry.entity';
 import { MealEntryRepository } from '../../domain/meal-entry.repository';
@@ -24,6 +25,7 @@ export function setupSection(): void {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
+        DexieFoodRepository,
         { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
         { provide: HealthDayRepository, useClass: DexieHealthDayRepository },
         GetHealthDayUseCase,

@@ -34,19 +34,9 @@
         </div>
       </dl>
       <fg-day-targets [consumed]="data.totals" />
-      @for (group of data.groups; track group.meal) {
-        <h3 class="mt-3 text-sm font-medium text-ink">{{ mealLabel[group.meal] }}</h3>
-        <ul class="divide-y divide-line">
-          @for (entry of group.entries; track entry.id) {
-            <li>
-              <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']"
-                [queryParams]="{ day: dayQuery() }" class="block py-3 text-sm text-ink">
-                {{ mealRow(entry) }}
-              </a>
-            </li>
-          }
-        </ul>
-      } @empty {
+      @if (data.groups.length > 0) {
+        <fg-day-meals [groups]="data.groups" [dayQuery]="dayQuery()" [canSavePlates]="pageHeading()" />
+      } @else {
         <p class="mt-3 text-sm text-ink-2">Todavía no cargaste comidas este día.</p>
       }
     }
@@ -57,6 +47,9 @@
       </button>
       <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/foods">
         Mis alimentos
+      </a>
+      <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/plates">
+        Mis platos
       </a>
       <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/goals">
         Metas

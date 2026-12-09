@@ -15,7 +15,7 @@ let nextPickerId = 0;
   imports: [ReactiveFormsModule, FgButtonComponent],
   template: `
     <section class="grid gap-1" [attr.aria-labelledby]="labelId">
-      <h2 [id]="labelId" class="t-h2 text-ink">Alimento</h2>
+      <h2 [id]="labelId" class="t-h2 text-ink">{{ adding() ? 'Ingredientes' : 'Alimento' }}</h2>
       @if (shown(); as food) {
         <div role="status" class="grid gap-1 rounded-lg bg-accent-soft px-3 py-2 break-words">
           <span class="t-micro text-ink-2">Alimento elegido</span>
@@ -27,7 +27,7 @@ let nextPickerId = 0;
       }
       <button #opener type="button" fg-button variant="primary" aria-haspopup="dialog"
         [attr.aria-controls]="sheetId" (click)="open()">
-        {{ shown() ? 'Cambiar alimento' : 'Elegir alimento' }}
+        {{ adding() ? 'Agregar alimento' : shown() ? 'Cambiar alimento' : 'Elegir alimento' }}
       </button>
     </section>
 
@@ -85,9 +85,11 @@ let nextPickerId = 0;
             </div>
           }
         </div>
-        <button type="button" fg-button variant="secondary" (click)="startNewFood()">
-          No lo encuentro: cargar alimento nuevo
-        </button>
+        @if (!adding()) {
+          <button type="button" fg-button variant="secondary" (click)="startNewFood()">
+            No lo encuentro: cargar alimento nuevo
+          </button>
+        }
       </div>
     </dialog>
   `,
@@ -130,6 +132,8 @@ export class FoodPickerComponent {
   readonly foods = input.required<readonly Food[]>();
   // Parent-provided selection takes priority over the last tile picked here.
   readonly selection = input<Food | null>(null);
+  /** Para sumar varios alimentos a algo (un plato): no recuerda el último ni ofrece cargar uno nuevo. */
+  readonly adding = input(false);
   readonly chosen = output<Food>();
   readonly newFood = output<void>();
 
@@ -180,7 +184,7 @@ export class FoodPickerComponent {
   }
 
   protected choose(food: Food): void {
-    this.picked.set(food);
+    if (!this.adding()) this.picked.set(food);
     this.close();
     this.chosen.emit(food);
   }
