@@ -9,6 +9,15 @@ export interface TargetRow {
   /** Lo que falta, «Meta cumplida» o el exceso (nunca un número negativo). */
   readonly balance: string;
   readonly exceeded: boolean;
+  /** El consumido solo, sin la unidad. */
+  readonly used: string;
+  /** La meta: «de 150 g». */
+  readonly goal: string;
+  readonly unit: string;
+  /** Lo que falta o el exceso, sin signo ni unidad; vacío si la meta está cumplida. */
+  readonly amount: string;
+  /** Avance de 0 a 100 para la barra y el anillo (se queda en 100 al pasarse). */
+  readonly percent: number;
 }
 
 const METRICS = [
@@ -29,6 +38,11 @@ export function formatTargetRows(consumed: Nutrients, targets: NutritionTargets)
     return {
       label,
       progress: `${formatQuantity(done)} de ${formatQuantity(goal)} ${unit}`,
+      used: formatQuantity(done),
+      goal: `de ${formatQuantity(goal)} ${unit}`,
+      unit,
+      amount: left === 0 ? '' : formatQuantity(Math.abs(left)),
+      percent: goal > 0 ? Math.min(100, Math.max(0, (done / goal) * 100)) : 0,
       balance: left > 0 ? `Faltan ${formatQuantity(left)} ${unit}`
         : left < 0 ? `+${formatQuantity(-left)} ${unit} de más` : 'Meta cumplida',
       exceeded: left < 0,

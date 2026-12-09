@@ -3,9 +3,10 @@ import type { SavedPlate } from './saved-plate.entity';
 export abstract class SavedPlateRepository {
   /**
    * Guarda el plato; si ya había uno con ese `id`, lo reemplaza entero salvo el favorito: si el
-   * plato no lo nombra, queda el guardado (leído y escrito en la misma transacción).
+   * plato no lo nombra, queda el guardado (leído y escrito en la misma transacción). Devuelve el
+   * plato tal como quedó escrito, con el favorito conservado.
    */
-  abstract save(plate: SavedPlate): Promise<void>;
+  abstract save(plate: SavedPlate): Promise<SavedPlate>;
   abstract get(id: string): Promise<SavedPlate | null>;
   /** El plato cuyo nombre normalizado es `nameKey` (ver `savedPlateNameKey`), o null. */
   abstract findByNameKey(nameKey: string): Promise<SavedPlate | null>;

@@ -33,7 +33,7 @@ export class SaveFoodUseCase {
    * Al editar, lo que el pedido no menciona se toma de lo guardado: el formulario manda solo el
    * nombre y los valores cada 100 g, y reescribir la fila sin el código ni la porción del envase
    * los borraría sin que nadie lo pida. El favorito no se toma de acá: si el pedido no lo nombra,
-   * el repositorio conserva el guardado al escribir, y el alimento devuelto puede no traerlo.
+   * el repositorio conserva el guardado al escribir, y devuelve el alimento tal como quedó escrito.
    */
   async execute(input: SaveFoodInput): Promise<Food> {
     const stored = input.id === undefined ? null : await this.repo.get(input.id);
@@ -49,7 +49,6 @@ export class SaveFoodUseCase {
       const sameGtin = await this.repo.findByGtin(food.gtin);
       if (sameGtin !== null && sameGtin.id !== food.id) throw new DuplicateFoodBarcodeError();
     }
-    await this.repo.save(food);
-    return food;
+    return this.repo.save(food);
   }
 }

@@ -50,7 +50,7 @@ describe('Comidas: consumido / meta / falta', () => {
     await click(page, previousDay);
 
     expect(targetRows(page)[0]).toEqual(['Calorías', '0 de 2.759 kcal', 'Faltan 2.759 kcal']);
-    expect(view(page).textContent).toContain('0 kcal · P 0 g · C 0 g · G 0 g');
+    expect(targetRows(page).map(([, progress]) => progress)).toEqual(['0 de 2.759 kcal', '0 de 144 g', '0 de 373 g', '0 de 77 g']);
     await click(page, nextDay);
     expect(targetRows(page)[0]?.[2]).toBe('Faltan 1.259 kcal');
   });

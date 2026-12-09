@@ -25,7 +25,7 @@ describe('Comidas: platos agrupados', () => {
       'Arroz · 200 g · 260 kcal', 'Pollo · 150 g · 247,5 kcal',
     ]);
     expect(rows(page)).toEqual(['Arroz · 200 g · 260 kcal', 'Pollo · 150 g · 247,5 kcal', 'Yogur · 100 g · 60 kcal']);
-    expect(view(page).querySelector('dl')?.textContent).toContain('567,5 kcal · P 54,9 g · C 61 g · G 9 g');
+    expect(view(page).textContent).toContain('567,5 kcal · P 54,9 g · C 61 g · G 9 g');
     expect(view(page).querySelector('li a[href="/nutrition/meals/e1/edit"]')).not.toBeNull();
     // Embebida en Salud no puede guardar platos: ahí el grupo se ve, pero sin esas acciones.
     expect(text(page)).not.toContain('Guardar como plato');

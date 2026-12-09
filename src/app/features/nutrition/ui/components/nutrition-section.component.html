@@ -6,55 +6,39 @@
   @if (pageHeading()) {
     <fg-page-header title="Comidas" leadingIcon="chevron-left" (leadingClick)="back()" />
   }
-  <div [class.px-4]="pageHeading()" [class.pt-3]="pageHeading()" [class.pb-6]="pageHeading()">
-  <fg-card>
-    @if (!pageHeading()) {
-      <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
-    }
-    <div class="mt-2 flex items-center justify-between gap-2">
-      <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-left"
-        aria-label="Día anterior" (click)="moveDay(-1)"></button>
-      <span class="text-sm font-medium text-ink" aria-live="polite">{{ dayLabel() }}</span>
-      <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-right"
-        aria-label="Día siguiente" [disabled]="day() === today" (click)="moveDay(1)"></button>
+  <div class="grid gap-6" [class.px-4]="pageHeading()" [class.pt-3]="pageHeading()" [class.pb-6]="pageHeading()">
+    <div>
+      @if (!pageHeading()) {
+        <h2 id="nutrition-title" class="font-semibold text-ink">Comidas</h2>
+      }
+      <div class="mt-2 flex items-center justify-between gap-2" role="group" aria-label="Cambiar de día">
+        <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-left"
+          aria-label="Día anterior" (click)="moveDay(-1)"></button>
+        <span class="text-sm font-medium text-ink" aria-live="polite">{{ dayLabel() }}</span>
+        <button type="button" fg-button size="sm" variant="secondary" leadingIcon="chevron-right"
+          aria-label="Día siguiente" [disabled]="day() === today" (click)="moveDay(1)"></button>
+      </div>
     </div>
 
     @let data = result();
     @if (data === 'error') {
-      <p role="alert" class="mt-3 text-sm text-danger">No se pudieron cargar las comidas.</p>
+      <p role="alert" class="text-sm text-danger">No se pudieron cargar las comidas.</p>
     } @else if (data) {
-      <dl class="mt-3 grid gap-2 text-sm">
-        <div>
-          <dt class="text-xs text-ink-2">Consumido</dt>
-          <dd class="font-mono text-ink">{{ data.consumed }}</dd>
-        </div>
-        <div>
-          <dt class="text-xs text-ink-2">Calorías quemadas (Health Connect)</dt>
-          <dd class="font-mono text-ink">{{ data.burned }}</dd>
-        </div>
-      </dl>
-      <fg-day-targets [consumed]="data.totals" />
-      @if (data.groups.length > 0) {
-        <fg-day-meals [groups]="data.groups" [dayQuery]="dayQuery()" [canSavePlates]="pageHeading()" />
-      } @else {
-        <p class="mt-3 text-sm text-ink-2">Todavía no cargaste comidas este día.</p>
-      }
+      <fg-day-targets [consumed]="data.totals" [heading]="consumedHeading()" [burned]="data.burned" [water]="water(data.waterMl)" />
+      <fg-quick-add [day]="day()" [dayLabel]="dayLabel()" [waterMl]="data.waterMl" (changed)="onQuickChange($event)" />
+      <fg-day-meals [groups]="data.groups" [suggested]="suggested()" [highlight]="highlight()" [dayQuery]="dayQuery()"
+        [canSavePlates]="pageHeading()" />
     }
 
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-      <button type="button" fg-button size="sm" routerLink="/nutrition/meals/new" [queryParams]="{ day: dayQuery() }">
+    <div class="grid gap-2">
+      <button type="button" fg-button routerLink="/nutrition/meals/new" [queryParams]="{ day: dayQuery() }" leadingIcon="plus">
         Agregar comida
       </button>
-      <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/foods">
-        Mis alimentos
-      </a>
-      <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/plates">
-        Mis platos
-      </a>
-      <a class="inline-flex h-9 items-center px-3 text-sm text-ink-2 underline touch-target" routerLink="/nutrition/goals">
-        Metas
-      </a>
+      <div class="grid grid-cols-3 gap-2 max-[340px]:grid-cols-1">
+        <a class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-ink-2 bg-surface px-2 text-[13px] font-semibold text-ink" routerLink="/nutrition/foods">Mis alimentos</a>
+        <a class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-ink-2 bg-surface px-2 text-[13px] font-semibold text-ink" routerLink="/nutrition/plates">Mis platos</a>
+        <a class="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-ink-2 bg-surface px-2 text-[13px] font-semibold text-ink" routerLink="/nutrition/goals">Metas</a>
+      </div>
     </div>
-  </fg-card>
-</div>
+  </div>
 </section>

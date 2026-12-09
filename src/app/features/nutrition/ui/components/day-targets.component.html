@@ -1,0 +1,38 @@
+<section aria-labelledby="day-consumed-title" [attr.aria-busy]="targets() === null">
+  <h2 id="day-consumed-title" class="t-h2 mb-2 text-ink">{{ heading() }}</h2>
+  @let current = targets();
+  @if (current === 'error') {
+    <p role="alert" class="text-sm text-danger">No se pudieron cargar las metas.</p>
+  } @else if (current !== null) {
+    @if (current.status === 'targets') {
+      <fg-kcal-card [row]="rows()[0]!">
+        <fg-day-extras [burned]="burned()" [water]="water()" />
+      </fg-kcal-card>
+      <div role="list" aria-label="Metas del día" class="mt-2 grid grid-cols-3 gap-2 max-[340px]:grid-cols-1">
+        @for (row of rows().slice(1); track row.label) {
+          <fg-macro-card [row]="row" />
+        }
+      </div>
+    } @else {
+      <div class="rounded-lg border border-line bg-surface p-4 text-sm">
+        <p class="text-xs text-ink-2">Consumido</p>
+        <p class="font-mono text-ink">{{ consumedText() }}</p>
+        <fg-day-extras [burned]="burned()" [water]="water()" />
+        @switch (current.status) {
+          @case ('not-configured') {
+            <p class="mt-3 text-ink-2">Configurá tus metas para ver cuánto te falta.</p>
+            <a class="inline-flex h-9 items-center text-accent-ink underline touch-target" routerLink="/nutrition/goals">Configurar metas</a>
+          }
+          @case ('missing-weight') {
+            <p class="mt-3 text-ink-2">Registrá tu peso para ver cuánto te falta.</p>
+            <a class="inline-flex h-9 items-center text-accent-ink underline touch-target" routerLink="/health/body/new">Registrar mi peso</a>
+          }
+          @case ('invalid-profile') {
+            <p class="mt-3 text-ink-2">Revisá tus datos para ver cuánto te falta.</p>
+            <a class="inline-flex h-9 items-center text-accent-ink underline touch-target" routerLink="/nutrition/goals">Corregir metas</a>
+          }
+        }
+      </div>
+    }
+  }
+</section>

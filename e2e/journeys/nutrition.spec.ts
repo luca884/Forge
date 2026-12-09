@@ -32,6 +32,13 @@ async function exportBackup(page: Page): Promise<{
 }
 
 const meals = (page: Page) => page.locator('fg-nutrition-section');
+
+/** Los momentos arrancan plegados salvo el sugerido por la hora: se abren todos para leer sus filas. */
+async function expandMoments(page: Page): Promise<void> {
+  const toggle = meals(page).getByRole('button', { name: /^(Expandir|Contraer) todo$/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.textContent())?.trim() === 'Expandir todo') await toggle.click();
+}
 const chosenFood = (page: Page) => page.locator('fg-food-picker').getByRole('status');
 
 const barcode = (page: Page) => page.getByLabel('Código de barras');
@@ -86,7 +93,8 @@ test.describe('J27 — Comidas por gramos', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(page).toHaveURL('/nutrition');
-    await expect(meals(page).getByText('Almuerzo')).toBeVisible();
+    await expandMoments(page);
+    await expect(meals(page).getByRole('button', { name: /^Almuerzo/ })).toHaveAttribute('aria-expanded', 'true');
     await expect(meals(page).getByText('Arroz blanco cocido · 50 g · 65 kcal')).toBeVisible();
     await expect(meals(page).getByText('65 kcal · P 1,4 g · C 14 g · G 0,2 g', { exact: true })).toBeVisible();
   });
@@ -104,6 +112,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(page.getByText('Aporta: 165 kcal · P 31 g · C 0 g · G 3,6 g')).toBeVisible();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(meals(page).getByText('Pollo · 100 g · 165 kcal')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
@@ -130,6 +139,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await chooseFood(page, 'Arroz');
     await page.getByLabel('Gramos').fill('100');
     await page.getByRole('button', { name: 'Guardar' }).click();
+    await expandMoments(page);
     await expect(meals(page).getByText('Arroz · 100 g · 130 kcal')).toBeVisible();
 
     await page.goto('/nutrition/foods');
@@ -139,10 +149,11 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(page.getByText('200 kcal · P 2,7 g · C 28 g · G 0,3 g cada 100 g')).toBeVisible();
 
     await page.goto('/health');
+    await expandMoments(page);
     await expect(meals(page).getByText('Arroz · 100 g · 130 kcal')).toBeVisible();
 
     await meals(page).getByRole('button', { name: 'Día anterior' }).click();
-    await expect(meals(page).getByText('Ayer')).toBeVisible();
+    await expect(meals(page).getByRole('group', { name: 'Cambiar de día' }).getByText('Ayer')).toBeVisible();
     await expect(meals(page).getByText('Todavía no cargaste comidas este día.')).toBeVisible();
     await meals(page).getByRole('button', { name: 'Día siguiente' }).click();
     await expect(meals(page).getByRole('button', { name: 'Día siguiente' })).toBeDisabled();
@@ -181,6 +192,7 @@ test.describe('J28 — Porciones del envase', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await meals(page).getByRole('link', { name: 'Ketchup · 50 g · 66,7 kcal' }).click();
     await expect(page.getByText(summary)).toBeVisible();
     await expect(grams).toHaveValue('50');
@@ -218,6 +230,7 @@ test.describe('J28 — Porciones del envase', () => {
 
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(meals(page).getByText('Galletitas de agua · 15 g · 50 kcal')).toBeVisible();
   });
 });
@@ -302,6 +315,7 @@ test.describe('J29 — El código de barras del envase', () => {
 
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(meals(page).getByText('Galletitas de agua (Vento) · 80 g · 336 kcal')).toBeVisible();
 
     await page.goto('/nutrition/meals/new');
@@ -406,6 +420,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await expect(page.getByLabel('Nombre')).toHaveValue('Mi pollo');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(meals(page).getByText('Mi pollo · 100 g · 165 kcal')).toBeVisible();
 
     // Elegir desde el selector y después por código deja el selector mostrando el alimento del código.
@@ -417,6 +432,7 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await expect(page.locator('fg-food-picker p').first()).toHaveText('Galletitas de agua (Vento)');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(meals(page).getByText('Galletitas de agua (Vento) · 30 g · 126 kcal')).toBeVisible();
   });
 });
@@ -512,10 +528,9 @@ test.describe('J30 — Metas de nutrición', () => {
       const targets = meals(page).locator('fg-day-targets');
       await expect(targets.getByText('165 de 2.759 kcal')).toBeVisible();
       await expect(targets.getByText('Faltan 2.594 kcal')).toBeVisible();
-      await expect(targets.getByText('31 de 144 g')).toBeVisible();
-      await expect(targets.getByText('Faltan 113 g')).toBeVisible();
-      await expect(targets.getByText('3,6 de 77 g')).toBeVisible();
-      await expect(targets.getByText('Faltan 73,4 g')).toBeVisible();
+      for (const [label, parts] of [['Proteína', ['31 g', 'de 144 g', 'Faltan 113 g']], ['Grasa', ['3,6 g', 'de 77 g', 'Faltan 73,4 g']]] as const) {
+        for (const part of parts) await expect(targets.locator('[data-metric]', { hasText: label })).toContainText(part);
+      }
     }
   });
 });
@@ -576,6 +591,7 @@ test.describe('J31 — Platos guardados', () => {
 
     await expect(page).toHaveURL('/nutrition');
     const group = plateSection(page, 'Fideos con pollo');
+    await expandMoments(page);
     await expect(group).toContainText('764,3 kcal · P 84,8 g · C 75 g · G 11,4 g');
     await expect(group.getByRole('link')).toHaveText(['Fideos cocidos · 300 g · 393 kcal', 'Pollo · 225 g · 371,3 kcal']);
     const targets = meals(page).locator('fg-day-targets');
@@ -588,6 +604,7 @@ test.describe('J31 — Platos guardados', () => {
     await page.getByLabel('Gramos', { exact: true }).fill('100');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page).toHaveURL('/nutrition');
+    await expandMoments(page);
     await expect(group).toContainText('558 kcal · P 46 g · C 75 g · G 6,9 g');
     await expect(group.getByRole('link')).toHaveText(['Fideos cocidos · 300 g · 393 kcal', 'Pollo · 100 g · 165 kcal']);
     await expect(targets.getByText('Faltan 2.201 kcal')).toBeVisible();
@@ -602,6 +619,7 @@ test.describe('J31 — Platos guardados', () => {
       await page.getByRole('button', { name: 'Guardar' }).click();
       await expect(page).toHaveURL('/nutrition');
     }
+    await expandMoments(page);
     await meals(page).getByRole('button', { name: 'Elegir comidas' }).click();
     await meals(page).getByLabel('Elegir Fideos cocidos · 100 g').check();
     await meals(page).getByLabel('Elegir Pollo · 120 g').check();
@@ -622,7 +640,76 @@ test.describe('J31 — Platos guardados', () => {
     await expect(page.getByRole('link', { name: /Cena rápida/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Fideos con pollo/ })).toHaveCount(1);
     await page.goto('/nutrition');
+    await expandMoments(page);
     await expect(group).toBeVisible();
     await expect(meals(page).getByText('Fideos cocidos · 100 g · 131 kcal')).toBeVisible();
+  });
+});
+
+test.describe('J32 — Tablero de Comidas', () => {
+  test('J32.1 — marca un favorito, lo agrega rápido a un momento y un vaso de agua, deshace uno y ve los totales', async ({ page }) => {
+    await boot(page);
+    await page.goto('/health/body/new');
+    await page.getByLabel('Peso').fill('80');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await page.goto('/nutrition/goals');
+    await page.getByLabel('Sexo').selectOption('male');
+    await page.getByLabel('Fecha de nacimiento').fill(birthDate);
+    await page.getByLabel('Altura').fill('180');
+    await page.getByLabel('Nivel de actividad').selectOption('moderate');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Metas guardadas.')).toBeVisible();
+    await createFood(page, 'Avena', ['380', '13,2', '67,8', '6,5']);
+    await createFood(page, 'Banana', ['89', '1,1', '22,8', '0,3']);
+
+    // La estrella de Mis alimentos es un botón con estado.
+    const star = page.getByRole('button', { name: 'Favorito: Avena' });
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    await star.click();
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+
+    await page.goto('/nutrition');
+    const kcal = meals(page).locator('fg-kcal-card');
+    await expect(kcal).toContainText('de 2.759 kcal');
+    await expect(kcal.getByText('Faltan 2.759 kcal')).toBeVisible();
+    const favorites = meals(page).getByRole('button', { name: /^Favoritos/ });
+    const frequent = meals(page).getByRole('button', { name: /^Frecuentes/ });
+    await expect(frequent).toHaveAttribute('aria-expanded', 'true');
+    await expect(favorites).toHaveAttribute('aria-expanded', 'false');
+    await expect(favorites).toContainText('1 ítem');
+    await favorites.click();
+    await expect(favorites).toHaveAttribute('aria-expanded', 'true');
+
+    // Un toque agrega al momento elegido; el encabezado plegado se actualiza.
+    await meals(page).getByLabel('Se suma a').selectOption({ label: 'Snack' });
+    await meals(page).getByRole('button', { name: 'Agregar Avena (100 g · 380 kcal)' }).click();
+    await expect(page.locator('fg-toast').getByText('Agregaste Avena (100 g) a Snack.')).toBeVisible();
+    await expect(kcal.getByText('Faltan 2.379 kcal')).toBeVisible();
+    const snack = meals(page).getByRole('button', { name: /^Snack/ });
+    await expect(snack).toContainText('1 ítem');
+    await expect(snack).toContainText('380 kcal');
+    // El teclado abre y cierra el momento con Enter y con Espacio.
+    const lunch = meals(page).getByRole('button', { name: /^Almuerzo/ });
+    await lunch.focus();
+    await lunch.press('Enter');
+    await expect(lunch).toHaveAttribute('aria-expanded', 'true');
+    await lunch.press('Space');
+    await expect(lunch).toHaveAttribute('aria-expanded', 'false');
+
+    // Un vaso de agua suma 250 ml al día; deshacer lo último deja lo demás.
+    const water = meals(page).getByRole('button', { name: '+ Vaso 250 ml' });
+    await water.click();
+    await expect(meals(page).getByText('Hoy: 1 vaso · 250 ml')).toBeVisible();
+    await expect(page.locator('fg-toast').getByText('Agregaste un vaso de agua. Hoy: 1 vaso (250 ml).')).toBeVisible();
+    await page.locator('fg-toast').getByRole('button', { name: 'Deshacer' }).last().click();
+    await expect(meals(page).getByText('Hoy: 0 vasos · 0 ml')).toBeVisible();
+    await expect(water).toBeFocused();
+    await expect(kcal.getByText('Faltan 2.379 kcal')).toBeVisible();
+
+    await page.reload();
+    await expect(meals(page).locator('fg-kcal-card').getByText('Faltan 2.379 kcal')).toBeVisible();
+    await expect(meals(page).getByText('Hoy: 0 vasos · 0 ml')).toBeVisible();
+    await expect(meals(page).getByRole('button', { name: /^Snack/ })).toContainText('380 kcal');
   });
 });

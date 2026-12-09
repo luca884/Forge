@@ -249,11 +249,12 @@ describe('DexieBackupStore', () => {
       fatPer100g: 0.4,
     });
 
-    // El pedido no nombra el favorito: el alimento devuelto no lo trae, pero el repositorio conserva el guardado.
+    // El pedido no nombra el favorito: devuelve lo escrito, con el favorito conservado.
     const { favorite: restoredFavorite, ...restoredFood } = dataSet('a').foods[0]!;
     expect(restoredFavorite).toBe(true);
     expect(renamed).toEqual({
       ...restoredFood,
+      favorite: true,
       name: 'Arroz integral',
       nameKey: 'arroz integral',
       kcalPer100g: 131,
@@ -262,7 +263,7 @@ describe('DexieBackupStore', () => {
       fatPer100g: 0.4,
       updatedAt: expect.any(Number),
     });
-    expect(await foods.get('food-a')).toEqual({ ...renamed, favorite: true });
+    expect(await foods.get('food-a')).toEqual(renamed);
     // El código del envase sigue encontrando el alimento con su nombre nuevo.
     expect((await foods.findByGtin('7790040000001'))?.name).toBe('Arroz integral');
     // Los días ya registrados conservan su copia: renombrar el alimento no toca las comidas.
