@@ -51,6 +51,7 @@ function sampleBackup(): Backup {
       mealEntries: [
         { id: 'meal-1', day: '2026-11-27', meal: 'lunch', foodId: 'food-1', foodName: 'Arroz blanco cocido', grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 1793813400000 },
       ],
+      nutritionSettings: [{ id: 'me', sex: 'female', birthDate: '1992-03-09', heightCm: 165, activityLevel: 'light', goal: 'lose', losePacePct: 0.5, proteinPerKg: 1.8, kcalOverride: 1800, updatedAt: 1793813400000 }],
     },
   };
 }
@@ -71,16 +72,17 @@ describe('backup codec', () => {
     expect(Object.keys(parsed.data).sort()).toEqual([...BACKUP_TABLES].sort());
   });
 
-  it('marks the file as a Forge backup, version 6', () => {
+  it('marks the file as a Forge backup, version 7', () => {
     const raw = JSON.parse(serializeBackup(sampleBackup()));
     expect(raw.format).toBe('forge-backup');
-    expect(raw.version).toBe(6);
+    expect(raw.version).toBe(7);
     expect(raw.exportedAt).toBe('2026-11-05T21:30:00.000Z');
   });
 
   it('reads version 1 and supplies empty activity and health tables', () => {
     const text = tampered((r) => {
       r['version'] = 1;
+      delete r['data'].nutritionSettings;
       delete r['data'].activities;
       delete r['data'].activityTracks;
       delete r['data'].healthDaily;
@@ -89,40 +91,43 @@ describe('backup codec', () => {
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] } });
   });
 
   it('reads version 2 and supplies empty health and body tables, keeping its activities', () => {
     const text = tampered((r) => {
       r['version'] = 2;
+      delete r['data'].nutritionSettings;
       delete r['data'].healthDaily;
       delete r['data'].bodyEntries;
       delete r['data'].foods;
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] } });
   });
 
   it('reads version 3 and supplies an empty body table, keeping its health days', () => {
     const text = tampered((r) => {
       r['version'] = 3;
+      delete r['data'].nutritionSettings;
       delete r['data'].bodyEntries;
       delete r['data'].foods;
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [], foods: [], mealEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] } });
   });
 
   it('reads version 4 and supplies empty food and meal tables, keeping its body entries', () => {
     const text = tampered((r) => {
       r['version'] = 4;
+      delete r['data'].nutritionSettings;
       delete r['data'].foods;
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [], nutritionSettings: [] } });
   });
 
   it('reads version 5 and keeps its foods without the barcode or the serving', () => {
@@ -138,12 +143,53 @@ describe('backup codec', () => {
     };
     const text = tampered((r) => {
       r['version'] = 5;
+      delete r['data'].nutritionSettings;
       delete r['data'].foods[0].gtin;
       delete r['data'].foods[0].servingGrams;
       delete r['data'].foods[0].servingLabel;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood], nutritionSettings: [] } });
+  });
+
+  it('reads version 6 and supplies an empty settings table, keeping its foods', () => {
+    const text = tampered((r) => {
+      r['version'] = 6;
+      delete r['data'].nutritionSettings;
+    });
+    const backup = sampleBackup();
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, nutritionSettings: [] } });
+  });
+
+  it('reads settings without a manual override or a pace, and an empty settings table', () => {
+    const lean = { id: 'me', sex: 'male', birthDate: '1990-05-17', heightCm: 178, activityLevel: 'high', goal: 'maintain', proteinPerKg: 2, updatedAt: 5 };
+    expect(parseBackup(tampered((r) => (r['data'].nutritionSettings = [lean]))).data.nutritionSettings).toEqual([lean]);
+    expect(parseBackup(tampered((r) => (r['data'].nutritionSettings = []))).data.nutritionSettings).toEqual([]);
+  });
+
+  it.each<[string, (row: Record<string, any>) => void]>([
+    ['an id other than me', (row) => (row['id'] = 'other')],
+    ['an unknown sex', (row) => (row['sex'] = 'x')],
+    ['an impossible birth date', (row) => (row['birthDate'] = '1992-02-30')],
+    ['a height as text', (row) => (row['heightCm'] = '165')],
+    ['an unknown activity level', (row) => (row['activityLevel'] = 'extreme')],
+    ['an unknown goal', (row) => (row['goal'] = 'bulk')],
+    ['losing without a pace', (row) => delete row['losePacePct']],
+    ['a pace while not losing', (row) => (row['goal'] = 'gain')],
+    ['protein above 2.2 g/kg', (row) => (row['proteinPerKg'] = 2.5)],
+    ['a missing protein per kg', (row) => delete row['proteinPerKg']],
+    ['a null override', (row) => (row['kcalOverride'] = null)],
+    ['negative carbs', (row) => (row['carbsOverrideG'] = -1)],
+    ['a non-numeric update time', (row) => (row['updatedAt'] = 'hoy')],
+  ])('rejects settings with %s', (_case, change) => {
+    const text = tampered((r) => change(r['data'].nutritionSettings[0]));
+    expect(() => parseBackup(text)).toThrow(InvalidBackupError);
+    expect(() => parseBackup(text)).toThrow('El archivo no es un respaldo de Forge válido.');
+  });
+
+  it('rejects more than one settings row, and a version 7 file without the settings table', () => {
+    expect(() => parseBackup(tampered((r) => r['data'].nutritionSettings.push({ ...r['data'].nutritionSettings[0], id: 'me2' })))).toThrow(InvalidBackupError);
+    expect(() => parseBackup(tampered((r) => delete r['data'].nutritionSettings))).toThrow(InvalidBackupError);
   });
 
   it.each<[string, string]>([
@@ -159,8 +205,8 @@ describe('backup codec', () => {
     ['missing body entries in version 4', tampered((r) => (r['version'] = 4, delete r['data'].bodyEntries))],
     ['missing foods in version 5', tampered((r) => delete r['data'].foods)],
     ['missing meal entries in version 5', tampered((r) => delete r['data'].mealEntries)],
-    ['missing foods in version 6', tampered((r) => delete r['data'].foods)],
-    ['missing meal entries in version 6', tampered((r) => delete r['data'].mealEntries)],
+    ['missing foods in version 7', tampered((r) => delete r['data'].foods)],
+    ['missing meal entries in version 7', tampered((r) => delete r['data'].mealEntries)],
     ['a food without id', tampered((r) => delete r['data'].foods[0].id)],
     ['a food with an empty id', tampered((r) => (r['data'].foods[0].id = ''))],
     ['a meal entry without id', tampered((r) => delete r['data'].mealEntries[0].id)],
@@ -215,7 +261,7 @@ describe('backup codec', () => {
   });
 
   it('rejects a backup from a newer version of Forge with its own message', () => {
-    const text = tampered((r) => (r['version'] = 7));
+    const text = tampered((r) => (r['version'] = 8));
     expect(() => parseBackup(text)).toThrow(InvalidBackupError);
     expect(() => parseBackup(text)).toThrow('Este respaldo es de una versión más nueva de Forge. Actualizá la app y probá de nuevo.');
   });
@@ -231,13 +277,13 @@ describe('backup codec', () => {
       expect(() => parseBackup(file(version, original))).toThrow('El archivo no es un respaldo de Forge válido.');
     });
 
-    it.each([7, 1e9])('rejects version %p as newer', (version) => {
+    it.each([8, 1e9])('rejects version %p as newer', (version) => {
       expect(() => parseBackup(file(version, original))).toThrow('versión más nueva');
     });
 
     it('restores version 1 with every later table empty, ignoring garbage there', () => {
-      const { data } = parseBackup(file(1, { ...original, activities: 5, healthDaily: 5, bodyEntries: 5, foods: 5, mealEntries: 5 }));
-      expect([data.activities, data.activityTracks, data.healthDaily, data.bodyEntries, data.foods, data.mealEntries]).toEqual([[], [], [], [], [], []]);
+      const { data } = parseBackup(file(1, { ...original, activities: 5, healthDaily: 5, bodyEntries: 5, foods: 5, mealEntries: 5, nutritionSettings: 5 }));
+      expect([data.activities, data.activityTracks, data.healthDaily, data.bodyEntries, data.foods, data.mealEntries, data.nutritionSettings]).toEqual([[], [], [], [], [], [], []]);
     });
 
     it('restores version 3 with the body and nutrition tables empty, ignoring garbage there', () => {
@@ -248,6 +294,16 @@ describe('backup codec', () => {
     it('restores version 4 with the nutrition tables empty, ignoring garbage there', () => {
       const { data } = parseBackup(file(4, { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: 5, mealEntries: 5 }));
       expect([data.foods, data.mealEntries]).toEqual([[], []]);
+    });
+
+    it('restores version 6 with an empty settings table, ignoring garbage there', () => {
+      const base = { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] };
+      expect(parseBackup(file(6, { ...base, nutritionSettings: 5 })).data.nutritionSettings).toEqual([]);
+    });
+
+    it('rejects a version 7 file whose settings are not a list', () => {
+      const base = { ...original, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [] };
+      expect(() => parseBackup(file(7, { ...base, nutritionSettings: 5 }))).toThrow('no es un respaldo de Forge válido');
     });
 
     it('rejects a version 5 file that lacks foods or mealEntries', () => {

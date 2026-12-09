@@ -1,3 +1,4 @@
+import { NUTRITION_SETTINGS_ID, nutritionSettingsValidationError } from '@features/nutrition/domain/nutrition-settings-validation';
 import { isGtin } from '@features/nutrition/domain/food-barcode';
 import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity';
 import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
@@ -12,7 +13,7 @@ import { bodyEntryValidationError } from './body-entry-validation';
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 6;
+export const BACKUP_VERSION = 7;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -31,6 +32,7 @@ export const BACKUP_TABLES = [
   'bodyEntries',
   'foods',
   'mealEntries',
+  'nutritionSettings',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -43,6 +45,7 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   bodyEntries: 4,
   foods: 5,
   mealEntries: 5,
+  nutritionSettings: 7,
 };
 
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
@@ -81,6 +84,7 @@ const DATE_FIELDS: Readonly<Record<BackupTable, DateFields>> = {
   bodyEntries: { required: [] },
   foods: { required: [] },
   mealEntries: { required: [] },
+  nutritionSettings: { required: [] },
 };
 
 const INVALID_MESSAGE = 'El archivo no es un respaldo de Forge válido.';
@@ -123,6 +127,7 @@ export function parseBackup(text: string): Backup {
       }
       const rows = rawData[table];
       if (!Array.isArray(rows)) throw new InvalidBackupError();
+      if (table === 'nutritionSettings' && rows.length > 1) throw new InvalidBackupError();
       return [table, rows.map((row) => reviveRow(row, table))];
     }),
   ) as unknown as BackupData;
@@ -136,6 +141,7 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   if (typeof key !== 'string' || key === '') throw new InvalidBackupError();
   if (table === 'bodyEntries' && bodyEntryValidationError(row) !== null) throw new InvalidBackupError();
   if (table === 'foods') assertFoodPackage(row);
+  if (table === 'nutritionSettings') assertNutritionSettings(row);
   const revived: Record<string, unknown> = { ...row };
   const { required, optional = [] } = DATE_FIELDS[table];
   for (const field of required) revived[field] = toDate(row[field]);
@@ -157,6 +163,11 @@ function assertFoodPackage(row: Record<string, unknown>): void {
   if (servingGrams !== undefined && !isServingGrams(servingGrams)) throw new InvalidBackupError();
   if (servingLabel === undefined) return;
   if (!isServingLabel(servingLabel) || servingGrams === undefined) throw new InvalidBackupError();
+}
+
+/** Los ajustes nutricionales (versión 7) son un solo registro, con la misma validación que al cargarlos. */
+function assertNutritionSettings(row: Record<string, unknown>): void {
+  if (row['id'] !== NUTRITION_SETTINGS_ID || nutritionSettingsValidationError(row) !== null) throw new InvalidBackupError();
 }
 
 function isServingGrams(value: unknown): boolean {
