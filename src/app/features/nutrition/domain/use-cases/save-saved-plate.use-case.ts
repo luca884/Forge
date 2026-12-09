@@ -15,7 +15,13 @@ export class SaveSavedPlateUseCase {
     const plate = createSavedPlate({ ...input, id: input.id ?? generateUUID(), updatedAt: Date.now() });
     const sameName = await this.repo.findByNameKey(savedPlateNameKey(plate.name));
     if (sameName !== null && sameName.id !== plate.id) throw new DuplicateSavedPlateError();
-    await this.repo.save(plate);
+    try {
+      await this.repo.save(plate);
+    } catch (error) {
+      // Otro guardado con el mismo nombre ganó la carrera entre la lectura de arriba y esta escritura.
+      if (error instanceof Error && error.name === 'ConstraintError') throw new DuplicateSavedPlateError();
+      throw error;
+    }
     return plate;
   }
 }

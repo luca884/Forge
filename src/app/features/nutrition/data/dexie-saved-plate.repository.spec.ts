@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ForgeDatabaseService } from '@core/db/forge-database.service';
-import type { SavedPlate } from '../domain/saved-plate.entity';
+import { DuplicateSavedPlateError, type SavedPlate } from '../domain/saved-plate.entity';
 import { SavedPlateRepository } from '../domain/saved-plate.repository';
+import { SaveSavedPlateUseCase } from '../domain/use-cases/save-saved-plate.use-case';
 import { DexieSavedPlateRepository } from './dexie-saved-plate.repository';
 
 const plate = (id: string, name: string, change: Partial<SavedPlate> = {}): SavedPlate => ({
@@ -19,7 +20,7 @@ describe('DexieSavedPlateRepository', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [ForgeDatabaseService, { provide: SavedPlateRepository, useClass: DexieSavedPlateRepository }],
+      providers: [ForgeDatabaseService, SaveSavedPlateUseCase, { provide: SavedPlateRepository, useClass: DexieSavedPlateRepository }],
     });
     db = TestBed.inject(ForgeDatabaseService);
     plates = TestBed.inject(SavedPlateRepository);
@@ -49,6 +50,17 @@ describe('DexieSavedPlateRepository', () => {
   it('refuses a second plate with the same name key and keeps the first', async () => {
     await plates.save(plate('p1', 'arroz'));
     await expect(plates.save(plate('p2', 'arroz'))).rejects.toBeTruthy();
+    expect((await plates.list()).map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('turns the unique-index error of a concurrent duplicate into DuplicateSavedPlateError and keeps the first plate', async () => {
+    const items = [{ foodId: 'f1', grams: 100 }];
+    await TestBed.inject(SaveSavedPlateUseCase).execute({ id: 'p1', name: 'Arroz', items });
+    // The other save read "no plate with that name" before the first one was written.
+    jest.spyOn(plates, 'findByNameKey').mockResolvedValue(null);
+    const attempt = TestBed.inject(SaveSavedPlateUseCase).execute({ id: 'p2', name: 'ARROZ', items });
+    await expect(attempt).rejects.toBeInstanceOf(DuplicateSavedPlateError);
+    await expect(attempt).rejects.toThrow('Ya tenés un plato con ese nombre.');
     expect((await plates.list()).map((p) => p.id)).toEqual(['p1']);
   });
 

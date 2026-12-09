@@ -51,8 +51,11 @@ function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** Lo que hace falta para calcular una porción: gramos y valores cada 100 g (un registro o un alimento con gramos). */
+export type Portion = Pick<MealEntry, 'grams' | 'kcalPer100g' | 'proteinPer100g' | 'carbsPer100g' | 'fatPer100g'>;
+
 /** Lo que aporta la porción: los valores cada 100 g por los gramos, con un decimal. */
-export function nutrientsOf(entry: MealEntry): Nutrients {
+export function nutrientsOf(entry: Portion): Nutrients {
   const scale = (per100g: number) => round1((per100g * entry.grams) / 100);
   return {
     kcal: scale(entry.kcalPer100g),
@@ -62,7 +65,7 @@ export function nutrientsOf(entry: MealEntry): Nutrients {
   };
 }
 
-export function totalNutrients(entries: readonly MealEntry[]): Nutrients {
+export function totalNutrients(entries: readonly Portion[]): Nutrients {
   const parts = entries.map(nutrientsOf);
   const sum = (pick: (n: Nutrients) => number) => round1(parts.reduce((total, n) => total + pick(n), 0));
   return { kcal: sum((n) => n.kcal), protein: sum((n) => n.protein), carbs: sum((n) => n.carbs), fat: sum((n) => n.fat) };
