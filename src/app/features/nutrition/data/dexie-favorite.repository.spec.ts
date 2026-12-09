@@ -6,6 +6,10 @@ import type { SavedPlate } from '../domain/saved-plate.entity';
 import { SavedPlateRepository } from '../domain/saved-plate.repository';
 import { DexieFoodRepository } from './dexie-food.repository';
 import { DexieSavedPlateRepository } from './dexie-saved-plate.repository';
+import { SaveFoodUseCase } from '../domain/use-cases/save-food.use-case';
+import { SaveSavedPlateUseCase } from '../domain/use-cases/save-saved-plate.use-case';
+
+jest.mock('@core/shared/utils/uuid', () => ({ generateUUID: () => 'new-id' }));
 
 const food: Food = { id: 'f1', name: 'Arroz', nameKey: 'arroz', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, updatedAt: 5 };
 const plate: SavedPlate = { id: 'p1', name: 'Fideos', nameKey: 'fideos', items: [{ foodId: 'f1', grams: 150 }], updatedAt: 5 };
@@ -21,6 +25,8 @@ describe('Dexie favorite flag', () => {
         ForgeDatabaseService,
         { provide: FoodRepository, useClass: DexieFoodRepository },
         { provide: SavedPlateRepository, useClass: DexieSavedPlateRepository },
+        SaveFoodUseCase,
+        SaveSavedPlateUseCase,
       ],
     });
     db = TestBed.inject(ForgeDatabaseService);
@@ -66,5 +72,51 @@ describe('Dexie favorite flag', () => {
     expect(await foods.get('f1')).toEqual(food);
     expect('favorite' in (await foods.get('f1'))!).toBe(false);
     expect('favorite' in (await plates.get('p1'))!).toBe(false);
+  });
+
+  it('a second tap that asks for the value already stored still finds the food and the plate', async () => {
+    await foods.save(food);
+    await plates.save(plate);
+    expect(await foods.setFavorite('f1', true)).toBe(true);
+    expect(await foods.setFavorite('f1', true)).toBe(true);
+    expect(await plates.setFavorite('p1', false)).toBe(true);
+    expect(await plates.setFavorite('p1', false)).toBe(true);
+    expect((await foods.get('f1'))?.favorite).toBe(true);
+    expect((await plates.get('p1'))?.favorite).toBe(false);
+  });
+
+  it('saving a food or plate that omits the flag keeps the stored one; naming it replaces it', async () => {
+    await foods.save({ ...food, favorite: true });
+    await plates.save({ ...plate, favorite: true });
+    await foods.save({ ...food, name: 'Arroz yamaní', nameKey: 'arroz yamani' });
+    await plates.save({ ...plate, name: 'Fideos con pollo', nameKey: 'fideos con pollo' });
+    expect((await foods.get('f1'))?.favorite).toBe(true);
+    expect((await plates.get('p1'))?.favorite).toBe(true);
+    await foods.save({ ...food, favorite: false });
+    await plates.save({ ...plate, favorite: false });
+    expect((await foods.get('f1'))?.favorite).toBe(false);
+    expect((await plates.get('p1'))?.favorite).toBe(false);
+  });
+
+  it('a toggle that lands between the read and the write of a save is not lost', async () => {
+    await foods.save(food);
+    await plates.save(plate);
+    const getFood = foods.get.bind(foods);
+    const findPlate = plates.findByNameKey.bind(plates);
+    jest.spyOn(foods, 'get').mockImplementation(async (id) => {
+      const row = await getFood(id);
+      await foods.setFavorite(id, true);
+      return row;
+    });
+    // El guardado del plato ya no lee el favorito: el toque llega en la última lectura antes de escribir.
+    jest.spyOn(plates, 'findByNameKey').mockImplementation(async (key) => {
+      const row = await findPlate(key);
+      await plates.setFavorite('p1', true);
+      return row;
+    });
+    await TestBed.inject(SaveFoodUseCase).execute({ id: 'f1', name: 'Arroz', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3 });
+    await TestBed.inject(SaveSavedPlateUseCase).execute({ id: 'p1', name: 'Fideos', items: [{ foodId: 'f1', grams: 200 }] });
+    expect((await db.foods.get('f1'))?.favorite).toBe(true);
+    expect((await db.savedPlates.get('p1'))?.favorite).toBe(true);
   });
 });

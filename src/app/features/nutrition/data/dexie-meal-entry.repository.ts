@@ -23,6 +23,10 @@ export class DexieMealEntryRepository extends MealEntryRepository {
     await this.db.mealEntries.delete(id);
   }
 
+  async deleteAll(ids: readonly string[]): Promise<void> {
+    await this.db.transaction('rw', this.db.mealEntries, () => this.db.mealEntries.bulkDelete([...ids]));
+  }
+
   async listRange(fromDay: string, toDay: string): Promise<MealEntry[]> {
     const rows = await this.db.mealEntries.where('day').between(fromDay, toDay, true, true).toArray();
     return rows.sort((a, b) => a.day.localeCompare(b.day) || a.updatedAt - b.updatedAt);

@@ -7,9 +7,16 @@ import { SavedPlateRepository } from '../domain/saved-plate.repository';
 export class DexieSavedPlateRepository extends SavedPlateRepository {
   private readonly db = inject(ForgeDatabaseService);
 
-  // La fila tiene la misma forma que la entidad: solo texto, números y la lista de alimentos.
+  // La fila tiene la misma forma que la entidad: solo texto, números y la lista de alimentos. Si el
+  // plato no nombra el favorito, queda el guardado: se lee y se escribe en la misma transacción,
+  // así un toque de estrella que llega en el medio no se pierde.
   async save(plate: SavedPlate): Promise<void> {
-    await this.db.savedPlates.put(plate);
+    // Cadena de promesas y no `async`: dentro de una transacción de Dexie, como en el resto del proyecto.
+    await this.db.transaction('rw', this.db.savedPlates, () =>
+      ((plate.favorite === undefined ? this.db.savedPlates.get(plate.id) : Promise.resolve(undefined)) as Promise<SavedPlate | undefined>).then((stored) =>
+        this.db.savedPlates.put(stored?.favorite === undefined ? plate : { ...plate, favorite: stored.favorite }),
+      ),
+    );
   }
 
   async get(id: string): Promise<SavedPlate | null> {
@@ -24,8 +31,13 @@ export class DexieSavedPlateRepository extends SavedPlateRepository {
     return this.db.savedPlates.orderBy('nameKey').toArray();
   }
 
+  // La existencia se mira aparte: pedir el valor que ya tiene (doble toque) no es "no existe".
   async setFavorite(id: string, favorite: boolean): Promise<boolean> {
-    return (await this.db.savedPlates.update(id, { favorite })) > 0;
+    return this.db.transaction('rw', this.db.savedPlates, () =>
+      this.db.savedPlates.get(id).then((stored) =>
+        stored === undefined ? false : this.db.savedPlates.put({ ...stored, favorite }).then(() => true),
+      ),
+    );
   }
 
   async delete(id: string): Promise<void> {

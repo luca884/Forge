@@ -59,6 +59,9 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   waterEntries: 10,
 };
 
+/** Versión del respaldo en que apareció el favorito de alimentos y platos; antes ese campo no existía. */
+const FAVORITE_ADDED_IN = 10;
+
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
 export type BackupRow<Table extends BackupTable = BackupTable> = Readonly<Record<string, unknown>> &
   (Table extends 'activityTracks' ? { readonly activityId: string } : { readonly id: string });
@@ -142,15 +145,18 @@ export function parseBackup(text: string): Backup {
       const rows = rawData[table];
       if (!Array.isArray(rows)) throw new InvalidBackupError();
       if (table === 'nutritionSettings' && rows.length > 1) throw new InvalidBackupError();
-      return [table, rows.map((row) => reviveRow(row, table))];
+      return [table, rows.map((row) => reviveRow(row, table, version))];
     }),
   ) as unknown as BackupData;
 
   return { exportedAt: toDate(raw['exportedAt']), data };
 }
 
-function reviveRow(row: unknown, table: BackupTable): BackupRow {
-  if (!isObject(row)) throw new InvalidBackupError();
+function reviveRow(rawRow: unknown, table: BackupTable, version: number): BackupRow {
+  if (!isObject(rawRow)) throw new InvalidBackupError();
+  // Un respaldo anterior a la versión 10 no define el favorito: lo que traiga ese campo se ignora, no se rechaza.
+  const { favorite: _unknownBefore10, ...withoutFavorite } = rawRow;
+  const row = version < FAVORITE_ADDED_IN && (table === 'foods' || table === 'savedPlates') ? withoutFavorite : rawRow;
   const key = row[table === 'activityTracks' ? 'activityId' : 'id'];
   if (typeof key !== 'string' || key === '') throw new InvalidBackupError();
   if (table === 'bodyEntries' && bodyEntryValidationError(row) !== null) throw new InvalidBackupError();
