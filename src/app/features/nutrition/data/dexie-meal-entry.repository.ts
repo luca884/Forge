@@ -11,6 +11,10 @@ export class DexieMealEntryRepository extends MealEntryRepository {
     await this.db.mealEntries.put(entry);
   }
 
+  async saveAll(entries: readonly MealEntry[]): Promise<void> {
+    await this.db.transaction('rw', this.db.mealEntries, () => this.db.mealEntries.bulkPut([...entries]));
+  }
+
   async get(id: string): Promise<MealEntry | null> {
     return (await this.db.mealEntries.get(id)) ?? null;
   }
