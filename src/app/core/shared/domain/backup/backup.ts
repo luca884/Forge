@@ -3,6 +3,7 @@ import { isGtin } from '@features/nutrition/domain/food-barcode';
 import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity';
 import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
 import { pickPlateGroup, plateGroupValidationError, type PlateGroup } from '@features/nutrition/domain/plate-group';
+import { pickWaterEntry, waterEntryValidationError, type WaterEntry } from '@features/nutrition/domain/water-entry.entity';
 import { pickSavedPlate, type SavedPlateInput } from '@features/nutrition/domain/saved-plate.entity';
 import { collapseName, savedPlateNameKey, savedPlateValidationError } from '@features/nutrition/domain/saved-plate-validation';
 import { DomainError } from '../errors/domain-error';
@@ -17,7 +18,7 @@ import { compositionReportValidationError, pickCompositionReport, type Compositi
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 9;
+export const BACKUP_VERSION = 10;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -39,6 +40,7 @@ export const BACKUP_TABLES = [
   'nutritionSettings',
   'compositionReports',
   'savedPlates',
+  'waterEntries',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -54,6 +56,7 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   nutritionSettings: 7,
   compositionReports: 8,
   savedPlates: 9,
+  waterEntries: 10,
 };
 
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
@@ -95,6 +98,7 @@ const DATE_FIELDS: Readonly<Record<BackupTable, DateFields>> = {
   nutritionSettings: { required: [] },
   compositionReports: { required: [] },
   savedPlates: { required: [] },
+  waterEntries: { required: [] },
 };
 
 const INVALID_MESSAGE = 'El archivo no es un respaldo de Forge válido.';
@@ -160,6 +164,11 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   }
   // Los platos guardados (versión 9) se validan como al guardarlos y se reconstruyen campo por campo.
   if (table === 'savedPlates') return { ...pickSavedPlateRow(row) };
+  // Los registros de agua (versión 10) se validan como al cargarlos y se reconstruyen campo por campo.
+  if (table === 'waterEntries') {
+    if (waterEntryValidationError(row) !== null) throw new InvalidBackupError();
+    return { ...pickWaterEntry(row as unknown as WaterEntry) };
+  }
   const revived: Record<string, unknown> = { ...row };
   if (table === 'mealEntries' && row['plate'] !== undefined) revived['plate'] = pickValidPlateGroup(row['plate']);
   const { required, optional = [] } = DATE_FIELDS[table];
@@ -177,7 +186,8 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
  * nunca vacía y siempre junto a sus gramos.
  */
 function assertFoodPackage(row: Record<string, unknown>): void {
-  const { gtin, servingGrams, servingLabel } = row;
+  const { gtin, servingGrams, servingLabel, favorite } = row;
+  if (favorite !== undefined && typeof favorite !== 'boolean') throw new InvalidBackupError();
   if (gtin !== undefined && (typeof gtin !== 'string' || !isGtin(gtin))) throw new InvalidBackupError();
   if (servingGrams !== undefined && !isServingGrams(servingGrams)) throw new InvalidBackupError();
   if (servingLabel === undefined) return;

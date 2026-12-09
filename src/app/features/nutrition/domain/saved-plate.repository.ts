@@ -8,6 +8,8 @@ export abstract class SavedPlateRepository {
   abstract findByNameKey(nameKey: string): Promise<SavedPlate | null>;
   /** Todos los platos, ordenados por nombre normalizado. */
   abstract list(): Promise<SavedPlate[]>;
+  /** Cambia solo la marca de favorito del plato. `false` cuando no existe: no escribe nada. */
+  abstract setFavorite(id: string, favorite: boolean): Promise<boolean>;
   /** Borra el plato; las comidas ya registradas con él no cambian. */
   abstract delete(id: string): Promise<void>;
 }

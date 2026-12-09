@@ -114,7 +114,7 @@ test.describe('J25 — Salud', () => {
       page.getByRole('button', { name: 'Exportar respaldo (JSON)' }).click(),
     ]);
     const raw = JSON.parse(await readFile((await download.path())!, 'utf-8'));
-    expect(raw.version).toBe(9);
+    expect(raw.version).toBe(10);
     expect(raw.data.healthDaily).toEqual([day(today!, 5000)]);
   });
 

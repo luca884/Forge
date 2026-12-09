@@ -110,7 +110,7 @@ test.describe('J26 — Peso y medidas', () => {
     await seedBodyEntries(page, [entry(today!, { weightKg: 80 })]);
 
     const saved = await exportBackup(page);
-    expect(saved.version).toBe(9);
+    expect(saved.version).toBe(10);
     expect(saved.data.bodyEntries).toEqual([entry(today!, { weightKg: 80 })]);
 
     await page.goto('/health');

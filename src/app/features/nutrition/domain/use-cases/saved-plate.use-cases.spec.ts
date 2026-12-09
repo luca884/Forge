@@ -25,6 +25,7 @@ describe('saved plate use cases', () => {
   beforeEach(() => {
     for (const fn of Object.values(repo)) fn.mockReset().mockResolvedValue(undefined);
     repo.findByNameKey.mockResolvedValue(null);
+    repo.get.mockResolvedValue(null);
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
     TestBed.configureTestingModule({
       providers: [
