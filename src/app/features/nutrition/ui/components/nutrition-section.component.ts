@@ -8,13 +8,15 @@ import { localDayId } from '@features/health/domain/local-day';
 import { GetHealthDayUseCase } from '@features/health/domain/use-cases/get-health-day.use-case';
 import { formatKcal } from '@features/health/ui/format/health-format';
 import { UpNavigationService } from '@shell/navigation/up-navigation.service';
-import { MEALS, totalNutrients, type Meal, type MealEntry } from '../../domain/meal-entry.entity';
+import { MEALS, totalNutrients, type Meal, type MealEntry, type Nutrients } from '../../domain/meal-entry.entity';
 import { ListMealEntriesUseCase } from '../../domain/use-cases/list-meal-entries.use-case';
+import { DayTargetsComponent } from './day-targets.component';
 import { MEAL_LABELS } from '../format/meal-format';
 import { formatConsumed, formatMealDay, formatMealRow } from '../format/nutrition-day-format';
 import { nutritionDayQuery } from '../nutrition-day-query';
 
 interface DaySummary {
+  readonly totals: Nutrients;
   readonly consumed: string;
   readonly burned: string;
   readonly groups: readonly { meal: Meal; entries: MealEntry[] }[];
@@ -24,7 +26,7 @@ interface DaySummary {
   selector: 'fg-nutrition-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FgButtonComponent, FgCardComponent, FgPageHeaderComponent, RouterLink],
+  imports: [DayTargetsComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, RouterLink],
   templateUrl: './nutrition-section.component.html',
 })
 export class NutritionSectionComponent implements OnInit {
@@ -82,8 +84,10 @@ export class NutritionSectionComponent implements OnInit {
     try {
       const [entries, healthDay] = await Promise.all([this.list.execute(day, day), this.getHealthDay.execute(day)]);
       if (id !== this.loadId) return;
+      const totals = totalNutrients(entries);
       this.result.set({
-        consumed: formatConsumed(totalNutrients(entries)),
+        totals,
+        consumed: formatConsumed(totals),
         burned: formatKcal(healthDay?.caloriesKcal ?? null),
         groups: MEALS.map((meal) => ({ meal, entries: entries.filter((entry) => entry.meal === meal) }))
           .filter((group) => group.entries.length > 0),
