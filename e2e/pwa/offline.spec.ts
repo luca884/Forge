@@ -86,9 +86,15 @@ test('J14.4 fuentes servidas offline desde SW cache', async ({ page, context }) 
 
 test('J14.2 IndexedDB persiste tras reload offline', async ({ page, context }) => {
   // Boot online — cleanDb auto-fixture already navigated to '/' and deleted the DB.
-  // Navigate again now that the DB is clean so Angular re-opens it (Dexie v3 schema).
+  // Dexie creates the schema lazily on the first query, and Inicio (the areas hub)
+  // runs none, so open a page that reads IndexedDB. Navigate client-side: http-server
+  // has no SPA fallback, so a direct goto('/training') is a 404 until the SW controls.
   await page.goto('/');
   await page.waitForSelector('fg-root');
+  await page.locator('fg-bottom-nav').getByRole('link', { name: 'Entrenar' }).click();
+  await expect
+    .poll(() => page.evaluate(async () => (await indexedDB.databases()).some((db) => db.name === 'forge')))
+    .toBe(true);
 
   // Seed an exercise first (seedRoutines does NOT require exercises but seeding
   // real exercise data ensures the /routines route renders the routine card).
