@@ -107,6 +107,22 @@ describe('Dexie nutrition repositories', () => {
       expect((await meals.listRange('2026-11-28', '2026-11-28')).map((m) => m.plate?.groupId)).toEqual(['g1', undefined]);
     });
 
+    it('saves several entries in one transaction, replacing ones with the same id', async () => {
+      await meals.save(meal('m1', '2026-11-28', { grams: 80 }));
+      const grouped = { plate: { groupId: 'g1', name: 'Fideos con pollo' } };
+      await meals.saveAll([meal('m1', '2026-11-28', grouped), meal('m2', '2026-11-28', { ...grouped, updatedAt: 6 })]);
+      expect((await db.table('mealEntries').toArray()).map((m) => [m.id, m.grams, m.plate?.groupId]).sort()).toEqual([['m1', 100, 'g1'], ['m2', 100, 'g1']]);
+    });
+
+    it('saves nothing when one of the entries fails, and accepts an empty list', async () => {
+      await meals.save(meal('m0', '2026-11-27'));
+      const unsavable = meal('bad', '2026-11-28', { foodName: (() => 'x') as unknown as string });
+      await expect(meals.saveAll([meal('m1', '2026-11-28'), unsavable, meal('m2', '2026-11-28')])).rejects.toBeTruthy();
+      expect((await db.table('mealEntries').toArray()).map((m) => m.id)).toEqual(['m0']);
+      await meals.saveAll([]);
+      expect(await db.table('mealEntries').count()).toBe(1);
+    });
+
     it('gets, replaces and deletes one entry', async () => {
       await meals.save(meal('m1', '2026-11-28'));
       expect(await meals.get('m1')).toEqual(meal('m1', '2026-11-28'));
