@@ -1,0 +1,27 @@
+{
+  "title": "Rediseño de Comidas",
+  "brief": "Tres direcciones para que la pantalla Comidas se lea mejor (carteles más grandes y descriptivos) y sume, debajo de lo existente, un agregado rápido con frecuentes, favoritos y agua.",
+  "artboards": [
+    {
+      "file": "01-tablero.html",
+      "title": "Tablero",
+      "tradeoff": "Consumido hoy, agregado rápido y comidas por orden de uso, con cada momento plegable para acortar el scroll, pero lo ya registrado queda al final y los momentos cerrados esconden el detalle (el encabezado muestra cantidad y kcal); el agua es una capacidad nueva (hoy Forge no la registra).",
+      "width": 390,
+      "height": 2500
+    },
+    {
+      "file": "02-por-momento.html",
+      "title": "Por momento",
+      "tradeoff": "Cada momento resuelve su propio agregado con «Lo de siempre» sin salir de la tarjeta, pero la pantalla se alarga y el resumen fijo es más compacto; el agua es una capacidad nueva (hoy Forge no la registra).",
+      "width": 390,
+      "height": 3450
+    },
+    {
+      "file": "03-descriptivo.html",
+      "title": "Descriptivo",
+      "tradeoff": "El titular en lenguaje llano y la sugerencia dicen qué hacer ahora, pero piden una regla nueva para sugerir y ocupan más alto; el agua es una capacidad nueva (hoy Forge no la registra).",
+      "width": 390,
+      "height": 3310
+    }
+  ]
+}

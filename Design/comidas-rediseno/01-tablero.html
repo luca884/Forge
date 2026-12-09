@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero · Comidas · Forge</title>
+<style>
+:root {
+  --color-page: 246 246 244; --color-surface: 255 255 255; --color-line: 228 228 224; --color-line-soft: 238 238 234;
+  --color-ink: 17 17 19; --color-ink-2: 91 91 96; --color-dash: 210 210 204; --color-empty: 236 236 232; --color-danger: 198 40 40;
+  --color-accent: 43 89 255; --color-accent-ink: 43 89 255; --color-accent-on: 255 255 255;
+  --color-accent-soft-alpha: .08; --color-shadow: rgba(17,17,19,.08);
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 9999px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: rgb(var(--color-empty)); color: rgb(var(--color-ink)); font: 400 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1 { font-size: 32px; line-height: 38px; letter-spacing: -.025em; font-weight: 600; }
+h2 { font-size: 24px; line-height: 30px; letter-spacing: -.02em; font-weight: 600; }
+h3 { font-size: 19px; line-height: 26px; letter-spacing: -.015em; font-weight: 600; }
+button, select { font: inherit; color: inherit; min-width: 0; cursor: pointer; }
+a { color: inherit; }
+svg { display: block; flex: none; }
+:focus-visible { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+.shell { max-width: 520px; margin: auto; min-height: 100dvh; background: rgb(var(--color-page)); position: relative; }
+.kicker { font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.small { font-size: 13px; line-height: 18px; }
+.caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+.muted { color: rgb(var(--color-ink-2)); }
+.strong { font-weight: 600; }
+
+/* Controles */
+.btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; text-decoration: none; background: transparent; }
+.btn-primary { background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); border-color: rgb(var(--color-accent)); }
+.btn-secondary { background: rgb(var(--color-surface)); border-color: rgb(var(--color-ink-2)); }
+.btn-soft { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); color: rgb(var(--color-accent-ink)); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 10px; }
+
+/* Cabecera */
+header.page { position: sticky; top: 0; z-index: 15; padding: 4px 20px 12px; background: rgb(var(--color-surface) / .92); backdrop-filter: blur(20px); border-bottom: 1px solid rgb(var(--color-line)); }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
+.day-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.day-label { text-align: center; }
+.day-label strong { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
+
+main { padding: 16px 16px 24px; display: grid; gap: 24px; }
+.has-toast main { padding-bottom: 104px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.card { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-lg); padding: 16px; }
+
+/* Resumen */
+.summary { display: grid; gap: 8px; }
+.hero { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; }
+.ring { position: relative; width: 112px; height: 112px; }
+.ring svg { transform: rotate(-90deg); }
+.ring-track { stroke: rgb(var(--color-empty)); }
+.ring-fill { stroke: rgb(var(--color-accent)); transition: stroke-dashoffset .4s ease; }
+.ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring-center strong { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; }
+.left-big { font-size: 32px; line-height: 38px; letter-spacing: -.025em; font-weight: 600; }
+.left-big span { font-size: 15px; line-height: 22px; letter-spacing: 0; font-weight: 600; }
+.burn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(var(--color-line)); }
+.macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.macro { padding: 12px; display: grid; gap: 4px; align-content: start; }
+.macro .big { font-size: 24px; line-height: 30px; letter-spacing: -.02em; font-weight: 600; }
+.macro .big small { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.bar { height: 8px; border-radius: var(--r-full); background: rgb(var(--color-empty)); overflow: hidden; margin: 4px 0; }
+.bar > i { display: block; height: 100%; border-radius: var(--r-full); background: rgb(var(--color-accent)); transition: width .4s ease; }
+.status { font-size: 13px; line-height: 18px; font-weight: 600; display: flex; gap: 4px; align-items: flex-start; }
+.over { border-color: rgb(var(--color-danger)); }
+.over .bar > i { background: rgb(var(--color-danger)); }
+.over .status { color: rgb(var(--color-danger)); }
+.over .big { color: rgb(var(--color-danger)); }
+.warn { display: none; }
+.over .warn { display: block; }
+
+/* Comidas por momento */
+.moments { display: grid; gap: 12px; }
+.moment { padding: 0; overflow: hidden; transition: border-color .6s ease; }
+.moment.flash { border-color: rgb(var(--color-accent)); }
+.moment-h { margin: 0; }
+.moment-toggle { width: 100%; min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; column-gap: 12px; padding: 8px 16px; text-align: left; border: 0; border-radius: var(--r-lg); background: rgb(var(--color-surface)); transition: background-color .6s ease; }
+.moment-toggle:focus-visible { outline-offset: -2px; }
+.moment.flash .moment-toggle { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); }
+.mt-main { display: grid; min-width: 0; }
+.mt-name { font-size: 19px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+.mt-kcal { font-weight: 600; white-space: nowrap; }
+.chev { transition: transform .25s ease; }
+.fold.open .chev, .moment.open .chev { transform: rotate(180deg); }
+.panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .25s ease, visibility 0s linear .25s; }
+.fold.open .panel, .moment.open .panel { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .25s ease; }
+.panel-in { min-height: 0; overflow: hidden; }
+.panel-body { border-top: 1px solid rgb(var(--color-line)); }
+.panel-foot { padding: 12px 16px 16px; display: grid; }
+.fold-head { display: flex; align-items: center; gap: 8px; }
+.fold-head .moment-h { flex: 1; min-width: 0; }
+.fold .moment-toggle { grid-template-columns: minmax(0, 1fr) 20px; padding: 4px 0; background: transparent; border-radius: var(--r-sm); }
+.fold .moment-toggle:focus-visible { outline-offset: 2px; }
+.fold .panel-in { margin: 0 -4px; }
+.fold .panel-body { border-top: 0; padding: 4px; }
+.fold-foot { display: flex; justify-content: flex-end; }
+.fold-link { color: rgb(var(--color-accent-ink)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.link-btn { min-height: 44px; padding: 0 8px; border: 0; background: transparent; border-radius: 10px; color: rgb(var(--color-accent-ink)); font-weight: 600; font-size: 13px; line-height: 18px; }
+.moment ul { padding: 0 16px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n k" "g k"; column-gap: 12px; align-items: center; min-height: 52px; padding: 8px 0; border-top: 1px solid rgb(var(--color-line-soft)); }
+.row:first-child { border-top: 0; }
+.r-name { grid-area: n; font-weight: 600; overflow-wrap: anywhere; }
+.r-grams { grid-area: g; font-size: 13px; line-height: 18px; color: rgb(var(--color-ink-2)); }
+.r-kcal { grid-area: k; font-weight: 600; white-space: nowrap; }
+.plate { padding: 8px 0; border-top: 1px solid rgb(var(--color-line-soft)); }
+.plate:first-child { border-top: 0; }
+.plate-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.plate-head .r-kcal { grid-area: auto; }
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: var(--r-full); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); color: rgb(var(--color-accent-ink)); border: 1px solid rgb(var(--color-accent)); font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.plate-items { margin: 8px 0 0 4px; padding: 0 0 0 12px !important; border-left: 2px solid rgb(var(--color-line)); display: grid; gap: 4px; }
+.plate-items li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: rgb(var(--color-ink-2)); }
+.empty-moment { margin: 16px 16px 0; padding: 16px; border: 1px dashed rgb(var(--color-dash)); border-radius: var(--r-md); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.moment ul:not(:empty) + .empty-moment, .moment ul:not(:empty) ~ .empty-moment { display: none; }
+.moment ul:empty { padding: 0; }
+.actions { display: grid; gap: 8px; }
+.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.links .btn { padding: 0 8px; font-size: 13px; }
+
+/* Agregar rápido */
+.quick { display: grid; gap: 16px; }
+.target { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.target select { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgb(var(--color-ink-2)); background: rgb(var(--color-surface)); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { display: grid; grid-template-columns: minmax(0, 1fr) 28px; gap: 4px 8px; align-content: space-between; text-align: left; min-height: 84px; padding: 12px; border-radius: var(--r-lg); background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-ink-2)); }
+.tile:active { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); }
+.tile .t-name { font-weight: 600; overflow-wrap: anywhere; }
+.tile .t-meta { grid-column: 1 / -1; font-size: 12px; line-height: 16px; font-weight: 500; color: rgb(var(--color-ink-2)); }
+.plus { width: 28px; height: 28px; border-radius: var(--r-full); display: grid; place-items: center; background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); }
+.star { color: rgb(var(--color-accent-ink)); }
+.water { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+.water .big { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; }
+.new { display: inline-flex; min-height: 24px; align-items: center; padding: 0 8px; border-radius: var(--r-full); border: 1px solid rgb(var(--color-accent)); color: rgb(var(--color-accent-ink)); font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.drops { display: flex; gap: 4px; margin-top: 4px; }
+.drops i { width: 12px; height: 16px; border-radius: var(--r-full); background: rgb(var(--color-empty)); border: 1px solid rgb(var(--color-ink-2)); }
+.drops i.on { background: rgb(var(--color-accent)); border-color: rgb(var(--color-accent)); }
+
+/* Toast */
+.toast-zone { position: sticky; bottom: 64px; height: 0; z-index: 70; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-accent) / .4); border-radius: var(--r-lg); box-shadow: 0 12px 32px var(--color-shadow); animation: up .2s ease; }
+.toast .msg { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; }
+.toast .check { color: rgb(var(--color-accent-ink)); }
+.toast .undo { color: rgb(var(--color-accent-ink)); font-weight: 600; padding: 0 8px; min-height: 44px; border: 0; background: transparent; border-radius: 10px; }
+@keyframes up { from { transform: translateY(8px); opacity: 0; } }
+
+/* Navegación inferior */
+nav.bottom { position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; padding: 6px 8px 0; background: rgb(var(--color-surface)); border-top: 1px solid rgb(var(--color-line)); }
+nav.bottom a { min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 2px; text-decoration: none; color: rgb(var(--color-ink-2)); font-size: 11px; line-height: 14px; }
+nav.bottom a[aria-current="page"] { color: rgb(var(--color-accent-ink)); font-weight: 600; }
+
+@media (max-width: 340px) { main { padding-inline: 8px; } .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; } .links { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="page">
+  <div class="title-row">
+    <h1>Comidas</h1>
+  </div>
+  <div class="day-nav" role="group" aria-label="Día">
+    <button class="icon-btn" type="button" aria-label="Día anterior"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+    <div class="day-label"><strong>Hoy</strong><span class="caption muted">jueves 14 de mayo</span></div>
+    <button class="icon-btn" type="button" aria-label="Día siguiente" disabled style="opacity:.45;cursor:default"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="summary" aria-labelledby="h-resumen">
+    <div class="section-head"><h2 id="h-resumen">Consumido hoy</h2></div>
+    <div class="card" id="card-kcal">
+      <div class="hero">
+        <div class="ring" aria-hidden="true">
+          <svg width="112" height="112" viewBox="0 0 112 112" fill="none" stroke-width="12" stroke-linecap="round"><circle class="ring-track" cx="56" cy="56" r="48"/><circle class="ring-fill" data-ring="kcal" cx="56" cy="56" r="48" stroke-dasharray="301.6" stroke-dashoffset="61.6"/></svg>
+          <div class="ring-center"><strong data-used="kcal">1.671</strong><span class="caption muted">kcal</span></div>
+        </div>
+        <div>
+          <p class="small muted">Calorías · meta 2.100 kcal</p>
+          <p class="left-big" data-text-big="kcal"><span>Faltan</span> 429 <span>kcal</span></p>
+          <p class="small muted"><span data-used="kcal">1.671</span> de 2.100 kcal</p>
+        </div>
+      </div>
+      <div class="burn">
+        <span class="small">Calorías quemadas <span class="muted">(Health Connect)</span></span>
+        <strong>312 kcal</strong>
+      </div>
+    </div>
+
+    <div class="macros" role="list">
+      <div class="card macro" role="listitem" data-card="p">
+        <span class="small muted">Proteína</span>
+        <span class="big"><span data-used="p">118</span> <small>g</small></span>
+        <span class="caption muted">de 150 g</span>
+        <div class="bar" aria-hidden="true"><i data-bar="p" style="width:78.7%"></i></div>
+        <span class="status"><svg class="warn" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="p">Faltan 32 g</span></span>
+      </div>
+      <div class="card macro" role="listitem" data-card="c">
+        <span class="small muted">Carbos</span>
+        <span class="big"><span data-used="c">143</span> <small>g</small></span>
+        <span class="caption muted">de 230 g</span>
+        <div class="bar" aria-hidden="true"><i data-bar="c" style="width:62.2%"></i></div>
+        <span class="status"><svg class="warn" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="c">Faltan 87 g</span></span>
+      </div>
+      <div class="card macro over" role="listitem" data-card="g">
+        <span class="small muted">Grasa</span>
+        <span class="big"><span data-used="g">69</span> <small>g</small></span>
+        <span class="caption muted">de 65 g</span>
+        <div class="bar" aria-hidden="true"><i data-bar="g" style="width:100%"></i></div>
+        <span class="status"><svg class="warn" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="g">+4 g de más</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="quick" aria-labelledby="h-rapido">
+    <div>
+      <div class="section-head"><h2 id="h-rapido">Agregar rápido</h2></div>
+      <div class="target">
+        <label for="moment" class="small muted">Se suma a</label>
+        <select id="moment"><option value="desayuno">Desayuno</option><option value="almuerzo">Almuerzo</option><option value="merienda">Merienda</option><option value="cena" selected>Cena (sugerido)</option><option value="snack">Snack</option></select>
+      </div>
+    </div>
+
+    <div class="card water">
+      <div>
+        <span class="new">Nuevo</span>
+        <h3>Agua</h3>
+        <p class="small muted">Hoy: <strong data-water-count>3 vasos</strong> · <span data-water-ml>750 ml</span></p>
+        <div class="drops" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button class="btn btn-primary" type="button" data-water>+ Vaso 250 ml</button>
+    </div>
+
+    <div class="fold open" data-fold="frecuentes">
+      <div class="fold-head">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-frecuentes" aria-expanded="true" aria-controls="p-frecuentes">
+          <span class="mt-main"><span class="mt-name">Frecuentes</span><span class="caption muted"><span data-count="frecuentes">6 ítems</span> · Últimas 4 semanas</span></span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+      </div>
+      <div class="panel" id="p-frecuentes" role="group" aria-labelledby="m-frecuentes"><div class="panel-in"><div class="panel-body">
+      <div class="grid">
+        <button class="tile" type="button" data-name="Banana" data-grams="120 g" data-kcal="107" data-p="1.3" data-c="27.4" data-g="0.4"><span class="t-name">Banana</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">120 g · 107 kcal</span></button>
+        <button class="tile" type="button" data-name="Huevo" data-grams="55 g" data-kcal="79" data-p="6.9" data-c="0.4" data-g="5.2"><span class="t-name">Huevo</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">1 unidad · 79 kcal</span></button>
+        <button class="tile" type="button" data-name="Yogur entero" data-grams="200 g" data-kcal="164" data-p="7" data-c="19.6" data-g="6.4"><span class="t-name">Yogur entero</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">200 g · 164 kcal</span></button>
+        <button class="tile" type="button" data-name="Mate cocido" data-grams="200 g" data-kcal="2" data-p="0" data-c="0" data-g="0"><span class="t-name">Mate cocido</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">200 g · 2 kcal</span></button>
+        <button class="tile" type="button" data-name="Pan integral" data-grams="60 g" data-kcal="148" data-p="5.2" data-c="27" data-g="1.9"><span class="t-name">Pan integral</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">60 g · 148 kcal</span></button>
+        <button class="tile" type="button" data-name="Fideos con pollo" data-grams="300 g · plato" data-kcal="445" data-p="53.4" data-c="39" data-g="6.6"><span class="t-name">Fideos con pollo</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">Plato · 445 kcal</span></button>
+      </div>
+      </div></div></div>
+    </div>
+
+    <div class="fold" data-fold="favoritos">
+      <div class="fold-head">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-favoritos" aria-expanded="false" aria-controls="p-favoritos">
+          <span class="mt-main"><span class="mt-name">Favoritos</span><span class="caption muted"><span data-count="favoritos">4 ítems</span></span></span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+      </div>
+      <div class="panel" id="p-favoritos" role="group" aria-labelledby="m-favoritos"><div class="panel-in"><div class="panel-body">
+      <div class="grid">
+        <button class="tile" type="button" data-name="Avena" data-grams="50 g" data-kcal="190" data-p="6.6" data-c="33.9" data-g="3.3"><span class="t-name"><span class="star" aria-hidden="true">★</span> Avena</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">50 g · 190 kcal</span></button>
+        <button class="tile" type="button" data-name="Manzana" data-grams="150 g" data-kcal="78" data-p="0.5" data-c="20.7" data-g="0.3"><span class="t-name"><span class="star" aria-hidden="true">★</span> Manzana</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">150 g · 78 kcal</span></button>
+        <button class="tile" type="button" data-name="Pechuga de pollo" data-grams="150 g" data-kcal="248" data-p="46.5" data-c="0" data-g="5.4"><span class="t-name"><span class="star" aria-hidden="true">★</span> Pechuga de pollo</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">150 g · 248 kcal</span></button>
+        <button class="tile" type="button" data-name="Arroz cocido" data-grams="150 g" data-kcal="195" data-p="4.1" data-c="42.3" data-g="0.5"><span class="t-name"><span class="star" aria-hidden="true">★</span> Arroz cocido</span><span class="plus" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="t-meta">150 g · 195 kcal</span></button>
+      </div>
+      <div class="fold-foot"><a class="small strong fold-link" href="#alimentos">Editar</a></div>
+      </div></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-comidas">
+    <div class="section-head"><h2 id="h-comidas">Comidas del día</h2><button class="link-btn" type="button" id="toggle-all">Expandir todo</button></div>
+    <div class="moments">
+      <article class="card moment" data-moment="desayuno">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-desayuno" aria-expanded="false" aria-controls="p-desayuno">
+          <span class="mt-main"><span class="mt-name">Desayuno</span><span class="caption muted" data-count="desayuno">3 ítems</span></span>
+          <span class="mt-kcal" data-sub="desayuno">393 kcal</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="panel" id="p-desayuno" role="group" aria-labelledby="m-desayuno"><div class="panel-in"><div class="panel-body">
+        <ul id="list-desayuno">
+          <li class="row"><span class="r-name">Huevo</span><span class="r-grams">165 g</span><span class="r-kcal">243 kcal</span></li>
+          <li class="row"><span class="r-name">Pan integral</span><span class="r-grams">60 g</span><span class="r-kcal">148 kcal</span></li>
+          <li class="row"><span class="r-name">Mate cocido</span><span class="r-grams">200 g</span><span class="r-kcal">2 kcal</span></li>
+        </ul>
+        <div class="empty-moment"><p class="small muted">Todavía no registraste nada en desayuno.</p></div>
+        <div class="panel-foot"><a class="btn btn-soft" href="#elegir-alimento" aria-label="Agregar a Desayuno">+ Agregar</a></div>
+        </div></div></div>
+      </article>
+      <article class="card moment" data-moment="almuerzo">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-almuerzo" aria-expanded="false" aria-controls="p-almuerzo">
+          <span class="mt-main"><span class="mt-name">Almuerzo</span><span class="caption muted" data-count="almuerzo">2 ítems</span></span>
+          <span class="mt-kcal" data-sub="almuerzo">593 kcal</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="panel" id="p-almuerzo" role="group" aria-labelledby="m-almuerzo"><div class="panel-in"><div class="panel-body">
+        <ul id="list-almuerzo">
+          <li class="plate">
+            <div class="plate-head"><div><span class="tag">Plato</span><p class="strong">Fideos con pollo</p><p class="r-grams">300 g · 2 alimentos</p></div><span class="r-kcal">445 kcal</span></div>
+            <ul class="plate-items" aria-label="Alimentos del plato"><li><span>Fideos cocidos · 150 g</span><span>197 kcal</span></li><li><span>Pechuga de pollo · 150 g</span><span>248 kcal</span></li></ul>
+          </li>
+          <li class="row"><span class="r-name">Queso cremoso</span><span class="r-grams">50 g</span><span class="r-kcal">148 kcal</span></li>
+        </ul>
+        <div class="empty-moment"><p class="small muted">Todavía no registraste nada en almuerzo.</p></div>
+        <div class="panel-foot"><a class="btn btn-soft" href="#elegir-alimento" aria-label="Agregar a Almuerzo">+ Agregar</a></div>
+        </div></div></div>
+      </article>
+      <article class="card moment" data-moment="merienda">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-merienda" aria-expanded="false" aria-controls="p-merienda">
+          <span class="mt-main"><span class="mt-name">Merienda</span><span class="caption muted" data-count="merienda">2 ítems</span></span>
+          <span class="mt-kcal" data-sub="merienda">312 kcal</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="panel" id="p-merienda" role="group" aria-labelledby="m-merienda"><div class="panel-in"><div class="panel-body">
+        <ul id="list-merienda">
+          <li class="row"><span class="r-name">Yogur entero</span><span class="r-grams">250 g</span><span class="r-kcal">205 kcal</span></li>
+          <li class="row"><span class="r-name">Banana</span><span class="r-grams">120 g</span><span class="r-kcal">107 kcal</span></li>
+        </ul>
+        <div class="empty-moment"><p class="small muted">Todavía no registraste nada en merienda.</p></div>
+        <div class="panel-foot"><a class="btn btn-soft" href="#elegir-alimento" aria-label="Agregar a Merienda">+ Agregar</a></div>
+        </div></div></div>
+      </article>
+      <article class="card moment open" data-moment="cena">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-cena" aria-expanded="true" aria-controls="p-cena">
+          <span class="mt-main"><span class="mt-name">Cena</span><span class="caption muted" data-count="cena">Sin comidas</span></span>
+          <span class="mt-kcal" data-sub="cena">0 kcal</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="panel" id="p-cena" role="group" aria-labelledby="m-cena"><div class="panel-in"><div class="panel-body">
+        <ul id="list-cena"></ul>
+        <div class="empty-moment"><p class="small muted">Todavía no registraste la cena.</p></div>
+        <div class="panel-foot"><a class="btn btn-soft" href="#elegir-alimento" aria-label="Agregar a Cena">+ Agregar</a></div>
+        </div></div></div>
+      </article>
+      <article class="card moment" data-moment="snack">
+        <h3 class="moment-h"><button class="moment-toggle" type="button" id="m-snack" aria-expanded="false" aria-controls="p-snack">
+          <span class="mt-main"><span class="mt-name">Snack</span><span class="caption muted" data-count="snack">2 ítems</span></span>
+          <span class="mt-kcal" data-sub="snack">373 kcal</span>
+          <svg class="chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+        <div class="panel" id="p-snack" role="group" aria-labelledby="m-snack"><div class="panel-in"><div class="panel-body">
+        <ul id="list-snack">
+          <li class="row"><span class="r-name">Queso cremoso</span><span class="r-grams">100 g</span><span class="r-kcal">295 kcal</span></li>
+          <li class="row"><span class="r-name">Manzana</span><span class="r-grams">150 g</span><span class="r-kcal">78 kcal</span></li>
+        </ul>
+        <div class="empty-moment"><p class="small muted">Todavía no registraste nada en snack.</p></div>
+        <div class="panel-foot"><a class="btn btn-soft" href="#elegir-alimento" aria-label="Agregar a Snack">+ Agregar</a></div>
+        </div></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="actions" id="agregar" aria-label="Acciones">
+    <a class="btn btn-primary" href="#elegir-alimento">+ Agregar comida</a>
+    <div class="links"><a class="btn btn-secondary" href="#alimentos">Mis alimentos</a><a class="btn btn-secondary" href="#platos">Mis platos</a><a class="btn btn-secondary" href="#metas">Metas</a></div>
+  </section>
+</main>
+
+<div class="toast-zone" role="status" aria-live="polite">
+  <div class="toast" id="toast">
+    <svg class="check" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+    <span class="msg" id="toast-msg">Agregaste un vaso de agua. Hoy: 3 vasos (750 ml).</span>
+    <button class="undo" type="button" id="undo">Deshacer</button>
+    <button class="icon-btn" type="button" id="close" aria-label="Cerrar aviso"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+</div>
+
+<nav class="bottom" aria-label="Principal">
+  <a href="#inicio" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></svg>Inicio</a>
+  <a href="#entrenar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Entrenar</a>
+  <a href="#historial"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</a>
+  <a href="#perfil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</a>
+</nav>
+</div>
+
+<script>
+(() => {
+  const GOAL = { kcal: 2100, p: 150, c: 230, g: 65 };
+  const UNIT = { kcal: 'kcal', p: 'g', c: 'g', g: 'g' };
+  const NAMES = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena', snack: 'Snack' };
+  // [kcal, proteína, carbos, grasa] por momento
+  const sub = { desayuno: [393, 26.6, 28.2, 18.1], almuerzo: [593, 62.4, 40, 18.6], merienda: [312, 10.1, 51.9, 8.4], cena: [0, 0, 0, 0], snack: [373, 18.5, 22.7, 24.3] };
+  let water = 3, last = null, timer = null;
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const total = () => [0, 1, 2, 3].map((i) => Object.values(sub).reduce((a, v) => a + v[i], 0));
+
+  function render() {
+    const t = total();
+    ['kcal', 'p', 'c', 'g'].forEach((k, i) => {
+      const used = Math.round(t[i]), left = GOAL[k] - used, over = left < 0, pct = Math.min(100, used / GOAL[k] * 100);
+      $$('[data-used="' + k + '"]').forEach((e) => { e.textContent = fmt(used); });
+      $$('[data-text="' + k + '"]').forEach((e) => { e.textContent = over ? '+' + fmt(-left) + ' ' + UNIT[k] + ' de más' : 'Faltan ' + fmt(left) + ' ' + UNIT[k]; });
+      $$('[data-text-big="' + k + '"]').forEach((e) => { e.innerHTML = over ? '+' + fmt(-left) + ' <span>kcal de más</span>' : '<span>Faltan</span> ' + fmt(left) + ' <span>kcal</span>'; });
+      $$('[data-bar="' + k + '"]').forEach((e) => { e.style.width = pct + '%'; });
+      $$('[data-ring="' + k + '"]').forEach((e) => { e.style.strokeDashoffset = 301.6 * (1 - pct / 100); });
+      $$('[data-card="' + k + '"]').forEach((e) => { e.classList.toggle('over', over); });
+    });
+    Object.keys(sub).forEach((m) => {
+      const n = $('#list-' + m).children.length;
+      $$('[data-sub="' + m + '"]').forEach((e) => { e.textContent = fmt(sub[m][0]) + ' kcal'; });
+      $$('[data-count="' + m + '"]').forEach((e) => { e.textContent = n === 0 ? 'Sin comidas' : n + (n === 1 ? ' ítem' : ' ítems'); });
+    });
+    $$('.fold').forEach((f) => {
+      const n = f.querySelectorAll('.tile').length;
+      $$('[data-count="' + f.dataset.fold + '"]').forEach((e) => { e.textContent = n === 0 ? 'Sin ítems' : n + (n === 1 ? ' ítem' : ' ítems'); });
+    });
+    $('#toggle-all').textContent = $$('.moment').every((a) => a.classList.contains('open')) ? 'Contraer todo' : 'Expandir todo';
+    $$('[data-water-count]').forEach((e) => { e.textContent = water === 1 ? '1 vaso' : water + ' vasos'; });
+    $$('[data-water-ml]').forEach((e) => { e.textContent = fmt(water * 250) + ' ml'; });
+    $$('.drops i').forEach((e, i) => e.classList.toggle('on', i < water));
+  }
+
+  function setOpen(art, open) {
+    art.classList.toggle('open', open);
+    art.querySelector('.moment-toggle').setAttribute('aria-expanded', String(open));
+  }
+  function flash(moment) {
+    const art = $('[data-moment="' + moment + '"]');
+    art.classList.add('flash');
+    clearTimeout(art._flash);
+    art._flash = setTimeout(() => art.classList.remove('flash'), 1600);
+  }
+
+  function toast(msg, sticky) {
+    clearTimeout(timer);
+    $('#toast-msg').textContent = msg;
+    $('#toast').hidden = false;
+    document.body.classList.add('has-toast');
+    if (!sticky) timer = setTimeout(hide, 7000);
+  }
+  function hide() { $('#toast').hidden = true; document.body.classList.remove('has-toast'); }
+
+  function addFood(btn) {
+    const d = btn.dataset, moment = $('#moment').value;
+    const li = document.createElement('li');
+    li.className = 'row';
+    [['r-name', d.name], ['r-grams', d.grams], ['r-kcal', d.kcal + ' kcal']].forEach(([c, t]) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); });
+    $('#list-' + moment).append(li);
+    const v = [+d.kcal, +d.p, +d.c, +d.g];
+    v.forEach((x, i) => { sub[moment][i] += x; });
+    last = { type: 'food', moment, li, v, btn };
+    render();
+    flash(moment);
+    toast('Agregaste ' + d.name + ' (' + d.grams.replace(' · plato', '') + ') a ' + NAMES[moment] + '.');
+  }
+  function addWater(btn) { water += 1; last = { type: 'water', btn }; render(); toast('Agregaste un vaso de agua. Hoy: ' + water + ' vasos (' + fmt(water * 250) + ' ml).'); }
+
+  function undo() {
+    if (!last) return;
+    if (last.type === 'water') water = Math.max(0, water - 1);
+    else { last.li.remove(); last.v.forEach((x, i) => { sub[last.moment][i] -= x; }); }
+    render(); hide();
+    const back = last.btn && getComputedStyle(last.btn).visibility !== 'hidden' ? last.btn : $('#moment');
+    back.focus();
+    last = null;
+  }
+
+  $$('.moment-toggle').forEach((b) => b.addEventListener('click', () => { setOpen(b.closest('.moment, .fold'), b.getAttribute('aria-expanded') !== 'true'); render(); }));
+  $('#toggle-all').addEventListener('click', () => { const open = $('#toggle-all').textContent === 'Expandir todo'; $$('.moment').forEach((a) => setOpen(a, open)); render(); });
+  $$('.tile').forEach((b) => b.addEventListener('click', () => addFood(b)));
+  $('[data-water]').addEventListener('click', (e) => addWater(e.currentTarget));
+  $('#undo').addEventListener('click', undo);
+  $('#close').addEventListener('click', hide);
+  last = { type: 'water', btn: $('[data-water]') };
+  document.body.classList.add('has-toast');
+  render();
+})();
+</script>
+</body>
+</html>
