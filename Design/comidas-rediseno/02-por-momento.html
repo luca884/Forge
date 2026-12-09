@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Por momento · Comidas · Forge</title>
+<style>
+:root {
+  --color-page: 246 246 244; --color-surface: 255 255 255; --color-line: 228 228 224; --color-line-soft: 238 238 234;
+  --color-ink: 17 17 19; --color-ink-2: 91 91 96; --color-dash: 210 210 204; --color-empty: 236 236 232; --color-danger: 198 40 40;
+  --color-accent: 43 89 255; --color-accent-ink: 43 89 255; --color-accent-on: 255 255 255;
+  --color-accent-soft-alpha: .08; --color-shadow: rgba(17,17,19,.08);
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 9999px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: rgb(var(--color-empty)); color: rgb(var(--color-ink)); font: 400 15px/22px var(--font-sans); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1 { font-size: 32px; line-height: 38px; letter-spacing: -.025em; font-weight: 600; }
+h2 { font-size: 24px; line-height: 30px; letter-spacing: -.02em; font-weight: 600; }
+h3 { font-size: 19px; line-height: 26px; letter-spacing: -.015em; font-weight: 600; }
+button, select { font: inherit; color: inherit; min-width: 0; cursor: pointer; }
+a { color: inherit; }
+svg { display: block; flex: none; }
+:focus-visible { outline: 2px solid rgb(var(--color-accent)); outline-offset: 2px; border-radius: var(--r-sm); }
+.shell { max-width: 520px; margin: auto; min-height: 100dvh; background: rgb(var(--color-page)); position: relative; }
+.kicker { font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.small { font-size: 13px; line-height: 18px; }
+.caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+.muted { color: rgb(var(--color-ink-2)); }
+.strong { font-weight: 600; }
+
+.btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; text-decoration: none; background: transparent; }
+.btn-primary { background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); border-color: rgb(var(--color-accent)); }
+.btn-secondary { background: rgb(var(--color-surface)); border-color: rgb(var(--color-ink-2)); }
+.btn-soft { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); color: rgb(var(--color-accent-ink)); border-color: rgb(var(--color-accent)); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 10px; }
+
+header.page { padding: 4px 20px 8px; background: rgb(var(--color-surface)); border-bottom: 1px solid rgb(var(--color-line)); }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
+.day-nav { display: flex; align-items: center; }
+.day-label { min-width: 84px; text-align: center; }
+.day-label strong { display: block; font-size: 17px; line-height: 24px; font-weight: 600; }
+
+/* Barra de resumen fija */
+.sticky-sum { position: sticky; top: 0; z-index: 15; padding: 12px 16px; background: rgb(var(--color-surface) / .92); backdrop-filter: blur(20px); border-bottom: 1px solid rgb(var(--color-line)); display: grid; gap: 8px; }
+.sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sum-left { font-size: 19px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; }
+.bar { height: 8px; border-radius: var(--r-full); background: rgb(var(--color-empty)); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: var(--r-full); background: rgb(var(--color-accent)); transition: width .4s ease; }
+.minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mini { display: grid; gap: 2px; }
+.mini .bar { height: 4px; }
+.mini .v { font-size: 13px; line-height: 18px; font-weight: 600; }
+.mini .s { display: flex; align-items: flex-start; gap: 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: rgb(var(--color-ink-2)); }
+.over .bar > i { background: rgb(var(--color-danger)); }
+.over .s, .over .v, .over .sum-left { color: rgb(var(--color-danger)); }
+.warn { display: none; }
+.over .warn { display: block; }
+
+main { padding: 16px 16px 24px; display: grid; gap: 16px; }
+.has-toast main { padding-bottom: 104px; }
+.card { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-line)); border-radius: var(--r-xl); padding: 16px; }
+
+/* Tarjeta de momento */
+.moment { display: grid; gap: 12px; }
+.moment.next { border-color: rgb(var(--color-accent)); }
+.m-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
+.m-sub { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.02em; text-align: right; }
+.m-macros { grid-column: 1 / -1; }
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: var(--r-full); background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); color: rgb(var(--color-accent-ink)); border: 1px solid rgb(var(--color-accent)); font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n k" "g k"; column-gap: 12px; align-items: center; min-height: 52px; padding: 8px 0; border-top: 1px solid rgb(var(--color-line-soft)); }
+.r-name { grid-area: n; font-weight: 600; overflow-wrap: anywhere; }
+.r-grams { grid-area: g; font-size: 13px; line-height: 18px; color: rgb(var(--color-ink-2)); }
+.r-kcal { grid-area: k; font-weight: 600; white-space: nowrap; }
+.plate { padding: 8px 0; border-top: 1px solid rgb(var(--color-line-soft)); }
+.plate-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.plate-head .r-kcal { grid-area: auto; }
+.plate-items { margin: 8px 0 0 4px; padding-left: 12px; border-left: 2px solid rgb(var(--color-line)); display: grid; gap: 4px; }
+.plate-items li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: rgb(var(--color-ink-2)); }
+.moment ul:empty { display: none; }
+.empty-moment { padding: 16px; border: 1px dashed rgb(var(--color-dash)); border-radius: var(--r-md); }
+.moment ul:not(:empty) ~ .empty-moment { display: none; }
+.m-foot { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid rgb(var(--color-line)); }
+.m-foot-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 8px; border-radius: var(--r-full); background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-ink-2)); font-weight: 600; font-size: 13px; line-height: 18px; }
+.chip:active { background: rgb(var(--color-accent) / var(--color-accent-soft-alpha)); }
+.chip .plus { width: 24px; height: 24px; border-radius: var(--r-full); display: grid; place-items: center; background: rgb(var(--color-accent)); color: rgb(var(--color-accent-on)); }
+.chip .g { font-weight: 500; color: rgb(var(--color-ink-2)); }
+.star { color: rgb(var(--color-accent-ink)); }
+
+/* Metas en detalle */
+details.card { padding: 0; }
+details summary { min-height: 56px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; font-size: 19px; line-height: 26px; letter-spacing: -.015em; }
+details summary::-webkit-details-marker { display: none; }
+details summary .chev { transition: transform .2s ease; }
+details[open] summary .chev { transform: rotate(180deg); }
+.goals { padding: 0 16px 16px; display: grid; gap: 12px; }
+.goal { display: grid; gap: 4px; }
+.goal .line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 18px; }
+.goal .line b { font-weight: 600; }
+.goal .st { font-weight: 600; }
+.goal.over .st { color: rgb(var(--color-danger)); }
+.burn { display: flex; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid rgb(var(--color-line)); }
+.actions { display: grid; gap: 8px; }
+.links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.links .btn { padding: 0 8px; font-size: 13px; }
+
+/* Favoritos y agua */
+.fav { display: grid; gap: 16px; }
+.new { display: inline-flex; min-height: 24px; align-items: center; padding: 0 8px; border-radius: var(--r-full); border: 1px solid rgb(var(--color-accent)); color: rgb(var(--color-accent-ink)); font-size: 11px; line-height: 14px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.water { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding-top: 16px; border-top: 1px solid rgb(var(--color-line)); }
+.drops { display: flex; gap: 4px; margin-top: 4px; }
+.drops i { width: 12px; height: 16px; border-radius: var(--r-full); background: rgb(var(--color-empty)); border: 1px solid rgb(var(--color-ink-2)); }
+.drops i.on { background: rgb(var(--color-accent)); border-color: rgb(var(--color-accent)); }
+
+.toast-zone { position: sticky; bottom: 64px; height: 0; z-index: 70; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-accent) / .4); border-radius: var(--r-lg); box-shadow: 0 12px 32px var(--color-shadow); animation: up .2s ease; }
+.toast .msg { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; }
+.toast .check { color: rgb(var(--color-accent-ink)); }
+.toast .undo { color: rgb(var(--color-accent-ink)); font-weight: 600; padding: 0 8px; min-height: 44px; border: 0; background: transparent; border-radius: 10px; }
+@keyframes up { from { transform: translateY(8px); opacity: 0; } }
+
+nav.bottom { position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; padding: 6px 8px 0; background: rgb(var(--color-surface)); border-top: 1px solid rgb(var(--color-line)); }
+nav.bottom a { min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 2px; text-decoration: none; color: rgb(var(--color-ink-2)); font-size: 11px; line-height: 14px; }
+nav.bottom a[aria-current="page"] { color: rgb(var(--color-accent-ink)); font-weight: 600; }
+
+@media (max-width: 340px) { main { padding-inline: 8px; } .minis { gap: 8px; } .links { grid-template-columns: 1fr; } .card { padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="page">
+  <div class="title-row">
+    <h1>Comidas</h1>
+    <div class="day-nav" role="group" aria-label="Día">
+      <button class="icon-btn" type="button" aria-label="Día anterior"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
+      <div class="day-label"><strong>Hoy</strong><span class="caption muted">jue 14 may</span></div>
+      <button class="icon-btn" type="button" aria-label="Día siguiente" disabled style="opacity:.45;cursor:default"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<section class="sticky-sum" aria-label="Resumen del día">
+  <div class="sum-top" data-card="kcal">
+    <span class="sum-left" data-text="kcal">Faltan 429 kcal</span>
+    <span class="small muted"><strong class="strong" style="color:rgb(var(--color-ink))" data-used="kcal">1.671</strong> de 2.100 kcal</span>
+  </div>
+  <div class="bar" aria-hidden="true"><i data-bar="kcal" style="width:79.6%"></i></div>
+  <div class="minis">
+    <div class="mini" data-card="p"><span class="caption muted">Proteína</span><span class="v"><span data-used="p">118</span> / 150 g</span><div class="bar" aria-hidden="true"><i data-bar="p" style="width:78.7%"></i></div><span class="s"><svg class="warn" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="p">Faltan 32 g</span></span></div>
+    <div class="mini" data-card="c"><span class="caption muted">Carbos</span><span class="v"><span data-used="c">143</span> / 230 g</span><div class="bar" aria-hidden="true"><i data-bar="c" style="width:62.2%"></i></div><span class="s"><svg class="warn" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="c">Faltan 87 g</span></span></div>
+    <div class="mini over" data-card="g"><span class="caption muted">Grasa</span><span class="v"><span data-used="g">69</span> / 65 g</span><div class="bar" aria-hidden="true"><i data-bar="g" style="width:100%"></i></div><span class="s"><svg class="warn" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01"/></svg><span data-text="g">+4 g de más</span></span></div>
+  </div>
+</section>
+
+<main>
+  <article class="card moment" data-moment="desayuno" aria-labelledby="m-desayuno">
+    <div class="m-head"><h2 id="m-desayuno">Desayuno</h2><span class="m-sub" data-sub="desayuno">393 kcal</span><span class="small muted m-macros" data-subm="desayuno">P 27 g · C 28 g · G 18 g</span></div>
+    <ul id="list-desayuno">
+      <li class="row"><span class="r-name">Huevo</span><span class="r-grams">165 g</span><span class="r-kcal">243 kcal</span></li>
+      <li class="row"><span class="r-name">Pan integral</span><span class="r-grams">60 g</span><span class="r-kcal">148 kcal</span></li>
+      <li class="row"><span class="r-name">Mate cocido</span><span class="r-grams">200 g</span><span class="r-kcal">2 kcal</span></li>
+    </ul>
+    <div class="m-foot">
+      <div class="m-foot-top"><span class="kicker muted">Lo de siempre</span><a class="btn btn-soft" href="#agregar">+ Agregar</a></div>
+      <div class="chips">
+        <button class="chip" type="button" data-name="Avena" data-grams="50 g" data-kcal="190" data-p="6.6" data-c="33.9" data-g="3.3"><span class="plus" aria-hidden="true">+</span>Avena <span class="g">50 g</span></button>
+        <button class="chip" type="button" data-name="Yogur entero" data-grams="200 g" data-kcal="164" data-p="7" data-c="19.6" data-g="6.4"><span class="plus" aria-hidden="true">+</span>Yogur <span class="g">200 g</span></button>
+        <button class="chip" type="button" data-name="Banana" data-grams="120 g" data-kcal="107" data-p="1.3" data-c="27.4" data-g="0.4"><span class="plus" aria-hidden="true">+</span>Banana <span class="g">120 g</span></button>
+      </div>
+    </div>
+  </article>
+
+  <article class="card moment" data-moment="almuerzo" aria-labelledby="m-almuerzo">
+    <div class="m-head"><h2 id="m-almuerzo">Almuerzo</h2><span class="m-sub" data-sub="almuerzo">593 kcal</span><span class="small muted m-macros" data-subm="almuerzo">P 62 g · C 40 g · G 19 g</span></div>
+    <ul id="list-almuerzo">
+      <li class="plate">
+        <div class="plate-head"><div><span class="tag">Plato</span><p class="strong">Fideos con pollo</p><p class="r-grams">300 g · 2 alimentos</p></div><span class="r-kcal">445 kcal</span></div>
+        <ul class="plate-items" aria-label="Alimentos del plato"><li><span>Fideos cocidos · 150 g</span><span>197 kcal</span></li><li><span>Pechuga de pollo · 150 g</span><span>248 kcal</span></li></ul>
+      </li>
+      <li class="row"><span class="r-name">Queso cremoso</span><span class="r-grams">50 g</span><span class="r-kcal">148 kcal</span></li>
+    </ul>
+    <div class="m-foot">
+      <div class="m-foot-top"><span class="kicker muted">Lo de siempre</span><a class="btn btn-soft" href="#agregar">+ Agregar</a></div>
+      <div class="chips">
+        <button class="chip" type="button" data-name="Fideos con pollo" data-grams="300 g · plato" data-kcal="445" data-p="53.4" data-c="39" data-g="6.6"><span class="plus" aria-hidden="true">+</span>Fideos con pollo <span class="g">plato</span></button>
+        <button class="chip" type="button" data-name="Arroz cocido" data-grams="150 g" data-kcal="195" data-p="4.1" data-c="42.3" data-g="0.5"><span class="plus" aria-hidden="true">+</span>Arroz cocido <span class="g">150 g</span></button>
+        <button class="chip" type="button" data-name="Pechuga de pollo" data-grams="150 g" data-kcal="248" data-p="46.5" data-c="0" data-g="5.4"><span class="plus" aria-hidden="true">+</span>Pechuga <span class="g">150 g</span></button>
+      </div>
+    </div>
+  </article>
+
+  <article class="card moment" data-moment="merienda" aria-labelledby="m-merienda">
+    <div class="m-head"><h2 id="m-merienda">Merienda</h2><span class="m-sub" data-sub="merienda">312 kcal</span><span class="small muted m-macros" data-subm="merienda">P 10 g · C 52 g · G 8 g</span></div>
+    <ul id="list-merienda">
+      <li class="row"><span class="r-name">Yogur entero</span><span class="r-grams">250 g</span><span class="r-kcal">205 kcal</span></li>
+      <li class="row"><span class="r-name">Banana</span><span class="r-grams">120 g</span><span class="r-kcal">107 kcal</span></li>
+    </ul>
+    <div class="m-foot">
+      <div class="m-foot-top"><span class="kicker muted">Lo de siempre</span><a class="btn btn-soft" href="#agregar">+ Agregar</a></div>
+      <div class="chips">
+        <button class="chip" type="button" data-name="Mate cocido" data-grams="200 g" data-kcal="2" data-p="0" data-c="0" data-g="0"><span class="plus" aria-hidden="true">+</span>Mate cocido <span class="g">200 g</span></button>
+        <button class="chip" type="button" data-name="Pan integral" data-grams="60 g" data-kcal="148" data-p="5.2" data-c="27" data-g="1.9"><span class="plus" aria-hidden="true">+</span>Pan integral <span class="g">60 g</span></button>
+        <button class="chip" type="button" data-name="Manzana" data-grams="150 g" data-kcal="78" data-p="0.5" data-c="20.7" data-g="0.3"><span class="plus" aria-hidden="true">+</span>Manzana <span class="g">150 g</span></button>
+      </div>
+    </div>
+  </article>
+
+  <article class="card moment next" data-moment="cena" aria-labelledby="m-cena">
+    <div class="m-head"><h2 id="m-cena">Cena</h2><span class="m-sub" data-sub="cena">0 kcal</span><span class="m-macros"><span class="tag">Sugerido ahora</span></span></div>
+    <ul id="list-cena"></ul>
+    <div class="empty-moment"><p class="strong">Todavía no registraste la cena.</p><p class="small muted">Tocá una de las opciones de abajo o usá «+ Agregar».</p></div>
+    <div class="m-foot">
+      <div class="m-foot-top"><span class="kicker muted">Lo de siempre</span><a class="btn btn-soft" href="#agregar">+ Agregar</a></div>
+      <div class="chips">
+        <button class="chip" type="button" data-name="Pechuga de pollo" data-grams="150 g" data-kcal="248" data-p="46.5" data-c="0" data-g="5.4"><span class="plus" aria-hidden="true">+</span>Pechuga <span class="g">150 g</span></button>
+        <button class="chip" type="button" data-name="Arroz cocido" data-grams="120 g" data-kcal="156" data-p="3.2" data-c="33.8" data-g="0.4"><span class="plus" aria-hidden="true">+</span>Arroz cocido <span class="g">120 g</span></button>
+        <button class="chip" type="button" data-name="Huevo" data-grams="55 g" data-kcal="79" data-p="6.9" data-c="0.4" data-g="5.2"><span class="plus" aria-hidden="true">+</span>Huevo <span class="g">1 un</span></button>
+      </div>
+    </div>
+  </article>
+
+  <article class="card moment" data-moment="snack" aria-labelledby="m-snack">
+    <div class="m-head"><h2 id="m-snack">Snack</h2><span class="m-sub" data-sub="snack">373 kcal</span><span class="small muted m-macros" data-subm="snack">P 19 g · C 23 g · G 24 g</span></div>
+    <ul id="list-snack">
+      <li class="row"><span class="r-name">Queso cremoso</span><span class="r-grams">100 g</span><span class="r-kcal">295 kcal</span></li>
+      <li class="row"><span class="r-name">Manzana</span><span class="r-grams">150 g</span><span class="r-kcal">78 kcal</span></li>
+    </ul>
+    <div class="m-foot">
+      <div class="m-foot-top"><span class="kicker muted">Lo de siempre</span><a class="btn btn-soft" href="#agregar">+ Agregar</a></div>
+      <div class="chips">
+        <button class="chip" type="button" data-name="Manzana" data-grams="150 g" data-kcal="78" data-p="0.5" data-c="20.7" data-g="0.3"><span class="plus" aria-hidden="true">+</span>Manzana <span class="g">150 g</span></button>
+        <button class="chip" type="button" data-name="Banana" data-grams="120 g" data-kcal="107" data-p="1.3" data-c="27.4" data-g="0.4"><span class="plus" aria-hidden="true">+</span>Banana <span class="g">120 g</span></button>
+      </div>
+    </div>
+  </article>
+
+  <section class="actions" id="agregar" aria-label="Acciones">
+    <a class="btn btn-primary" href="#agregar">+ Agregar comida</a>
+    <div class="links"><a class="btn btn-secondary" href="#alimentos">Mis alimentos</a><a class="btn btn-secondary" href="#platos">Mis platos</a><a class="btn btn-secondary" href="#metas">Metas</a></div>
+  </section>
+
+  <details class="card" open>
+    <summary>Metas del día<svg class="chev" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="goals">
+      <div class="goal" data-card="kcal"><p class="line"><b>Calorías</b><span><span data-used="kcal">1.671</span> de 2.100 kcal</span></p><div class="bar" aria-hidden="true"><i data-bar="kcal" style="width:79.6%"></i></div><p class="small st" data-text="kcal">Faltan 429 kcal</p></div>
+      <div class="goal" data-card="p"><p class="line"><b>Proteína</b><span><span data-used="p">118</span> de 150 g</span></p><div class="bar" aria-hidden="true"><i data-bar="p" style="width:78.7%"></i></div><p class="small st" data-text="p">Faltan 32 g</p></div>
+      <div class="goal" data-card="c"><p class="line"><b>Carbos</b><span><span data-used="c">143</span> de 230 g</span></p><div class="bar" aria-hidden="true"><i data-bar="c" style="width:62.2%"></i></div><p class="small st" data-text="c">Faltan 87 g</p></div>
+      <div class="goal over" data-card="g"><p class="line"><b>Grasa</b><span><span data-used="g">69</span> de 65 g</span></p><div class="bar" aria-hidden="true"><i data-bar="g" style="width:100%"></i></div><p class="small st" data-text="g">+4 g de más</p></div>
+      <p class="burn small"><span>Calorías quemadas <span class="muted">(Health Connect)</span></span><strong>312 kcal</strong></p>
+    </div>
+  </details>
+
+  <section class="card fav" aria-labelledby="h-fav">
+    <div>
+      <h2 id="h-fav">Favoritos</h2>
+      <p class="small muted" style="margin-bottom:12px">Se suman a Cena, el momento sugerido ahora.</p>
+      <div class="chips" data-moment="cena">
+        <button class="chip" type="button" data-name="Avena" data-grams="50 g" data-kcal="190" data-p="6.6" data-c="33.9" data-g="3.3"><span class="plus" aria-hidden="true">+</span><span class="star" aria-hidden="true">★</span>Avena <span class="g">50 g</span></button>
+        <button class="chip" type="button" data-name="Manzana" data-grams="150 g" data-kcal="78" data-p="0.5" data-c="20.7" data-g="0.3"><span class="plus" aria-hidden="true">+</span><span class="star" aria-hidden="true">★</span>Manzana <span class="g">150 g</span></button>
+        <button class="chip" type="button" data-name="Queso cremoso" data-grams="40 g" data-kcal="118" data-p="7.2" data-c="0.8" data-g="9.6"><span class="plus" aria-hidden="true">+</span><span class="star" aria-hidden="true">★</span>Queso <span class="g">40 g</span></button>
+        <button class="chip" type="button" data-name="Fideos con pollo" data-grams="300 g · plato" data-kcal="445" data-p="53.4" data-c="39" data-g="6.6"><span class="plus" aria-hidden="true">+</span><span class="star" aria-hidden="true">★</span>Fideos con pollo <span class="g">plato</span></button>
+      </div>
+    </div>
+    <div class="water">
+      <div>
+        <span class="new">Nuevo</span>
+        <h3>Vaso de agua · 250 ml</h3>
+        <p class="small muted">Hoy: <strong data-water-count>3 vasos</strong> · <span data-water-ml>750 ml</span></p>
+        <div class="drops" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button class="btn btn-primary" type="button" data-water>+ Vaso</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast-zone" role="status" aria-live="polite">
+  <div class="toast" id="toast">
+    <svg class="check" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+    <span class="msg" id="toast-msg">Agregaste un vaso de agua. Hoy: 3 vasos (750 ml).</span>
+    <button class="undo" type="button" id="undo">Deshacer</button>
+    <button class="icon-btn" type="button" id="close" aria-label="Cerrar aviso"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+</div>
+
+<nav class="bottom" aria-label="Principal">
+  <a href="#inicio" aria-current="page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></svg>Inicio</a>
+  <a href="#entrenar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Entrenar</a>
+  <a href="#historial"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</a>
+  <a href="#perfil"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</a>
+</nav>
+</div>
+
+<script>
+(() => {
+  const GOAL = { kcal: 2100, p: 150, c: 230, g: 65 };
+  const UNIT = { kcal: 'kcal', p: 'g', c: 'g', g: 'g' };
+  const NAMES = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena', snack: 'Snack' };
+  // [kcal, proteína, carbos, grasa] por momento
+  const sub = { desayuno: [393, 26.6, 28.2, 18.1], almuerzo: [593, 62.4, 40, 18.6], merienda: [312, 10.1, 51.9, 8.4], cena: [0, 0, 0, 0], snack: [373, 18.5, 22.7, 24.3] };
+  let water = 3, last = null, timer = null;
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const total = () => [0, 1, 2, 3].map((i) => Object.values(sub).reduce((a, v) => a + v[i], 0));
+
+  function render() {
+    const t = total();
+    ['kcal', 'p', 'c', 'g'].forEach((k, i) => {
+      const used = Math.round(t[i]), left = GOAL[k] - used, over = left < 0, pct = Math.min(100, used / GOAL[k] * 100);
+      $$('[data-used="' + k + '"]').forEach((e) => { e.textContent = fmt(used); });
+      $$('[data-text="' + k + '"]').forEach((e) => { e.textContent = over ? '+' + fmt(-left) + ' ' + UNIT[k] + ' de más' : 'Faltan ' + fmt(left) + ' ' + UNIT[k]; });
+      $$('[data-bar="' + k + '"]').forEach((e) => { e.style.width = pct + '%'; });
+      $$('[data-card="' + k + '"]').forEach((e) => { e.classList.toggle('over', over); });
+    });
+    Object.keys(sub).forEach((m) => {
+      $$('[data-sub="' + m + '"]').forEach((e) => { e.textContent = fmt(sub[m][0]) + ' kcal'; });
+      $$('[data-subm="' + m + '"]').forEach((e) => { e.textContent = 'P ' + fmt(sub[m][1]) + ' g · C ' + fmt(sub[m][2]) + ' g · G ' + fmt(sub[m][3]) + ' g'; });
+    });
+    $$('[data-water-count]').forEach((e) => { e.textContent = water === 1 ? '1 vaso' : water + ' vasos'; });
+    $$('[data-water-ml]').forEach((e) => { e.textContent = fmt(water * 250) + ' ml'; });
+    $$('.drops i').forEach((e, i) => e.classList.toggle('on', i < water));
+  }
+
+  function toast(msg, sticky) {
+    clearTimeout(timer);
+    $('#toast-msg').textContent = msg;
+    $('#toast').hidden = false;
+    document.body.classList.add('has-toast');
+    if (!sticky) timer = setTimeout(hide, 7000);
+  }
+  function hide() { $('#toast').hidden = true; document.body.classList.remove('has-toast'); }
+
+  function addFood(btn) {
+    const d = btn.dataset, moment = btn.closest('[data-moment]').dataset.moment;
+    const li = document.createElement('li');
+    li.className = 'row';
+    [['r-name', d.name], ['r-grams', d.grams], ['r-kcal', d.kcal + ' kcal']].forEach(([c, t]) => { const s = document.createElement('span'); s.className = c; s.textContent = t; li.append(s); });
+    $('#list-' + moment).append(li);
+    const v = [+d.kcal, +d.p, +d.c, +d.g];
+    v.forEach((x, i) => { sub[moment][i] += x; });
+    last = { type: 'food', moment, li, v, btn };
+    render();
+    toast('Agregaste ' + d.name + ' (' + d.grams.replace(' · plato', '') + ') a ' + NAMES[moment] + '.');
+  }
+  function addWater(btn) { water += 1; last = { type: 'water', btn }; render(); toast('Agregaste un vaso de agua. Hoy: ' + water + ' vasos (' + fmt(water * 250) + ' ml).'); }
+
+  function undo() {
+    if (!last) return;
+    if (last.type === 'water') water = Math.max(0, water - 1);
+    else { last.li.remove(); last.v.forEach((x, i) => { sub[last.moment][i] -= x; }); }
+    render(); hide();
+    last.btn.focus();
+    last = null;
+  }
+
+  $$('.chip').forEach((b) => {
+    b.setAttribute('aria-label', 'Agregar ' + b.dataset.name + ' ' + b.dataset.grams.replace(' · plato', '') + ' a ' + NAMES[b.closest('[data-moment]').dataset.moment]);
+    b.addEventListener('click', () => addFood(b));
+  });
+  $('[data-water]').addEventListener('click', (e) => addWater(e.currentTarget));
+  $('#undo').addEventListener('click', undo);
+  $('#close').addEventListener('click', hide);
+  last = { type: 'water', btn: $('[data-water]') };
+  document.body.classList.add('has-toast');
+  render();
+})();
+</script>
+</body>
+</html>
