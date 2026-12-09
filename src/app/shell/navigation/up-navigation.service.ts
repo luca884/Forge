@@ -8,7 +8,7 @@ const PARENTS: readonly [RegExp, string][] = [
   [/^\/(training|history|profile|nutrition|activities|health)$/, '/'],
   [/^\/(routines|exercises|progress)$/, '/training'],
   [/^\/activities\/[^/]+$/, '/activities'],
-  [/^\/health\/body\/(new|[^/]+\/edit)$/, '/health'],
+  [/^\/health\/(body|composition)\/(new|[^/]+\/edit)$/, '/health'],
   [/^\/nutrition\/foods$/, '/nutrition'],
   [/^\/nutrition\/goals$/, '/nutrition'],
   [/^\/nutrition\/foods\/(new|[^/]+\/edit)$/, '/nutrition/foods'],

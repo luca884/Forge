@@ -114,7 +114,68 @@ test.describe('J25 — Salud', () => {
       page.getByRole('button', { name: 'Exportar respaldo (JSON)' }).click(),
     ]);
     const raw = JSON.parse(await readFile((await download.path())!, 'utf-8'));
-    expect(raw.version).toBe(7);
+    expect(raw.version).toBe(8);
     expect(raw.data.healthDaily).toEqual([day(today!, 5000)]);
+  });
+
+  test('J25.4 — composición: carga los informes, ve el último con su diferencia, edita, rechaza pisar otra fecha y borra', async ({ page }) => {
+    const section = page.locator('fg-composition-section');
+    const masses = (adipose: string, muscle: string, bone: string, residual: string, skin: string, skinfolds: string) =>
+      ({ 'Masa adiposa': adipose, 'Masa muscular': muscle, 'Masa ósea': bone, 'Masa residual': residual, 'Masa de la piel': skin, 'Suma de 6 pliegues': skinfolds });
+    const fillReport = async (date: string, values: Record<string, string>) => {
+      await page.getByLabel('Fecha').fill(date);
+      for (const [label, value] of Object.entries(values)) await page.getByLabel(label).fill(value);
+      await page.getByRole('button', { name: 'Guardar' }).click();
+      await expect(page).toHaveURL(/\/health$/);
+    };
+
+    await page.goto('/health');
+    await expect(section.getByText('Todavía no cargaste ningún informe de composición.')).toBeVisible();
+    await section.getByRole('button', { name: 'Cargar primer informe' }).click();
+    await expect(page).toHaveURL(/\/health\/composition\/new$/);
+    await fillReport('2025-01-15', masses('20', '40', '8', '8', '4', '95'));
+    await section.getByRole('button', { name: 'Cargar informe' }).click();
+    await fillReport('2025-04-15', masses('19', '40,5', '8', '7,9', '3,9', '88'));
+
+    // El último informe: kg y % de cada masa, el total, los pliegues y la diferencia con el anterior.
+    await expect(section.getByText('Último informe: 15 abr 2025')).toBeVisible();
+    const row = (label: string) => section.locator('dl > div').filter({ hasText: label });
+    await expect(row('Masa adiposa')).toContainText('19,00 kg · 24,0 %');
+    await expect(row('Masa muscular')).toContainText('40,50 kg · 51,1 %');
+    await expect(row('Total')).toContainText('79,30 kg');
+    await expect(row('Suma de 6 pliegues')).toContainText('88 mm');
+    await expect(section.getByText('−1,00 kg', { exact: true })).toBeVisible();
+    await expect(section.getByText('+0,50 kg', { exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Masa adiposa (kg) por informe' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Masa muscular (kg) por informe' })).toBeVisible();
+    await expect(section.locator('li a')).toHaveText([/15 abr 2025/, /15 ene 2025/]);
+
+    // Editar el informe viejo cambia la diferencia del último.
+    await section.getByRole('link', { name: /15 ene 2025/ }).click();
+    await expect(page).toHaveURL(/\/health\/composition\/2025-01-15\/edit$/);
+    await expect(page.getByLabel('Masa adiposa')).toHaveValue('20');
+    await page.getByLabel('Masa adiposa').fill('21');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(section.getByText('−2,00 kg', { exact: true })).toBeVisible();
+
+    // Mover un informe a una fecha que ya tiene otro se rechaza y no pisa nada.
+    await section.getByRole('link', { name: /15 ene 2025/ }).click();
+    await page.getByLabel('Fecha').fill('2025-04-15');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Ya hay un informe del 15/04/2025. Editá ese o borralo primero.');
+    await expect(page).toHaveURL(/\/health\/composition\/2025-01-15\/edit$/);
+    await page.goto('/health');
+    await expect(section.locator('li a')).toHaveText([/15 abr 2025/, /15 ene 2025/]);
+    await expect(section.getByText('−2,00 kg', { exact: true })).toBeVisible();
+
+    // Borrar con confirmación: queda un solo informe y sin diferencia.
+    await section.getByRole('link', { name: /15 abr 2025/ }).click();
+    await page.getByRole('button', { name: 'Borrar informe' }).click();
+    await page.getByRole('group', { name: '¿Borrar este informe? No se puede deshacer.' }).getByRole('button', { name: 'Borrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await expect(section.locator('li a')).toHaveText([/15 ene 2025/]);
+    await expect(section.getByText('Último informe: 15 ene 2025')).toBeVisible();
+    await expect(section.getByText('Diferencia con el informe anterior')).toHaveCount(0);
   });
 });

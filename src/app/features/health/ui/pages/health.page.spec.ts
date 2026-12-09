@@ -17,6 +17,7 @@ import { UserPreferencesService } from '@core/profile/user-preferences.service';
 import { ListMealEntriesUseCase } from '@features/nutrition/domain/use-cases/list-meal-entries.use-case';
 import { GetLatestBodyEntryUseCase } from '../../domain/use-cases/get-latest-body-entry.use-case';
 import { ListBodyEntriesUseCase } from '../../domain/use-cases/list-body-entries.use-case';
+import { ListCompositionReportsUseCase } from '../../domain/use-cases/list-composition-reports.use-case';
 
 const today: Omit<HealthDay, 'id'> = {
   steps: 8123,
@@ -73,6 +74,7 @@ describe('HealthPage', () => {
         { provide: UserPreferencesService, useValue: { unit: signal('kg'), loadOnce: () => Promise.resolve() } },
         { provide: GetLatestBodyEntryUseCase, useValue: { execute: () => Promise.resolve(null) } },
         { provide: ListBodyEntriesUseCase, useValue: bodyList },
+        { provide: ListCompositionReportsUseCase, useValue: { execute: () => Promise.resolve([]) } },
         { provide: ListMealEntriesUseCase, useValue: { execute: () => Promise.resolve([]) } },
       ],
     });
@@ -109,6 +111,13 @@ describe('HealthPage', () => {
     Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === '30 días')?.click();
     await flush(fixture);
     expect(bodyList.execute).toHaveBeenLastCalledWith(addDays(todayId, -29), todayId);
+  });
+
+  it('shows the Composición section right after Cuerpo', async () => {
+    const { el } = await open();
+    const composition = el.querySelector('fg-composition-section');
+    expect(composition?.querySelector('h2')?.textContent).toBe('Composición');
+    expect(composition?.previousElementSibling?.localName).toBe('fg-body-section');
   });
 
   it("shows today's stored values", async () => {
