@@ -1,4 +1,4 @@
-import { click, openCatalog, view } from '../pages/catalog.testing';
+import { click, currentUrl, openCatalog, view } from '../pages/catalog.testing';
 import { nextDay, previousDay, seedMeal, setupSection, yesterday } from './nutrition-section.testing';
 import { moment } from './nutrition-section.quick.testing';
 
@@ -56,5 +56,33 @@ describe('Comidas del día (acordeón)', () => {
     await click(page, 'Expandir todo');
     await click(page, 'DesayunoSin comidas0 kcal');
     expect(toggleAll().textContent?.trim()).toBe('Expandir todo');
+  });
+
+  it('offers "Agregar a <momento>" in each panel, to the form with that moment and the shown day', async () => {
+    const page = await openCatalog('/nutrition');
+    const links = () => ['breakfast', 'lunch', 'teaTime', 'dinner', 'snack'].map((meal) => {
+      const link = moment(page, meal).panel.querySelector<HTMLAnchorElement>('a');
+      return [link?.getAttribute('aria-label'), link?.textContent?.trim(), link?.getAttribute('href')];
+    });
+    expect(links()).toEqual([
+      ['Agregar a Desayuno', 'Agregar', '/nutrition/meals/new?meal=breakfast'],
+      ['Agregar a Almuerzo', 'Agregar', '/nutrition/meals/new?meal=lunch'],
+      ['Agregar a Merienda', 'Agregar', '/nutrition/meals/new?meal=teaTime'],
+      ['Agregar a Cena', 'Agregar', '/nutrition/meals/new?meal=dinner'],
+      ['Agregar a Snack', 'Agregar', '/nutrition/meals/new?meal=snack'],
+    ]);
+    await click(page, previousDay);
+    expect(links().map(([, , href]) => href)).toEqual(
+      ['breakfast', 'lunch', 'teaTime', 'dinner', 'snack'].map((meal) => `/nutrition/meals/new?day=${yesterday}&meal=${meal}`),
+    );
+    expect(view(page).querySelector('button[aria-label="Agregar a Cena"]')).toBeNull();
+  });
+
+  it('opens the form from a moment with that moment and day preselected, and a meal added there lands in it', async () => {
+    const page = await openCatalog('/nutrition');
+    await click(page, previousDay);
+    await click(page, 'Agregar a Merienda');
+    expect(currentUrl()).toBe(`/nutrition/meals/new?day=${yesterday}&meal=teaTime`);
+    expect(view(page).querySelector('select')?.value).toBe('teaTime');
   });
 });
