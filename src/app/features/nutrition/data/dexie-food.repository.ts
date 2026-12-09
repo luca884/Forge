@@ -28,6 +28,10 @@ export class DexieFoodRepository extends FoodRepository {
     return this.db.foods.orderBy('nameKey').toArray();
   }
 
+  async setFavorite(id: string, favorite: boolean): Promise<boolean> {
+    return (await this.db.foods.update(id, { favorite })) > 0;
+  }
+
   async delete(id: string): Promise<void> {
     await this.db.foods.delete(id);
   }

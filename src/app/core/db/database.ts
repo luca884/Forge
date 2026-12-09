@@ -190,6 +190,8 @@ export interface FoodRow {
   servingGrams?: number;
   /** Medida casera tal como la escribe el envase, texto libre. */
   servingLabel?: string;
+  /** Marcado con estrella; ausente = no favorito. NOT indexed (no version bump needed). */
+  favorite?: boolean;
   updatedAt: number;
 }
 
@@ -216,7 +218,17 @@ export interface SavedPlateRow {
   name: string;
   nameKey: string;
   items: readonly { foodId: string; grams: number }[];
+  /** Marcado con estrella; ausente = no favorito. NOT indexed (no version bump needed). */
+  favorite?: boolean;
   updatedAt: number;
+}
+
+/** Registro de agua: `day` es el día local AAAA-MM-DD y `ml` un entero mayor a 0. */
+export interface WaterEntryRow {
+  id: string;
+  day: string;
+  ml: number;
+  createdAt: number;
 }
 
 /** Ajustes nutricionales: un solo registro por instalación (`id: 'me'`); los campos son los de `NutritionSettings`. */
@@ -269,6 +281,7 @@ export class ForgeDatabase extends Dexie {
   nutritionSettings!: Table<NutritionSettingsRow, string>;
   compositionReports!: Table<CompositionReportRow, string>;
   savedPlates!: Table<SavedPlateRow, string>;
+  waterEntries!: Table<WaterEntryRow, string>;
 
   constructor() {
     super('forge');
@@ -340,6 +353,12 @@ export class ForgeDatabase extends Dexie {
     // v11 — solo agrega la tabla de platos guardados (nombre único). Nada de lo anterior cambia.
     this.version(11).stores({
       savedPlates: 'id, &nameKey',
+    });
+
+    // v12 — solo agrega la tabla de registros de agua por día. El favorito de alimentos y platos es un
+    // campo opcional sin índice: ninguna fila existente cambia.
+    this.version(12).stores({
+      waterEntries: 'id, day',
     });
   }
 }

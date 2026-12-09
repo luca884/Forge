@@ -24,6 +24,10 @@ export class DexieSavedPlateRepository extends SavedPlateRepository {
     return this.db.savedPlates.orderBy('nameKey').toArray();
   }
 
+  async setFavorite(id: string, favorite: boolean): Promise<boolean> {
+    return (await this.db.savedPlates.update(id, { favorite })) > 0;
+  }
+
   async delete(id: string): Promise<void> {
     await this.db.savedPlates.delete(id);
   }

@@ -10,6 +10,9 @@ import { MAX_MEAL_GRAMS } from './meal-entry.entity';
  * `gtin`, `servingGrams` y `servingLabel` son lo que dice el envase y son opcionales: un alimento
  * cargado a mano puede no tener ninguno. Faltan de verdad (el campo no existe), nunca vacíos ni en
  * cero.
+ *
+ * `favorite` es opcional y aditivo: una fila sin el campo es un alimento que no es favorito y no
+ * se reescribe para agregarlo.
  */
 export interface Food {
   readonly id: string;
@@ -25,6 +28,8 @@ export interface Food {
   readonly servingGrams?: number;
   /** Medida casera tal como la escribe el envase ("2 galletitas"), texto libre. */
   readonly servingLabel?: string;
+  /** Marcado con estrella por el usuario; ausente equivale a `false`. */
+  readonly favorite?: boolean;
   /** Milisegundos desde epoch de la última vez que se guardó. */
   readonly updatedAt: number;
 }
@@ -100,6 +105,13 @@ function readServingLabel(raw: string | undefined): string | undefined {
   return label;
 }
 
+/** `undefined` cuando el pedido no lo nombra: el campo solo existe si alguien lo marcó. */
+function readFavorite(raw: unknown): boolean | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== 'boolean') throw new InvalidFoodInputError('el favorito tiene que ser verdadero o falso');
+  return raw;
+}
+
 export function createFood(input: FoodInput): Food {
   if (input.id.trim() === '') throw new InvalidFoodInputError('falta el id');
   const name = collapse(input.name);
@@ -121,6 +133,7 @@ export function createFood(input: FoodInput): Food {
   const gtin = readGtin(input.gtin);
   const servingGrams = readServingGrams(input.servingGrams);
   const servingLabel = readServingLabel(input.servingLabel);
+  const favorite = readFavorite(input.favorite);
   if (servingLabel !== undefined && servingGrams === undefined) {
     throw new InvalidFoodInputError('la medida casera necesita los gramos de la porción');
   }
@@ -137,6 +150,7 @@ export function createFood(input: FoodInput): Food {
     ...(gtin === undefined ? {} : { gtin }),
     ...(servingGrams === undefined ? {} : { servingGrams }),
     ...(servingLabel === undefined ? {} : { servingLabel }),
+    ...(favorite === undefined ? {} : { favorite }),
     updatedAt: input.updatedAt,
   };
 }

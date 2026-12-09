@@ -8,12 +8,15 @@ export { MAX_PLATE_NAME_LENGTH } from './plate-group';
  * Un plato guardado: alimentos del catálogo con sus gramos, para cargarlos juntos de una vez.
  * `nameKey` es el nombre sin mayúsculas, tildes ni espacios de más: dos platos no pueden tener el
  * mismo. `foodId` apunta al catálogo y puede ya no existir.
+ * `favorite` es opcional y aditivo: una fila sin el campo es un plato que no es favorito.
  */
 export interface SavedPlate {
   readonly id: string;
   readonly name: string;
   readonly nameKey: string;
   readonly items: readonly PlateItem[];
+  /** Marcado con estrella por el usuario; ausente equivale a `false`. */
+  readonly favorite?: boolean;
   /** Milisegundos desde epoch de la última vez que se guardó. */
   readonly updatedAt: number;
 }
@@ -40,6 +43,7 @@ export function pickSavedPlate(input: SavedPlateInput): SavedPlate {
     name,
     nameKey: savedPlateNameKey(name),
     items: input.items.map(({ foodId, grams }) => ({ foodId, grams })),
+    ...(input.favorite === undefined ? {} : { favorite: input.favorite }),
     updatedAt: input.updatedAt,
   };
 }

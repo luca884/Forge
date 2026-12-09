@@ -46,7 +46,7 @@ function sampleBackup(): Backup {
         { id: '2026-11-28', weightKg: null, waistCm: 84, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: null, updatedAt: 1793813400001 },
       ],
       foods: [
-        { id: 'food-1', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: 1793813400000 },
+        { id: 'food-1', name: 'Arroz blanco cocido', nameKey: 'arroz blanco cocido', kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', favorite: true, updatedAt: 1793813400000 },
       ],
       mealEntries: [
         { id: 'meal-1', day: '2026-11-27', meal: 'lunch', foodId: 'food-1', foodName: 'Arroz blanco cocido', grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: 1793813400000 },
@@ -58,8 +58,12 @@ function sampleBackup(): Backup {
         { id: '2025-04-16', adiposeKg: 18.8, muscleKg: 40.6, boneKg: 8, residualKg: 7.9, skinKg: 3.9, sumSixSkinfoldsMm: null, updatedAt: 1793813400001 },
       ],
       savedPlates: [
-        { id: 'plate-1', name: 'Arroz con pollo', nameKey: 'arroz con pollo', items: [{ foodId: 'food-1', grams: 150 }, { foodId: 'food-2', grams: 120 }], updatedAt: 1793813400000 },
+        { id: 'plate-1', name: 'Arroz con pollo', nameKey: 'arroz con pollo', items: [{ foodId: 'food-1', grams: 150 }, { foodId: 'food-2', grams: 120 }], favorite: true, updatedAt: 1793813400000 },
         { id: 'plate-2', name: 'Ñoquis', nameKey: 'noquis', items: [{ foodId: 'food-1', grams: 300 }], updatedAt: 1793813400001 },
+      ],
+      waterEntries: [
+        { id: 'water-1', day: '2026-11-27', ml: 250, createdAt: 1793813400000 },
+        { id: 'water-2', day: '2026-11-27', ml: 2000, createdAt: 1793813400001 },
       ],
     },
   };
@@ -81,10 +85,10 @@ describe('backup codec', () => {
     expect(Object.keys(parsed.data).sort()).toEqual([...BACKUP_TABLES].sort());
   });
 
-  it('marks the file as a Forge backup, version 9', () => {
+  it('marks the file as a Forge backup, version 10', () => {
     const raw = JSON.parse(serializeBackup(sampleBackup()));
     expect(raw.format).toBe('forge-backup');
-    expect(raw.version).toBe(9);
+    expect(raw.version).toBe(10);
     expect(raw.exportedAt).toBe('2026-11-05T21:30:00.000Z');
   });
 
@@ -100,7 +104,7 @@ describe('backup codec', () => {
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 2 and supplies empty health and body tables, keeping its activities', () => {
@@ -113,7 +117,7 @@ describe('backup codec', () => {
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 3 and supplies an empty body table, keeping its health days', () => {
@@ -125,7 +129,7 @@ describe('backup codec', () => {
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 4 and supplies empty food and meal tables, keeping its body entries', () => {
@@ -136,7 +140,7 @@ describe('backup codec', () => {
       delete r['data'].mealEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 5 and keeps its foods without the barcode or the serving', () => {
@@ -156,9 +160,10 @@ describe('backup codec', () => {
       delete r['data'].foods[0].gtin;
       delete r['data'].foods[0].servingGrams;
       delete r['data'].foods[0].servingLabel;
+      delete r['data'].foods[0].favorite;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood], nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, foods: [legacyFood], nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 6 and supplies an empty settings table, keeping its foods', () => {
@@ -167,7 +172,7 @@ describe('backup codec', () => {
       delete r['data'].nutritionSettings;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, nutritionSettings: [], compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 7 and supplies an empty composition table, keeping its settings', () => {
@@ -176,7 +181,7 @@ describe('backup codec', () => {
       delete r['data'].compositionReports;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, compositionReports: [], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 8 and supplies an empty saved plates table, keeping its composition reports and meals', () => {
@@ -187,7 +192,7 @@ describe('backup codec', () => {
     });
     const backup = sampleBackup();
     const { plate: _plate, ...plain } = backup.data.mealEntries[1]!;
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, mealEntries: [backup.data.mealEntries[0], plain], savedPlates: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, mealEntries: [backup.data.mealEntries[0], plain], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads saved plates, the plate group of a meal entry, and an empty plates table', () => {
@@ -253,6 +258,77 @@ describe('backup codec', () => {
   it('rejects a version 9 file whose saved plates table is missing or not a list', () => {
     expect(() => parseBackup(tampered((r) => delete r['data'].savedPlates))).toThrow(InvalidBackupError);
     expect(() => parseBackup(tampered((r) => (r['data'].savedPlates = {})))).toThrow(InvalidBackupError);
+  });
+
+  it('reads version 9 and supplies an empty water table, keeping its foods and plates', () => {
+    const text = tampered((r) => {
+      r['version'] = 9;
+      delete r['data'].waterEntries;
+    });
+    const backup = sampleBackup();
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, waterEntries: [] } });
+  });
+
+  it('reads water entries and the favorite flag of foods and plates, and an empty water table', () => {
+    const parsed = parseBackup(serializeBackup(sampleBackup()));
+    expect(parsed.data.waterEntries).toEqual(sampleBackup().data.waterEntries);
+    expect(parsed.data.foods[0]?.['favorite']).toBe(true);
+    expect(parsed.data.savedPlates[0]?.['favorite']).toBe(true);
+    expect('favorite' in parsed.data.savedPlates[1]!).toBe(false);
+    expect(parseBackup(tampered((r) => (r['data'].waterEntries = []))).data.waterEntries).toEqual([]);
+  });
+
+  it('keeps an explicit false favorite and a food or plate without the field as they are', () => {
+    const parsed = parseBackup(tampered((r) => {
+      r['data'].foods[0].favorite = false;
+      r['data'].savedPlates[0].favorite = false;
+      delete r['data'].savedPlates[1].favorite;
+    }));
+    expect(parsed.data.foods[0]?.['favorite']).toBe(false);
+    expect(parsed.data.savedPlates[0]?.['favorite']).toBe(false);
+    expect('favorite' in parsed.data.savedPlates[1]!).toBe(false);
+  });
+
+  it('keeps only the known fields of each water entry', () => {
+    const parsed = parseBackup(tampered((r) => Object.assign(r['data'].waterEntries[0], { extra: 'x', updatedAt: 5 })));
+    expect(parsed.data.waterEntries).toEqual(sampleBackup().data.waterEntries);
+  });
+
+  it.each<[string, (row: Record<string, any>) => void]>([
+    ['no id', (row) => delete row['id']],
+    ['an empty id', (row) => (row['id'] = '')],
+    ['no day', (row) => delete row['day']],
+    ['a day that is not a date', (row) => (row['day'] = '2026-02-30')],
+    ['a day with another format', (row) => (row['day'] = '27/11/2026')],
+    ['no ml', (row) => delete row['ml']],
+    ['zero ml', (row) => (row['ml'] = 0)],
+    ['negative ml', (row) => (row['ml'] = -250)],
+    ['fractional ml', (row) => (row['ml'] = 250.5)],
+    ['ml over 2000', (row) => (row['ml'] = 2001)],
+    ['ml as text', (row) => (row['ml'] = '250')],
+    ['a non-numeric creation time', (row) => (row['createdAt'] = null)],
+  ])('rejects a water entry with %s', (_case, change) => {
+    const text = tampered((r) => change(r['data'].waterEntries[0]));
+    expect(() => parseBackup(text)).toThrow(InvalidBackupError);
+    expect(() => parseBackup(text)).toThrow('El archivo no es un respaldo de Forge válido.');
+  });
+
+  it.each<[string, (data: Record<string, any>) => void]>([
+    ['a food favorite as text', (data) => (data['foods'][0].favorite = 'true')],
+    ['a food favorite as a number', (data) => (data['foods'][0].favorite = 1)],
+    ['a food favorite as null', (data) => (data['foods'][0].favorite = null)],
+    ['a plate favorite as text', (data) => (data['savedPlates'][0].favorite = 'true')],
+    ['a plate favorite as a number', (data) => (data['savedPlates'][0].favorite = 1)],
+    ['a plate favorite as null', (data) => (data['savedPlates'][0].favorite = null)],
+  ])('rejects %s', (_case, change) => {
+    const text = tampered((r) => change(r['data']));
+    expect(() => parseBackup(text)).toThrow(InvalidBackupError);
+    expect(() => parseBackup(text)).toThrow('El archivo no es un respaldo de Forge válido.');
+  });
+
+  it('rejects a version 10 file whose water table is missing or not a list', () => {
+    expect(() => parseBackup(tampered((r) => delete r['data'].waterEntries))).toThrow(InvalidBackupError);
+    expect(() => parseBackup(tampered((r) => (r['data'].waterEntries = {})))).toThrow(InvalidBackupError);
   });
 
   it('reads a version 8 composition table that is empty or has reports without the skinfolds sum', () => {
@@ -390,7 +466,7 @@ describe('backup codec', () => {
   });
 
   it('rejects a backup from a newer version of Forge with its own message', () => {
-    const text = tampered((r) => (r['version'] = 10));
+    const text = tampered((r) => (r['version'] = 11));
     expect(() => parseBackup(text)).toThrow(InvalidBackupError);
     expect(() => parseBackup(text)).toThrow('Este respaldo es de una versión más nueva de Forge. Actualizá la app y probá de nuevo.');
   });
@@ -406,7 +482,7 @@ describe('backup codec', () => {
       expect(() => parseBackup(file(version, original))).toThrow('El archivo no es un respaldo de Forge válido.');
     });
 
-    it.each([10, 1e9])('rejects version %p as newer', (version) => {
+    it.each([11, 1e9])('rejects version %p as newer', (version) => {
       expect(() => parseBackup(file(version, original))).toThrow('versión más nueva');
     });
 

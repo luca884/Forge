@@ -40,12 +40,13 @@ function itemsError(items: unknown): string | null {
 /** Compartida por el guardado del plato y el respaldo. Revisa los valores sin cambiarlos. */
 export function savedPlateValidationError(plate: unknown): string | null {
   if (!isRecord(plate)) return 'el plato no es válido';
-  const { id, name, items, updatedAt } = plate;
+  const { id, name, items, favorite, updatedAt } = plate;
   if (typeof id !== 'string' || id.trim() === '') return 'falta el id';
   if (typeof name !== 'string' || collapseName(name) === '') return 'poné un nombre';
   if (collapseName(name).length > MAX_PLATE_NAME_LENGTH) return `el nombre admite hasta ${MAX_PLATE_NAME_LENGTH} caracteres`;
   const problem = itemsError(items);
   if (problem !== null) return problem;
+  if (favorite !== undefined && typeof favorite !== 'boolean') return 'el favorito tiene que ser verdadero o falso';
   if (typeof updatedAt !== 'number' || !Number.isFinite(updatedAt)) return 'la fecha de actualización no es válida';
   return null;
 }
