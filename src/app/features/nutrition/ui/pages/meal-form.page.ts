@@ -11,9 +11,11 @@ import { DeleteMealEntryUseCase } from '../../domain/use-cases/delete-meal-entry
 import { GetMealEntryUseCase } from '../../domain/use-cases/get-meal-entry.use-case';
 import { ListFoodsUseCase } from '../../domain/use-cases/list-foods.use-case';
 import { LogMealUseCase } from '../../domain/use-cases/log-meal.use-case';
+import { LogPlateUseCase } from '../../domain/use-cases/log-plate.use-case';
 import { SaveFoodUseCase } from '../../domain/use-cases/save-food.use-case';
 import { UpdateMealEntryUseCase } from '../../domain/use-cases/update-meal-entry.use-case';
 import { FoodPickerComponent } from '../components/food-picker.component';
+import { PlateLogComponent, type PlateLogChoice } from '../components/plate-log.component';
 import { BarcodeLookupComponent, type BarcodePrefill } from '../components/barcode-lookup.component';
 import { newFoodInput, NewFoodFieldsComponent } from '../components/new-food-fields.component';
 import { formatDecimal, formatFoodNutrients } from '../format/food-format';
@@ -28,7 +30,7 @@ import { createMealFormDraft, validateInlineMeal } from './meal-form-draft';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule, FoodPickerComponent, BarcodeLookupComponent, NewFoodFieldsComponent, FgPageHeaderComponent,
-    FgCardComponent, FgInputComponent, FgButtonComponent,
+    FgCardComponent, FgInputComponent, FgButtonComponent, PlateLogComponent,
   ],
   templateUrl: './meal-form.page.html',
 })
@@ -39,6 +41,7 @@ export class MealFormPage implements OnInit {
   private readonly saveFood = inject(SaveFoodUseCase);
   private readonly getEntry = inject(GetMealEntryUseCase);
   private readonly logMeal = inject(LogMealUseCase);
+  private readonly logPlate = inject(LogPlateUseCase);
   private readonly updateEntry = inject(UpdateMealEntryUseCase);
   private readonly deleteEntry = inject(DeleteMealEntryUseCase);
 
@@ -57,6 +60,8 @@ export class MealFormPage implements OnInit {
   protected readonly isReady = computed(() => this.foods() !== null || this.entry() !== null);
   protected readonly isBusy = signal(false);
   protected readonly formError = signal<string | null>(null);
+  /** Agregar un plato guardado en vez de un alimento suelto. */
+  protected readonly plateMode = signal(false);
   protected readonly draft = createMealFormDraft(this.route.queryParamMap, this.entry);
 
   ngOnInit(): void {
@@ -143,6 +148,17 @@ export class MealFormPage implements OnInit {
     }
     if (food === null) throw new Error('Elegí un alimento.');
     await this.logMeal.execute({ ...change, food });
+  }
+
+  protected onLogPlate(choice: PlateLogChoice): void {
+    void this.commit(() => this.logChosenPlate(choice), 'No se pudo registrar el plato.');
+  }
+
+  private async logChosenPlate(choice: PlateLogChoice): Promise<void> {
+    const { day, meal } = this.draft.form.getRawValue();
+    if (day > localDayId(new Date())) throw new Error('La fecha no puede ser futura.');
+    if (choice.plateId === '') throw new Error('Elegí un plato.');
+    await this.logPlate.execute({ ...choice, day, meal });
   }
 
   protected onDelete(): void {

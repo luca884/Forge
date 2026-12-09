@@ -519,3 +519,110 @@ test.describe('J30 — Metas de nutrición', () => {
     }
   });
 });
+
+const ingredientSheet = (page: Page) => page.getByRole('dialog', { name: 'Elegir alimento' });
+const plateSection = (page: Page, name: string) => page.locator(`section[aria-label="Plato ${name}"]`);
+
+async function addIngredient(page: Page, name: string, grams: string): Promise<void> {
+  await page.getByRole('button', { name: 'Agregar alimento', exact: true }).click();
+  await ingredientSheet(page).getByRole('button', { name }).click();
+  await page.getByLabel(`Gramos de ${name}`).fill(grams);
+}
+
+test.describe('J31 — Platos guardados', () => {
+  test('J31.1 — arma un plato, lo registra entero a ×1,5, lo ajusta, guarda otro como plato y borra un plato', async ({ page }) => {
+    await boot(page);
+    await page.goto('/health/body/new');
+    await page.getByLabel('Peso').fill('80');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await page.goto('/nutrition/goals');
+    await page.getByLabel('Sexo').selectOption('male');
+    await page.getByLabel('Fecha de nacimiento').fill(birthDate);
+    await page.getByLabel('Altura').fill('180');
+    await page.getByLabel('Nivel de actividad').selectOption('moderate');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Metas guardadas.')).toBeVisible();
+    await createFood(page, 'Fideos cocidos', ['131', '5', '25', '1,1']);
+    await createFood(page, 'Pollo', ['165', '31', '0', '3,6']);
+
+    // Armar el plato desde Mis platos.
+    await page.goto('/nutrition');
+    await meals(page).getByRole('link', { name: 'Mis platos' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/plates$/);
+    await expect(page.getByText('Todavía no armaste platos.')).toBeVisible();
+    await page.getByRole('button', { name: 'Nuevo plato' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/plates\/new$/);
+    await page.getByLabel('Nombre', { exact: true }).fill('Fideos con pollo');
+    await addIngredient(page, 'Fideos cocidos', '200');
+    await addIngredient(page, 'Pollo', '150');
+    await expect(page.getByText('Total: 509,5 kcal · P 56,5 g · C 50 g · G 7,6 g')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/plates$/);
+    await expect(page.getByRole('link', { name: /Fideos con pollo/ })).toContainText('509,5 kcal · P 56,5 g · C 50 g · G 7,6 g');
+
+    // Registrarlo entero a ×1,5 en el almuerzo.
+    await page.goto('/nutrition');
+    await expect(meals(page).locator('fg-day-targets').getByText('Faltan 2.759 kcal')).toBeVisible();
+    await meals(page).getByRole('button', { name: 'Agregar comida' }).click();
+    await page.getByRole('button', { name: 'Plato', exact: true }).click();
+    await page.getByLabel('Momento').selectOption({ label: 'Almuerzo' });
+    await page.getByLabel('Plato', { exact: true }).selectOption({ label: 'Fideos con pollo' });
+    await page.getByRole('button', { name: '×1,5' }).click();
+    await expect(page.getByLabel('Gramos de Fideos cocidos')).toHaveValue('300');
+    await expect(page.getByLabel('Gramos de Pollo')).toHaveValue('225');
+    await expect(page.getByText('Aporta: 764,3 kcal · P 84,8 g · C 75 g · G 11,4 g')).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+
+    await expect(page).toHaveURL('/nutrition');
+    const group = plateSection(page, 'Fideos con pollo');
+    await expect(group).toContainText('764,3 kcal · P 84,8 g · C 75 g · G 11,4 g');
+    await expect(group.getByRole('link')).toHaveText(['Fideos cocidos · 300 g · 393 kcal', 'Pollo · 225 g · 371,3 kcal']);
+    const targets = meals(page).locator('fg-day-targets');
+    await expect(targets.getByText('764,3 de 2.759 kcal')).toBeVisible();
+    await expect(targets.getByText('Faltan 1.994,7 kcal')).toBeVisible();
+    await expect(targets.getByText('Faltan 59,2 g')).toBeVisible();
+
+    // Cada ingrediente sigue siendo su propio registro: se edita sin tocar al otro.
+    await group.getByRole('link', { name: 'Pollo · 225 g · 371,3 kcal' }).click();
+    await page.getByLabel('Gramos', { exact: true }).fill('100');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL('/nutrition');
+    await expect(group).toContainText('558 kcal · P 46 g · C 75 g · G 6,9 g');
+    await expect(group.getByRole('link')).toHaveText(['Fideos cocidos · 300 g · 393 kcal', 'Pollo · 100 g · 165 kcal']);
+    await expect(targets.getByText('Faltan 2.201 kcal')).toBeVisible();
+    await expect(targets.getByText('Faltan 98 g')).toBeVisible();
+
+    // Dos registros cargados a mano se guardan como plato.
+    for (const [food, grams] of [['Fideos cocidos', '100'], ['Pollo', '120']] as const) {
+      await page.goto('/nutrition/meals/new');
+      await page.getByLabel('Momento').selectOption({ label: 'Cena' });
+      await chooseFood(page, food);
+      await page.getByLabel('Gramos', { exact: true }).fill(grams);
+      await page.getByRole('button', { name: 'Guardar' }).click();
+      await expect(page).toHaveURL('/nutrition');
+    }
+    await meals(page).getByRole('button', { name: 'Elegir comidas' }).click();
+    await meals(page).getByLabel('Elegir Fideos cocidos · 100 g').check();
+    await meals(page).getByLabel('Elegir Pollo · 120 g').check();
+    await meals(page).getByRole('button', { name: 'Guardar como plato (2)' }).click();
+    await meals(page).getByLabel('Nombre del plato').fill('Cena rápida');
+    await meals(page).getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(meals(page).getByText('Plato «Cena rápida» guardado.')).toBeVisible();
+
+    await page.goto('/nutrition/plates');
+    await expect(page.getByRole('link', { name: /Cena rápida/ })).toContainText('329 kcal · P 42,2 g · C 25 g · G 5,4 g');
+
+    // Borrar el plato no toca los días ya registrados.
+    await page.getByRole('link', { name: /Cena rápida/ }).click();
+    await page.getByRole('button', { name: 'Borrar plato' }).click();
+    await expect(page.getByText('¿Borrar este plato? Las comidas ya registradas no cambian.')).toBeVisible();
+    await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/nutrition\/plates$/);
+    await expect(page.getByRole('link', { name: /Cena rápida/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Fideos con pollo/ })).toHaveCount(1);
+    await page.goto('/nutrition');
+    await expect(group).toBeVisible();
+    await expect(meals(page).getByText('Fideos cocidos · 100 g · 131 kcal')).toBeVisible();
+  });
+});

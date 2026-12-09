@@ -27,70 +27,84 @@
           </label>
         </div>
 
-        @if (entry(); as saved) {
-          <div>
-            <p class="t-body text-ink">{{ saved.foodName }}</p>
-            <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(saved) }}</p>
+        @if (editingId === null) {
+          <div class="flex gap-2" role="group" aria-label="Qué registrás">
+            <button type="button" fg-button size="sm" [variant]="plateMode() ? 'secondary' : 'primary'"
+              [attr.aria-pressed]="!plateMode()" (click)="plateMode.set(false)">Comida</button>
+            <button type="button" fg-button size="sm" [variant]="plateMode() ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="plateMode()" (click)="plateMode.set(true)">Plato</button>
           </div>
-        } @else {
-          <fg-barcode-lookup (existing)="onCodeFood($event)" (prefill)="onCodePrefill($event)"
-            (discarded)="onCodeDiscarded()" />
-          @if (draft.pendingMessage(); as message) {
-            <div class="flex flex-col gap-2" role="status">
-              <p class="t-body-sm text-ink-2">{{ message }}</p>
-              <button type="button" fg-button [full]="true" (click)="draft.replaceWithPendingCode()">
-                Reemplazar lo que cargué
-              </button>
-              <button type="button" fg-button variant="secondary" [full]="true" (click)="draft.keepOwnFood()">
-                Seguir con lo que cargué
-              </button>
+        }
+
+        @if (!plateMode()) {
+          @if (entry(); as saved) {
+            <div>
+              <p class="t-body text-ink">{{ saved.foodName }}</p>
+              <p class="t-caption text-ink-2 tabular-nums">{{ formatNutrients(saved) }}</p>
+            </div>
+          } @else {
+            <fg-barcode-lookup (existing)="onCodeFood($event)" (prefill)="onCodePrefill($event)"
+              (discarded)="onCodeDiscarded()" />
+            @if (draft.pendingMessage(); as message) {
+              <div class="flex flex-col gap-2" role="status">
+                <p class="t-body-sm text-ink-2">{{ message }}</p>
+                <button type="button" fg-button [full]="true" (click)="draft.replaceWithPendingCode()">
+                  Reemplazar lo que cargué
+                </button>
+                <button type="button" fg-button variant="secondary" [full]="true" (click)="draft.keepOwnFood()">
+                  Seguir con lo que cargué
+                </button>
+              </div>
+            }
+            @if (draft.inlineFood()) {
+              <fg-new-food-fields #newFoodFields [form]="draft.foodForm" />
+              @if (draft.barcode(); as code) {
+                <p class="t-caption text-ink-2">Código de barras: {{ code }}</p>
+              }
+              <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
+            } @else {
+              <fg-food-picker [foods]="foods() ?? []" [selection]="draft.selectedFood()"
+                (chosen)="onChosen($event)" (newFood)="onNewFood()" />
+            }
+          }
+
+          @if (draft.servingReference(); as reference) {
+            <p class="t-caption text-ink-2">Porción del envase: {{ reference }}</p>
+          }
+
+          @if (draft.servingReference() !== null) {
+            <div class="flex gap-2" role="group" aria-label="Cómo registrás la cantidad">
+              <button type="button" fg-button size="sm"
+                [variant]="draft.portionBasis() === bases.PORTIONS ? 'primary' : 'secondary'"
+                [attr.aria-pressed]="draft.portionBasis() === bases.PORTIONS"
+                (click)="draft.usePortions()">Porciones</button>
+              <button type="button" fg-button size="sm"
+                [variant]="draft.portionBasis() === bases.GRAMS ? 'primary' : 'secondary'"
+                [attr.aria-pressed]="draft.portionBasis() === bases.GRAMS"
+                (click)="useGrams()">Gramos</button>
             </div>
           }
-          @if (draft.inlineFood()) {
-            <fg-new-food-fields #newFoodFields [form]="draft.foodForm" />
-            @if (draft.barcode(); as code) {
-              <p class="t-caption text-ink-2">Código de barras: {{ code }}</p>
+
+          @if (draft.portionBasis() === bases.PORTIONS) {
+            <fg-input label="Porciones" inputmode="decimal" [tabularNums]="true" formControlName="portions" />
+            @if (draft.portionHint(); as hint) {
+              <p class="t-body-sm text-ink-2 tabular-nums">{{ hint }}</p>
             }
-            <button type="button" fg-button (click)="draft.inlineFood.set(false)">Elegir del catálogo</button>
           } @else {
-            <fg-food-picker [foods]="foods() ?? []" [selection]="draft.selectedFood()"
-              (chosen)="onChosen($event)" (newFood)="onNewFood()" />
+            <fg-input #gramsField label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
           }
-        }
 
-        @if (draft.servingReference(); as reference) {
-          <p class="t-caption text-ink-2">Porción del envase: {{ reference }}</p>
-        }
-
-        @if (draft.servingReference() !== null) {
-          <div class="flex gap-2" role="group" aria-label="Cómo registrás la cantidad">
-            <button type="button" fg-button size="sm"
-              [variant]="draft.portionBasis() === bases.PORTIONS ? 'primary' : 'secondary'"
-              [attr.aria-pressed]="draft.portionBasis() === bases.PORTIONS"
-              (click)="draft.usePortions()">Porciones</button>
-            <button type="button" fg-button size="sm"
-              [variant]="draft.portionBasis() === bases.GRAMS ? 'primary' : 'secondary'"
-              [attr.aria-pressed]="draft.portionBasis() === bases.GRAMS"
-              (click)="useGrams()">Gramos</button>
-          </div>
-        }
-
-        @if (draft.portionBasis() === bases.PORTIONS) {
-          <fg-input label="Porciones" inputmode="decimal" [tabularNums]="true" formControlName="portions" />
-          @if (draft.portionHint(); as hint) {
-            <p class="t-body-sm text-ink-2 tabular-nums">{{ hint }}</p>
+          @if (draft.preview(); as text) {
+            <p class="t-body-sm text-ink-2 tabular-nums" aria-live="polite">{{ text }}</p>
           }
-        } @else {
-          <fg-input #gramsField label="Gramos" inputmode="decimal" [tabularNums]="true" formControlName="grams" />
+          <button type="submit" fg-button variant="primary" size="lg" class="w-full" [disabled]="isBusy()">
+            Guardar
+          </button>
         }
-
-        @if (draft.preview(); as text) {
-          <p class="t-body-sm text-ink-2 tabular-nums" aria-live="polite">{{ text }}</p>
-        }
-        <button type="submit" fg-button variant="primary" size="lg" class="w-full" [disabled]="isBusy()">
-          Guardar
-        </button>
       </form>
+      @if (plateMode()) {
+        <fg-plate-log class="mt-4 block" [foods]="foods() ?? []" [busy]="isBusy()" (save)="onLogPlate($event)" />
+      }
     </fg-card>
 
     @if (editingId !== null) {

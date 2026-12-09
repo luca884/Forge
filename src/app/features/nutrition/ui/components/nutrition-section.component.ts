@@ -10,9 +10,9 @@ import { formatKcal } from '@features/health/ui/format/health-format';
 import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { MEALS, totalNutrients, type Meal, type MealEntry, type Nutrients } from '../../domain/meal-entry.entity';
 import { ListMealEntriesUseCase } from '../../domain/use-cases/list-meal-entries.use-case';
+import { DayMealsComponent } from './day-meals.component';
 import { DayTargetsComponent } from './day-targets.component';
-import { MEAL_LABELS } from '../format/meal-format';
-import { formatConsumed, formatMealDay, formatMealRow } from '../format/nutrition-day-format';
+import { formatConsumed, formatMealDay } from '../format/nutrition-day-format';
 import { nutritionDayQuery } from '../nutrition-day-query';
 
 interface DaySummary {
@@ -26,7 +26,7 @@ interface DaySummary {
   selector: 'fg-nutrition-section',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DayTargetsComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, RouterLink],
+  imports: [DayMealsComponent, DayTargetsComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, RouterLink],
   templateUrl: './nutrition-section.component.html',
 })
 export class NutritionSectionComponent implements OnInit {
@@ -45,8 +45,6 @@ export class NutritionSectionComponent implements OnInit {
   protected readonly dayQuery = computed(() => nutritionDayQuery(this.day(), this.today));
   protected readonly dayLabel = computed(() => formatMealDay(this.day(), this.today));
   protected readonly result = signal<DaySummary | 'error' | null>(null);
-  protected readonly mealLabel = MEAL_LABELS;
-  protected readonly mealRow = formatMealRow;
 
   ngOnInit(): void {
     if (!this.pageHeading()) {
