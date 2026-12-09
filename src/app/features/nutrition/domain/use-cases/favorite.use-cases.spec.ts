@@ -27,6 +27,8 @@ describe('favorite use cases', () => {
 
   beforeEach(() => {
     for (const fn of [...Object.values(foods), ...Object.values(plates)]) fn.mockReset().mockResolvedValue(null);
+    foods.save.mockImplementation(async (written: Food) => written);
+    plates.save.mockImplementation(async (written: SavedPlate) => written);
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
     TestBed.configureTestingModule({
       providers: [
@@ -40,9 +42,10 @@ describe('favorite use cases', () => {
   describe('saving leaves the flag to the repository unless the request names it', () => {
     it('does not send the flag of a stored favorite food when the form omits it', async () => {
       foods.get.mockResolvedValue(food({ favorite: true }));
+      foods.save.mockImplementation(async (written: Food) => ({ ...written, favorite: true }));
       const saved = await TestBed.inject(SaveFoodUseCase).execute(foodForm);
-      expect('favorite' in saved).toBe(false);
-      expect(foods.save).toHaveBeenCalledWith(saved);
+      expect(foods.save).toHaveBeenCalledWith(expect.not.objectContaining({ favorite: expect.anything() }));
+      expect(saved.favorite).toBe(true);
     });
 
     it('sets and clears the flag when the request names it', async () => {
@@ -54,9 +57,10 @@ describe('favorite use cases', () => {
 
     it('does not send the flag of a stored favorite plate when the form omits it, nor read it', async () => {
       plates.get.mockResolvedValue(plate({ favorite: true }));
+      plates.save.mockImplementation(async (written: SavedPlate) => ({ ...written, favorite: true }));
       const saved = await TestBed.inject(SaveSavedPlateUseCase).execute(plateForm);
-      expect('favorite' in saved).toBe(false);
-      expect(plates.save).toHaveBeenCalledWith(saved);
+      expect(plates.save).toHaveBeenCalledWith(expect.not.objectContaining({ favorite: expect.anything() }));
+      expect(saved.favorite).toBe(true);
       expect(plates.get).not.toHaveBeenCalled();
     });
 

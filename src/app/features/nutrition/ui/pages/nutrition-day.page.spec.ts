@@ -16,7 +16,7 @@ describe('NutritionDayPage', () => {
     expect(back?.querySelector('fg-icon svg')).not.toBeNull();
     expect(el.querySelectorAll('button[aria-label="Volver"]')).toHaveLength(1);
     expect([...el.querySelectorAll('h1')].map((h) => h.textContent?.trim())).toEqual(['Comidas']);
-    expect(el.querySelector('h2')).toBeNull();
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent?.trim())).toEqual(['Consumido hoy', 'Agregar rápido', 'Comidas del día']);
     expect(el.querySelector('section')?.getAttribute('aria-label')).toBe('Comidas');
     expect(navigate).not.toHaveBeenCalled();
     back!.click();

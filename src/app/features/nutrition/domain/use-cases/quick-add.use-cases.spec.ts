@@ -34,6 +34,7 @@ describe('quick add use cases', () => {
 
   beforeEach(async () => {
     counter = 0;
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 10, 28, 12).getTime());
     TestBed.configureTestingModule({
       providers: [
         ForgeDatabaseService, LogMealUseCase, LogPlateUseCase, AddWaterEntryUseCase, QuickAddFoodUseCase, QuickAddPlateUseCase, QuickAddWaterUseCase,
@@ -48,6 +49,7 @@ describe('quick add use cases', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     db.close();
     await db.delete();
   });
@@ -55,7 +57,7 @@ describe('quick add use cases', () => {
   describe('QuickAddFoodUseCase', () => {
     const run = (foodId = 'f1') => TestBed.inject(QuickAddFoodUseCase).execute({ foodId, day: DAY, meal: 'dinner' });
 
-    it('adds the grams of the most recent entry of that food, from any day, and returns its id', async () => {
+    it('adds the grams of the most recent entry of that food and returns its id', async () => {
       await TestBed.inject(FoodRepository).save(food('f1', { servingGrams: 30 }));
       await db.mealEntries.bulkPut([
         entry('old', 'f1', '2026-11-20', 80, 1),
@@ -67,6 +69,38 @@ describe('quick add use cases', () => {
       expect(result).toEqual({ kind: 'meals', entryIds: ['id-1'] });
       expect(await db.mealEntries.get('id-1')).toEqual({ ...entry('id-1', 'f1', DAY, 120, expect.any(Number) as unknown as number), meal: 'dinner' });
       expect(await db.mealEntries.count()).toBe(5);
+    });
+
+    it('ignores entries dated after today when it looks for the last grams', async () => {
+      await TestBed.inject(FoodRepository).save(food('f1', { servingGrams: 30 }));
+      await db.mealEntries.bulkPut([entry('past', 'f1', '2026-11-27', 80, 1), entry('future', 'f1', '2026-12-05', 999, 2)]);
+      await run();
+      expect((await db.mealEntries.get('id-1'))?.grams).toBe(80);
+      await db.mealEntries.clear();
+      await db.mealEntries.put(entry('future', 'f1', '2026-12-05', 999, 2));
+      await run();
+      expect((await db.mealEntries.get('id-2'))?.grams).toBe(30);
+    });
+
+    it('does not read the history older than the window', async () => {
+      await TestBed.inject(FoodRepository).save(food('f1', { servingGrams: 30 }));
+      await db.mealEntries.bulkPut([entry('ancient', 'f1', '2026-08-29', 777, 1), entry('edge', 'f1', '2026-08-30', 66, 1)]);
+      await run();
+      expect((await db.mealEntries.get('id-1'))?.grams).toBe(66);
+      await db.mealEntries.clear();
+      await db.mealEntries.put(entry('ancient', 'f1', '2026-08-29', 777, 1));
+      await run();
+      expect((await db.mealEntries.get('id-2'))?.grams).toBe(30);
+    });
+
+    it('uses the grams it is given without reading the meal history', async () => {
+      await TestBed.inject(FoodRepository).save(food('f1', { servingGrams: 30 }));
+      await db.mealEntries.bulkPut([entry('last', 'f1', '2026-11-27', 80, 1)]);
+      const listRange = jest.spyOn(TestBed.inject(MealEntryRepository), 'listRange');
+      const result = await TestBed.inject(QuickAddFoodUseCase).execute({ foodId: 'f1', day: DAY, meal: 'dinner', grams: 45 });
+      expect(result).toEqual({ kind: 'meals', entryIds: ['id-1'] });
+      expect((await db.mealEntries.get('id-1'))?.grams).toBe(45);
+      expect(listRange).not.toHaveBeenCalled();
     });
 
     it('falls back to the package serving, then to 100 g', async () => {

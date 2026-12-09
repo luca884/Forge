@@ -1,40 +1,79 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FgButtonComponent } from '@core/shared/ui';
-import type { Meal, MealEntry } from '../../domain/meal-entry.entity';
+import { MEALS, totalNutrients, type Meal, type MealEntry } from '../../domain/meal-entry.entity';
 import { MEAL_LABELS } from '../format/meal-format';
-import { formatConsumed, formatMealRow, formatQuantity } from '../format/nutrition-day-format';
+import { formatConsumed, formatItemCount, formatKcalOf, formatMealRow, formatQuantity } from '../format/nutrition-day-format';
 import { mealRows, type MealRow } from '../format/plate-rows';
+import { CollapsePanelComponent } from './collapse-panel.component';
 import { SaveAsPlateComponent } from './save-as-plate.component';
 
 interface MealGroup {
   readonly meal: Meal;
   readonly rows: readonly MealRow[];
+  readonly count: string;
+  readonly subtotal: string;
 }
 
-/** Lo que se carga el día, por momento. Las comidas de un plato van juntas bajo su nombre y subtotal. */
+const EMPTY_COPY: Readonly<Record<Meal, string>> = {
+  breakfast: 'Todavía no registraste nada en desayuno.',
+  lunch: 'Todavía no registraste nada en almuerzo.',
+  teaTime: 'Todavía no registraste nada en merienda.',
+  dinner: 'Todavía no registraste la cena.',
+  snack: 'Todavía no registraste nada en snack.',
+};
+
+/**
+ * Lo que se carga el día, por momento y plegable (acordeón). Las comidas de un plato van juntas bajo
+ * su nombre y subtotal. Arranca abierto el momento sugerido (solo hoy) o, otro día, el primero con comidas.
+ */
 @Component({
   selector: 'fg-day-meals',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, FgButtonComponent, SaveAsPlateComponent],
+  imports: [NgTemplateOutlet, RouterLink, FgButtonComponent, CollapsePanelComponent, SaveAsPlateComponent],
   templateUrl: './day-meals.component.html',
 })
-export class DayMealsComponent {
+export class DayMealsComponent implements OnInit {
+  /** Los cinco momentos, con o sin comidas. */
   readonly groups = input.required<readonly { meal: Meal; entries: readonly MealEntry[] }[]>();
+  /** El momento sugerido por la hora; `null` cuando el día mostrado no es hoy. */
+  readonly suggested = input<Meal | null>(null);
+  /** El momento al que se acaba de agregar: se resalta un rato. */
+  readonly highlight = input<Meal | null>(null);
   readonly dayQuery = input<string | null>(null);
   /** Guardar como plato necesita el catálogo y los platos: solo lo ofrece la pantalla de Comidas. */
   readonly canSavePlates = input(false);
 
   protected readonly mealLabel = MEAL_LABELS;
+  protected readonly emptyCopy = EMPTY_COPY;
   protected readonly mealRow = formatMealRow;
   protected readonly subtotal = formatConsumed;
-  protected readonly meals = computed<MealGroup[]>(() => this.groups().map(({ meal, entries }) => ({ meal, rows: mealRows(entries) })));
+  protected readonly meals = computed<MealGroup[]>(() => this.groups().map(({ meal, entries }) => {
+    const rows = mealRows(entries);
+    return { meal, rows, count: formatItemCount(rows.length), subtotal: formatKcalOf(totalNutrients(entries)) };
+  }));
+  protected readonly isEmpty = computed(() => this.groups().every(({ entries }) => entries.length === 0));
+  protected readonly open = signal<ReadonlySet<Meal>>(new Set());
+  protected readonly allOpen = computed(() => MEALS.every((meal) => this.open().has(meal)));
   protected readonly selecting = signal(false);
   protected readonly selected = signal<readonly string[]>([]);
   protected readonly saving = signal<{ ids: readonly string[]; name: string } | null>(null);
   protected readonly notice = signal<string | null>(null);
+
+  ngOnInit(): void {
+    const first = this.suggested() ?? this.groups().find(({ entries }) => entries.length > 0)?.meal;
+    this.open.set(new Set(first === undefined ? [] : [first]));
+  }
+
+  protected toggleMeal(meal: Meal): void {
+    this.open.update((open) => new Set(open.has(meal) ? [...open].filter((other) => other !== meal) : [...open, meal]));
+  }
+
+  protected toggleAll(): void {
+    this.open.set(this.allOpen() ? new Set() : new Set(MEALS));
+  }
 
   protected pickLabel(entry: MealEntry): string {
     return `Elegir ${entry.foodName} · ${formatQuantity(entry.grams)} g`;

@@ -10,12 +10,13 @@ export class DexieSavedPlateRepository extends SavedPlateRepository {
   // La fila tiene la misma forma que la entidad: solo texto, números y la lista de alimentos. Si el
   // plato no nombra el favorito, queda el guardado: se lee y se escribe en la misma transacción,
   // así un toque de estrella que llega en el medio no se pierde.
-  async save(plate: SavedPlate): Promise<void> {
+  async save(plate: SavedPlate): Promise<SavedPlate> {
     // Cadena de promesas y no `async`: dentro de una transacción de Dexie, como en el resto del proyecto.
-    await this.db.transaction('rw', this.db.savedPlates, () =>
-      ((plate.favorite === undefined ? this.db.savedPlates.get(plate.id) : Promise.resolve(undefined)) as Promise<SavedPlate | undefined>).then((stored) =>
-        this.db.savedPlates.put(stored?.favorite === undefined ? plate : { ...plate, favorite: stored.favorite }),
-      ),
+    return this.db.transaction('rw', this.db.savedPlates, () =>
+      ((plate.favorite === undefined ? this.db.savedPlates.get(plate.id) : Promise.resolve(undefined)) as Promise<SavedPlate | undefined>).then((stored) => {
+        const written = stored?.favorite === undefined ? plate : { ...plate, favorite: stored.favorite };
+        return this.db.savedPlates.put(written).then(() => written);
+      }),
     );
   }
 

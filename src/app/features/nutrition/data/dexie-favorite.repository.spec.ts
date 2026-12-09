@@ -119,4 +119,27 @@ describe('Dexie favorite flag', () => {
     expect((await db.foods.get('f1'))?.favorite).toBe(true);
     expect((await db.savedPlates.get('p1'))?.favorite).toBe(true);
   });
+
+  it('save returns the entity actually written, including the favorite it preserved', async () => {
+    await foods.save({ ...food, favorite: true });
+    await plates.save({ ...plate, favorite: true });
+    const renamedFood = { ...food, name: 'Arroz yamaní', nameKey: 'arroz yamani' };
+    const renamedPlate = { ...plate, name: 'Fideos con pollo', nameKey: 'fideos con pollo' };
+    expect(await foods.save(renamedFood)).toEqual({ ...renamedFood, favorite: true });
+    expect(await plates.save(renamedPlate)).toEqual({ ...renamedPlate, favorite: true });
+    expect(await foods.save({ ...renamedFood, favorite: false })).toEqual({ ...renamedFood, favorite: false });
+    expect(await plates.save({ ...renamedPlate, favorite: false })).toEqual({ ...renamedPlate, favorite: false });
+    expect(await foods.save({ ...food, id: 'f2', name: 'Pan', nameKey: 'pan', gtin: undefined })).not.toHaveProperty('favorite');
+  });
+
+  it('the save use cases return what was written, so editing without the flag still shows the stored favorite', async () => {
+    await foods.save({ ...food, favorite: true });
+    await plates.save({ ...plate, favorite: true });
+    const savedFood = await TestBed.inject(SaveFoodUseCase).execute({ id: 'f1', name: 'Arroz', kcalPer100g: 140, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3 });
+    const savedPlate = await TestBed.inject(SaveSavedPlateUseCase).execute({ id: 'p1', name: 'Fideos', items: [{ foodId: 'f1', grams: 200 }] });
+    expect(savedFood).toEqual(await foods.get('f1'));
+    expect(savedFood.favorite).toBe(true);
+    expect(savedPlate).toEqual(await plates.get('p1'));
+    expect(savedPlate.favorite).toBe(true);
+  });
 });

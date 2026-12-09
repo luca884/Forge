@@ -77,7 +77,8 @@ describe('LogPlateUseCase', () => {
 
   it('logs one entry per item with the food snapshot, one shared group, in a single write', async () => {
     const entries = await run();
-    expect(entries).toEqual([expected('id-2', 'f1', 150, {}), expected('id-3', 'f2', 120, chickenValues)]);
+    // Cada ingrediente avanza 1 ms su updatedAt: el día los lista en el orden del plato.
+    expect(entries).toEqual([expected('id-2', 'f1', 150, {}), expected('id-3', 'f2', 120, { ...chickenValues, updatedAt: NOW + 1 })]);
     expect(meals.saveAll).toHaveBeenCalledTimes(1);
     expect(meals.saveAll).toHaveBeenCalledWith(entries);
     expect(meals.save).not.toHaveBeenCalled();

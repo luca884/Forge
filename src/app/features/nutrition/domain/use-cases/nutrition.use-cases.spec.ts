@@ -54,6 +54,7 @@ describe('nutrition use cases', () => {
 
   beforeEach(() => {
     for (const fn of [...Object.values(foods), ...Object.values(meals)]) fn.mockReset().mockResolvedValue(undefined);
+    foods.save.mockImplementation(async (written) => written);
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
     foods.findByNameKey.mockResolvedValue(null);
     foods.findByGtin.mockResolvedValue(null);

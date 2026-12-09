@@ -5,6 +5,7 @@ import { BodyEntryRepository } from '@features/health/domain/body-entry.reposito
 import { ListBodyEntriesUseCase } from '@features/health/domain/use-cases/list-body-entries.use-case';
 import { DexieMealEntryRepository } from '../data/dexie-meal-entry.repository';
 import { DexieSavedPlateRepository } from '../data/dexie-saved-plate.repository';
+import { DexieWaterEntryRepository } from '../data/dexie-water-entry.repository';
 import { DexieNutritionSettingsRepository } from '../data/dexie-nutrition-settings.repository';
 import { HealthLatestWeightSource } from '../data/health-latest-weight.source';
 import { LatestWeightSource } from '../domain/daily-targets-weight.source';
@@ -33,6 +34,15 @@ import { SaveFoodUseCase } from '../domain/use-cases/save-food.use-case';
 import { SavePlateFromEntriesUseCase } from '../domain/use-cases/save-plate-from-entries.use-case';
 import { SaveSavedPlateUseCase } from '../domain/use-cases/save-saved-plate.use-case';
 import { UpdateMealEntryUseCase } from '../domain/use-cases/update-meal-entry.use-case';
+import { AddWaterEntryUseCase } from '../domain/use-cases/add-water-entry.use-case';
+import { ListWaterEntriesUseCase } from '../domain/use-cases/list-water-entries.use-case';
+import { QuickAddFoodUseCase } from '../domain/use-cases/quick-add-food.use-case';
+import { QuickAddPlateUseCase } from '../domain/use-cases/quick-add-plate.use-case';
+import { QuickAddWaterUseCase } from '../domain/use-cases/quick-add-water.use-case';
+import { SetFoodFavoriteUseCase } from '../domain/use-cases/set-food-favorite.use-case';
+import { SetSavedPlateFavoriteUseCase } from '../domain/use-cases/set-saved-plate-favorite.use-case';
+import { UndoQuickAddUseCase } from '../domain/use-cases/undo-quick-add.use-case';
+import { WaterEntryRepository } from '../domain/water-entry.repository';
 
 export const mealEntryReadProviders = [
   { provide: MealEntryRepository, useClass: DexieMealEntryRepository },
@@ -51,6 +61,30 @@ export const dailyTargetsReadProviders = [
   { provide: LatestWeightSource, useClass: HealthLatestWeightSource },
   GetLatestWeightUseCase,
   GetDailyTargetsUseCase,
+];
+
+export const waterReadProviders = [
+  { provide: WaterEntryRepository, useClass: DexieWaterEntryRepository },
+  ListWaterEntriesUseCase,
+];
+
+/** Agregar rápido (y sus favoritos) con todo lo que necesita: sirve igual en Comidas y en Salud. */
+export const quickAddProviders = [
+  { provide: FoodRepository, useClass: DexieFoodRepository },
+  { provide: SavedPlateRepository, useClass: DexieSavedPlateRepository },
+  ...mealEntryReadProviders,
+  ...waterReadProviders,
+  ListFoodsUseCase,
+  ListSavedPlatesUseCase,
+  LogMealUseCase,
+  LogPlateUseCase,
+  AddWaterEntryUseCase,
+  QuickAddFoodUseCase,
+  QuickAddPlateUseCase,
+  QuickAddWaterUseCase,
+  UndoQuickAddUseCase,
+  SetFoodFavoriteUseCase,
+  SetSavedPlateFavoriteUseCase,
 ];
 
 export default [
@@ -78,6 +112,8 @@ export default [
       DeleteSavedPlateUseCase,
       LogPlateUseCase,
       SavePlateFromEntriesUseCase,
+      SetFoodFavoriteUseCase,
+      SetSavedPlateFavoriteUseCase,
     ],
     children: [
       {

@@ -10,9 +10,10 @@ export class FoodNotFoundError extends DomainError {
 export abstract class FoodRepository {
   /**
    * Guarda el alimento; si ya había uno con ese `id`, lo reemplaza entero salvo el favorito: si el
-   * alimento no lo nombra, queda el guardado (leído y escrito en la misma transacción).
+   * alimento no lo nombra, queda el guardado (leído y escrito en la misma transacción). Devuelve
+   * el alimento tal como quedó escrito, con el favorito conservado.
    */
-  abstract save(food: Food): Promise<void>;
+  abstract save(food: Food): Promise<Food>;
   abstract get(id: string): Promise<Food | null>;
   /** El alimento cuyo nombre normalizado es `nameKey` (ver `foodNameKey`), o null. */
   abstract findByNameKey(nameKey: string): Promise<Food | null>;

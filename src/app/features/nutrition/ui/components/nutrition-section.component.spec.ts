@@ -5,6 +5,7 @@ import { UpNavigationService } from '@shell/navigation/up-navigation.service';
 import { filter, firstValueFrom } from 'rxjs';
 import { click, currentUrl, field, openCatalog, renderCatalog, rows, typeIn, view } from '../pages/catalog.testing';
 import { enterFood } from '../pages/meal-form.testing';
+import { leafText } from './nutrition-section.quick.testing';
 import { meals, nextDay, openSection, previousDay, seedBurned, seedMeal, setupSection, today, yesterday } from './nutrition-section.testing';
 
 const riceRow = 'Arroz blanco cocido · 150 g · 195 kcal';
@@ -20,10 +21,12 @@ function metric(el: HTMLElement, label: string): string | undefined {
   return [...el.querySelectorAll('dt')].find((dt) => dt.textContent?.trim() === label)?.nextElementSibling?.textContent?.trim();
 }
 
+const consumed = (el: HTMLElement) => el.querySelector('fg-day-targets p.font-mono')?.textContent;
+
 describe('Comidas', () => {
   setupSection();
 
-  it('shows the totals, independent calories burned, and only nonempty moments in MEALS order', async () => {
+  it('shows the totals, independent calories burned, and the five moments in MEALS order with their count and subtotal', async () => {
     await seedMeal({ id: 'snack', meal: 'snack', foodName: 'Granola', grams: 200, kcalPer100g: 477.5 });
     await seedMeal();
     await seedMeal({ id: 'breakfast', meal: 'breakfast', foodName: 'Yogur', grams: 100, kcalPer100g: 100 });
@@ -35,9 +38,11 @@ describe('Comidas', () => {
     // Embebida en Salud no trae header propio ni botón «Volver» (lo pone la página que la aloja).
     expect(el.querySelector('fg-page-header')).toBeNull();
     expect(el.querySelector('button[aria-label="Volver"]')).toBeNull();
-    expect(metric(el, 'Consumido')).toBe('1.250 kcal · P 12,2 g · C 126 g · G 1,4 g');
+    expect(consumed(el)).toBe('1.250 kcal · P 12,2 g · C 126 g · G 1,4 g');
     expect(metric(el, burned)).toBe('2.210 kcal');
-    expect([...el.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['Desayuno', 'Almuerzo', 'Snack']);
+    expect([...el.querySelectorAll('article h3 button')].map(leafText)).toEqual([
+      'Desayuno 1 ítem 100 kcal', 'Almuerzo 1 ítem 195 kcal', 'Merienda Sin comidas 0 kcal', 'Cena Sin comidas 0 kcal', 'Snack 1 ítem 955 kcal',
+    ]);
     expect(rows(page)).toEqual(['Yogur · 100 g · 100 kcal', riceRow, 'Granola · 200 g · 955 kcal']);
     expect(el.textContent).not.toContain(empty);
   });
@@ -56,7 +61,7 @@ describe('Comidas', () => {
     await click(page, previousDay);
     expect(el.textContent).toContain('Ayer');
     expect(el.textContent).toContain(empty);
-    expect(metric(el, 'Consumido')).toBe('0 kcal · P 0 g · C 0 g · G 0 g');
+    expect(consumed(el)).toBe('0 kcal · P 0 g · C 0 g · G 0 g');
     expect(metric(el, burned)).toBe('—');
     expect(rows(page)).toEqual([]);
     expect(dayButton(el, nextDay).disabled).toBe(false);

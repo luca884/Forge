@@ -9,37 +9,72 @@
   </div>
 </ng-template>
 
-@for (group of meals(); track group.meal) {
-  <h3 class="mt-3 text-sm font-medium text-ink">{{ mealLabel[group.meal] }}</h3>
-  <ul class="divide-y divide-line">
-    @for (row of group.rows; track row.id) {
-      @if (row.kind === 'plate') {
-        <li>
-          <section [attr.aria-label]="'Plato ' + row.plate.name" class="py-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <h4 class="text-sm font-medium text-ink break-words">{{ row.plate.name }}</h4>&ngsp;
-                <p class="text-xs text-ink-2 tabular-nums">{{ subtotal(row.totals) }}</p>
-              </div>
-              @if (canSavePlates()) {
-                <button type="button" fg-button size="sm" variant="secondary"
-                  [attr.aria-label]="'Guardar «' + row.plate.name + '» como plato'"
-                  (click)="savePlateGroup(row.entries, row.plate.name)">Guardar como plato</button>
+<section aria-labelledby="day-meals-title">
+  <div class="mb-2 flex items-center justify-between gap-2">
+    <h2 id="day-meals-title" class="t-h2 text-ink">Comidas del día</h2>
+    <button type="button" class="min-h-11 rounded-[10px] px-2 text-[13px] font-semibold leading-[18px] text-accent-ink"
+      (click)="toggleAll()">{{ allOpen() ? 'Contraer todo' : 'Expandir todo' }}</button>
+  </div>
+  @if (isEmpty()) {
+    <p class="mb-2 text-sm text-ink-2">Todavía no cargaste comidas este día.</p>
+  }
+  <div class="grid gap-3">
+    @for (group of meals(); track group.meal) {
+      <article class="overflow-hidden rounded-lg border bg-surface transition-colors duration-[600ms] motion-reduce:transition-none"
+        [class]="highlight() === group.meal ? 'border-accent' : 'border-line'">
+        <h3 class="m-0">
+          <button type="button" [id]="'meal-toggle-' + group.meal" [attr.aria-controls]="'meal-panel-' + group.meal"
+            [attr.aria-expanded]="open().has(group.meal)" (click)="toggleMeal(group.meal)"
+            class="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto_20px] items-center gap-x-3 px-4 py-2 text-left transition-colors duration-[600ms] motion-reduce:transition-none"
+            [class.bg-accent-soft]="highlight() === group.meal">
+            <span class="grid min-w-0">
+              <span class="t-h3 text-ink">{{ mealLabel[group.meal] }}</span>
+              <span class="text-xs font-medium text-ink-2">{{ group.count }}</span>
+            </span>
+            <span class="whitespace-nowrap font-semibold text-ink">{{ group.subtotal }}</span>
+            <svg aria-hidden="true" class="transition-transform motion-reduce:transition-none" [class.rotate-180]="open().has(group.meal)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+        </h3>
+        <fg-collapse-panel [open]="open().has(group.meal)" [panelId]="'meal-panel-' + group.meal" [labelledBy]="'meal-toggle-' + group.meal">
+          <div class="border-t border-line">
+            @if (group.rows.length === 0) {
+              <p class="m-4 rounded-md border border-dashed border-dash p-4 text-[13px] leading-[18px] text-ink-2">{{ emptyCopy[group.meal] }}</p>
+            } @else {
+              <ul class="divide-y divide-line px-4">
+              @for (row of group.rows; track row.id) {
+                @if (row.kind === 'plate') {
+                  <li>
+                    <section [attr.aria-label]="'Plato ' + row.plate.name" class="py-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <h4 class="text-sm font-medium text-ink break-words">{{ row.plate.name }}</h4>&ngsp;
+                          <p class="text-xs text-ink-2 tabular-nums">{{ subtotal(row.totals) }}</p>
+                        </div>
+                        @if (canSavePlates()) {
+                          <button type="button" fg-button size="sm" variant="secondary"
+                            [attr.aria-label]="'Guardar «' + row.plate.name + '» como plato'"
+                            (click)="savePlateGroup(row.entries, row.plate.name)">Guardar como plato</button>
+                        }
+                      </div>
+                      <ul class="divide-y divide-line border-l border-line pl-3">
+                        @for (entry of row.entries; track entry.id) {
+                          <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: entry }" /></li>
+                        }
+                      </ul>
+                    </section>
+                  </li>
+                } @else {
+                  <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: row.entry }" /></li>
+                }
               }
-            </div>
-            <ul class="divide-y divide-line border-l border-line pl-3">
-              @for (entry of row.entries; track entry.id) {
-                <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: entry }" /></li>
-              }
-            </ul>
-          </section>
-        </li>
-      } @else {
-        <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: row.entry }" /></li>
-      }
+              </ul>
+            }
+          </div>
+        </fg-collapse-panel>
+      </article>
     }
-  </ul>
-}
+  </div>
+</section>
 
 @if (canSavePlates()) {
   <div class="mt-3 flex flex-wrap items-center gap-2">

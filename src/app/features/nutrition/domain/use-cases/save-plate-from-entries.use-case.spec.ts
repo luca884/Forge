@@ -38,6 +38,7 @@ describe('SavePlateFromEntriesUseCase', () => {
   beforeEach(() => {
     for (const fn of [...Object.values(plates), ...Object.values(foods), ...Object.values(meals)]) fn.mockReset().mockResolvedValue(undefined);
     plates.findByNameKey.mockResolvedValue(null);
+    plates.save.mockImplementation(async (written) => written);
     Object.assign(stored, {
       m1: entry('m1', 'f1', 150),
       m2: entry('m2', 'f2', 120, { plate: { groupId: 'g1', name: 'Otro' } }),

@@ -53,7 +53,8 @@ export class LogPlateUseCase {
     }
 
     const group = { groupId: generateUUID(), name: plate.name };
-    const now = Date.now();
+    // Cada ingrediente avanza 1 ms: el día ordena por updatedAt y así respeta el orden del plato.
+    let updatedAt = Date.now();
     const entries = items.flatMap(({ foodId, grams: plateGrams, food }) => {
       if (food === undefined) return [];
       const override = grams[foodId];
@@ -61,7 +62,7 @@ export class LogPlateUseCase {
         throw new InvalidPlateLogError(`los gramos de «${food.name}» deben ser mayores a 0 y de hasta ${MAX_MEAL_GRAMS}.`);
       }
       const amount = override ?? round2(plateGrams * factor);
-      return [mealEntryFromFood({ id: generateUUID(), food, day, meal, grams: amount, plate: group, updatedAt: now })];
+      return [mealEntryFromFood({ id: generateUUID(), food, day, meal, grams: amount, plate: group, updatedAt: updatedAt++ })];
     });
     await this.meals.saveAll(entries);
     return entries;
