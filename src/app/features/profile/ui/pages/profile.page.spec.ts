@@ -679,6 +679,18 @@ describe('ProfilePage', () => {
     });
   });
 
+  describe('Datos — Metas (odd/tasks/metas-nutricion.md S2)', () => {
+    it('has a Metas row that opens the nutrition goals form', async () => {
+      const { fixture } = makeFixture({});
+      await flush(fixture);
+      const navigate = jest.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+      buttonByText(fixture, 'Metas')!.click();
+
+      expect(navigate).toHaveBeenCalledWith('/nutrition/goals');
+    });
+  });
+
   describe('Datos — instalar', () => {
     it('muestra "Instalar Forge en el inicio" solo si se puede instalar, y lo instala', async () => {
       const { fixture, install } = makeFixture({ canInstall: true });

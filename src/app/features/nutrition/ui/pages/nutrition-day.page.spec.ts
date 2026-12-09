@@ -23,4 +23,11 @@ describe('NutritionDayPage', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
   });
+
+  it('links to the «Metas» form next to «Mis alimentos»', async () => {
+    const page = await openCatalog('/nutrition');
+
+    const link = [...view(page).querySelectorAll('a')].find((a) => a.textContent?.trim() === 'Metas');
+    expect(link?.getAttribute('href')).toBe('/nutrition/goals');
+  });
 });
