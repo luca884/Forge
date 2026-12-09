@@ -33,6 +33,7 @@ function dataSet(tag: string): BackupData {
     foods: [{ id: `food-${tag}`, name: `Arroz ${tag}`, nameKey: `arroz ${tag}`, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: at.getTime() }],
     mealEntries: [{ id: `meal-${tag}`, day: '2026-11-03', meal: 'lunch', foodId: `food-${tag}`, foodName: `Arroz ${tag}`, grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: at.getTime() }],
     nutritionSettings: [{ id: 'me', sex: 'male', birthDate: '1990-05-17', heightCm: 178, activityLevel: 'high', goal: 'lose', losePacePct: 1, proteinPerKg: 2, kcalOverride: 2200, updatedAt: at.getTime() }],
+    compositionReports: [{ id: '2025-04-15', adiposeKg: 19, muscleKg: 40.5, boneKg: 8, residualKg: 7.9, skinKg: 3.9, sumSixSkinfoldsMm: 88, updatedAt: at.getTime() }],
   };
 }
 
@@ -110,7 +111,7 @@ describe('DexieBackupStore', () => {
     expect(await contents()).toEqual(dataSet('old'));
   });
 
-  it('round-trips a v7 backup with exact body values and every other table', async () => {
+  it('round-trips a v8 backup with exact body values and every other table', async () => {
     const other = dataSet('other');
     const data: BackupData = {
       ...other,
@@ -124,7 +125,7 @@ describe('DexieBackupStore', () => {
     await seed(data);
     const exporter = TestBed.inject(ExportBackupUseCase);
     const file = await exporter.execute();
-    expect(JSON.parse(file).version).toBe(7);
+    expect(JSON.parse(file).version).toBe(8);
     await store.replaceAll(dataSet('current'));
 
     await restoreFile(file);
@@ -133,7 +134,7 @@ describe('DexieBackupStore', () => {
     expect(JSON.parse(await exporter.execute()).data).toEqual(JSON.parse(file).data);
   });
 
-  describe.each([4, 5, 6, 7])('backup v%i', (version) => {
+  describe.each([4, 5, 6, 7, 8])('backup v%i', (version) => {
     it.each<[string, BackupRow<'bodyEntries'>]>([
       ['no weight or measurements', emptyBodyEntry],
       ['a calf measurement above 300 cm', { ...emptyBodyEntry, calfCm: 300.01 }],
@@ -149,15 +150,19 @@ describe('DexieBackupStore', () => {
       const replacement = dataSet('replacement');
       const data = { ...replacement, bodyEntries: [...replacement.bodyEntries, invalidRow] };
       const exportedAt = d('2026-11-04T18:00:00Z');
-      const { foods, mealEntries, nutritionSettings: _settings, ...legacy } = data;
+      const { foods, mealEntries, nutritionSettings, compositionReports: _reports, ...legacy } = data;
       const legacyFoods = foods.map(({ gtin: _gtin, servingGrams: _servingGrams, servingLabel: _servingLabel, ...food }) => food);
-      const file = version === 7
+      const file = version === 8
         ? serializeBackup({ exportedAt, data })
         : JSON.stringify({
             format: BACKUP_FORMAT,
             version,
             exportedAt,
-            data: version === 4 ? legacy : version === 5 ? { ...legacy, foods: legacyFoods, mealEntries } : { ...legacy, foods, mealEntries },
+            data:
+              version === 4 ? legacy
+              : version === 5 ? { ...legacy, foods: legacyFoods, mealEntries }
+              : version === 6 ? { ...legacy, foods, mealEntries }
+              : { ...legacy, foods, mealEntries, nutritionSettings },
           });
 
       expect(JSON.parse(file).version).toBe(version);
@@ -172,42 +177,42 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 1 backup and clears the activity and health tables', async () => {
     await seed(dataSet('current'));
-    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, ...legacy } = dataSet('legacy');
+    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 1, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] });
+    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
   });
 
   it('restores a version 2 backup, keeping its activities and clearing the health table', async () => {
     await seed(dataSet('current'));
-    const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, ...legacy } = dataSet('legacy');
+    const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 2, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] });
+    expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
   });
 
   it('restores a version 3 backup, keeping its health days and clearing the body table', async () => {
     await seed(dataSet('current'));
-    const { bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, ...legacy } = dataSet('legacy');
+    const { bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 3, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [] });
+    expect(await contents()).toEqual({ ...legacy, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
   });
 
   it('restores a version 4 backup, keeping its body entries and clearing the nutrition tables', async () => {
     await seed(dataSet('current'));
-    const { foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, ...legacy } = dataSet('legacy');
+    const { foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 4, exportedAt: new Date(), data: legacy });
 
     await store.replaceAll(parseBackup(file).data);
 
-    expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [], nutritionSettings: [] });
+    expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
   });
   it('after restoring a version 7 backup, a rename keeps the barcode and the package serving', async () => {
     await seed(dataSet('a'));
@@ -256,12 +261,12 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 6 backup, keeping its foods and clearing the settings', async () => {
     await seed(dataSet('current'));
-    const { nutritionSettings: _settings, ...legacy } = dataSet('legacy');
+    const { nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 6, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, nutritionSettings: [] });
+    expect(await contents()).toEqual({ ...legacy, nutritionSettings: [], compositionReports: [] });
   });
 
   it('keeps the settings through export and restore, and a restore without them clears the stored ones', async () => {
@@ -281,6 +286,50 @@ describe('DexieBackupStore', () => {
     await seed(original);
     const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
     raw.data.nutritionSettings[0].proteinPerKg = 5;
+
+    await expect(restoreFile(JSON.stringify(raw))).rejects.toMatchObject({
+      name: 'InvalidBackupError',
+      message: 'El archivo no es un respaldo de Forge válido.',
+    });
+    expect(await contents()).toEqual(original);
+  });
+
+  it('restores a version 7 backup, keeping its settings and clearing the composition reports', async () => {
+    await seed(dataSet('current'));
+    const { compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const file = JSON.stringify({ format: 'forge-backup', version: 7, exportedAt: new Date(), data: legacy });
+
+    await restoreFile(file);
+
+    expect(await contents()).toEqual({ ...legacy, compositionReports: [] });
+  });
+
+  it('keeps the composition reports through export and restore', async () => {
+    await seed(dataSet('a'));
+    const file = await TestBed.inject(ExportBackupUseCase).execute();
+    expect(JSON.parse(file).data.compositionReports).toEqual(dataSet('a').compositionReports);
+    await store.replaceAll(dataSet('other'));
+    await db.table('compositionReports').clear();
+
+    await restoreFile(file);
+
+    expect(await db.table('compositionReports').toArray()).toEqual(dataSet('a').compositionReports);
+  });
+
+  it('restores only the known fields of a composition report', async () => {
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
+    raw.data.compositionReports[0].extra = 'x';
+
+    await restoreFile(JSON.stringify(raw));
+
+    expect(await db.table('compositionReports').toArray()).toEqual(dataSet('new').compositionReports);
+  });
+
+  it('rejects an invalid composition report before any write and keeps the previous data', async () => {
+    const original = dataSet('current');
+    await seed(original);
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
+    raw.data.compositionReports[0].adiposeKg = 0;
 
     await expect(restoreFile(JSON.stringify(raw))).rejects.toMatchObject({
       name: 'InvalidBackupError',

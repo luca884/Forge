@@ -4,6 +4,7 @@ import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity
 import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
 import { DomainError } from '../errors/domain-error';
 import { bodyEntryValidationError } from './body-entry-validation';
+import { compositionReportValidationError, pickCompositionReport, type CompositionReportFields } from './composition-report-validation';
 
 /**
  * Forge backup file: every table of the local database, as JSON.
@@ -13,7 +14,7 @@ import { bodyEntryValidationError } from './body-entry-validation';
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 7;
+export const BACKUP_VERSION = 8;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -33,6 +34,7 @@ export const BACKUP_TABLES = [
   'foods',
   'mealEntries',
   'nutritionSettings',
+  'compositionReports',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -46,6 +48,7 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   foods: 5,
   mealEntries: 5,
   nutritionSettings: 7,
+  compositionReports: 8,
 };
 
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
@@ -85,6 +88,7 @@ const DATE_FIELDS: Readonly<Record<BackupTable, DateFields>> = {
   foods: { required: [] },
   mealEntries: { required: [] },
   nutritionSettings: { required: [] },
+  compositionReports: { required: [] },
 };
 
 const INVALID_MESSAGE = 'El archivo no es un respaldo de Forge válido.';
@@ -142,6 +146,12 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
   if (table === 'bodyEntries' && bodyEntryValidationError(row) !== null) throw new InvalidBackupError();
   if (table === 'foods') assertFoodPackage(row);
   if (table === 'nutritionSettings') assertNutritionSettings(row);
+  // Los informes (versión 8) se validan como al cargarlos y se reconstruyen campo por campo.
+  if (table === 'compositionReports') {
+    if (compositionReportValidationError(row) !== null) throw new InvalidBackupError();
+    // El spread da una forma anónima, asignable a la fila genérica del respaldo.
+    return { ...pickCompositionReport(row as unknown as CompositionReportFields) };
+  }
   const revived: Record<string, unknown> = { ...row };
   const { required, optional = [] } = DATE_FIELDS[table];
   for (const field of required) revived[field] = toDate(row[field]);

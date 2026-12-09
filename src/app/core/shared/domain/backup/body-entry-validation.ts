@@ -35,6 +35,6 @@ export function bodyEntryValidationError(input: BodyEntryCandidate): string | nu
   return null;
 }
 
-function inRange(value: unknown, max: number): boolean {
+export function inRange(value: unknown, max: number): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= max;
 }

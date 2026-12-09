@@ -20,6 +20,7 @@ const data: BackupData = {
   foods: [],
   mealEntries: [],
   nutritionSettings: [],
+  compositionReports: [],
 };
 
 describe('backup use cases', () => {
