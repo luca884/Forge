@@ -98,6 +98,15 @@ describe('Dexie nutrition repositories', () => {
       expect(found.map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);
     });
 
+    it('stores and returns the plate group of an entry, next to entries that have none', async () => {
+      const grouped = meal('m1', '2026-11-28', { plate: { groupId: 'g1', name: 'Fideos con pollo' }, updatedAt: 6 });
+      await meals.save(grouped);
+      await meals.save(meal('m2', '2026-11-28', { updatedAt: 7 }));
+      expect(await meals.get('m1')).toEqual(grouped);
+      expect(await meals.get('m2')).toEqual(meal('m2', '2026-11-28', { updatedAt: 7 }));
+      expect((await meals.listRange('2026-11-28', '2026-11-28')).map((m) => m.plate?.groupId)).toEqual(['g1', undefined]);
+    });
+
     it('gets, replaces and deletes one entry', async () => {
       await meals.save(meal('m1', '2026-11-28'));
       expect(await meals.get('m1')).toEqual(meal('m1', '2026-11-28'));

@@ -80,3 +80,29 @@ describe('createMealEntry', () => {
     expect(() => createMealEntry(entry(change))).toThrow(message);
   });
 });
+
+describe('createMealEntry with a plate group', () => {
+  it('leaves an entry without a plate exactly as before', () => {
+    expect('plate' in createMealEntry(entry())).toBe(false);
+  });
+
+  it('keeps the group id and the plate name copied at log time', () => {
+    const created = createMealEntry(entry({ plate: { groupId: 'g1', name: '  Fideos con pollo ' } }));
+    expect(created.plate).toEqual({ groupId: 'g1', name: 'Fideos con pollo' });
+  });
+
+  it('keeps only the known fields of the group', () => {
+    const noisy = entry({ plate: { groupId: 'g1', name: 'Plato', extra: 1 } as unknown as MealEntry['plate'] });
+    expect(createMealEntry(noisy).plate).toEqual({ groupId: 'g1', name: 'Plato' });
+  });
+
+  it.each<[string, unknown]>([
+    ['an empty group id', { groupId: '', name: 'Plato' }],
+    ['an empty name', { groupId: 'g1', name: '  ' }],
+    ['a name over 80 characters', { groupId: 'g1', name: 'a'.repeat(81) }],
+    ['a group that is not an object', 'g1'],
+    ['a null group', null],
+  ])('rejects %s', (_case, plate) => {
+    expect(() => createMealEntry(entry({ plate: plate as MealEntry['plate'] }))).toThrow(InvalidMealEntryInputError);
+  });
+});

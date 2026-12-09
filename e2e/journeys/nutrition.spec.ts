@@ -148,7 +148,7 @@ test.describe('J27 — Comidas por gramos', () => {
     await expect(meals(page).getByRole('button', { name: 'Día siguiente' })).toBeDisabled();
 
     const backup = await exportBackup(page);
-    expect(backup.version).toBe(8);
+    expect(backup.version).toBe(9);
     expect(backup.data.foods).toMatchObject([{ name: 'Arroz', kcalPer100g: 200 }]);
     expect(backup.data.mealEntries).toMatchObject([{ foodName: 'Arroz', grams: 100, kcalPer100g: 130 }]);
   });

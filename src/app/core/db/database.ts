@@ -205,6 +205,17 @@ export interface MealEntryRow {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  /** Plato con el que se cargó la comida; ausente en las cargadas sueltas. */
+  plate?: { groupId: string; name: string };
+  updatedAt: number;
+}
+
+/** Plato guardado: alimentos del catálogo con sus gramos. `nameKey` es único (sin mayúsculas ni tildes). */
+export interface SavedPlateRow {
+  id: string;
+  name: string;
+  nameKey: string;
+  items: readonly { foodId: string; grams: number }[];
   updatedAt: number;
 }
 
@@ -257,6 +268,7 @@ export class ForgeDatabase extends Dexie {
   mealEntries!: Table<MealEntryRow, string>;
   nutritionSettings!: Table<NutritionSettingsRow, string>;
   compositionReports!: Table<CompositionReportRow, string>;
+  savedPlates!: Table<SavedPlateRow, string>;
 
   constructor() {
     super('forge');
@@ -323,6 +335,11 @@ export class ForgeDatabase extends Dexie {
     // v10 — solo agrega la tabla de informes de composición corporal (uno por día). Nada de lo anterior cambia.
     this.version(10).stores({
       compositionReports: 'id',
+    });
+
+    // v11 — solo agrega la tabla de platos guardados (nombre único). Nada de lo anterior cambia.
+    this.version(11).stores({
+      savedPlates: 'id, &nameKey',
     });
   }
 }
