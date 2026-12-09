@@ -420,3 +420,60 @@ test.describe('J29 — el código no reemplaza sin permiso', () => {
     await expect(meals(page).getByText('Galletitas de agua (Vento) · 30 g · 126 kcal')).toBeVisible();
   });
 });
+
+const birthDate = `${new Date().getFullYear() - 30}-01-01`;
+// Con una meta pisada, el botón «Usar la calculada: Calorías» también nombra a Calorías.
+const kcalField = (page: Page) => page.getByRole('textbox', { name: /^Calorías/ });
+
+test.describe('J30 — Metas de nutrición', () => {
+  test('J30.1 — con peso registrado calcula las metas, pisa una, guarda y sigue ahí al recargar', async ({ page }) => {
+    await boot(page);
+    await page.goto('/health/body/new');
+    await page.getByLabel('Peso').fill('80');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+
+    await page.goto('/nutrition/goals');
+    await expect(page.getByRole('heading', { name: 'Metas', level: 1 })).toBeVisible();
+    await expect(page.getByText('Completá tus datos para ver las metas.')).toBeVisible();
+    await page.getByLabel('Sexo').selectOption('male');
+    await page.getByLabel('Fecha de nacimiento').fill(birthDate);
+    await page.getByLabel('Altura').fill('180');
+    await page.getByLabel('Nivel de actividad').selectOption('moderate');
+
+    await expect(page.getByText('Reposo: 1780 kcal · Mantenimiento: 2759 kcal')).toBeVisible();
+    for (const reference of ['2759 kcal', '144 g', '373 g', '77 g']) {
+      await expect(page.getByText(`Calculada: ${reference}`)).toBeVisible();
+    }
+    await expect(page.getByText('Es una estimación; no reemplaza a un profesional de la salud.')).toBeVisible();
+
+    await kcalField(page).fill('2500');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Metas guardadas.')).toBeVisible();
+
+    await page.reload();
+    await expect(kcalField(page)).toHaveValue('2500');
+    await expect(page.getByLabel('Altura')).toHaveValue('180');
+    await expect(page.getByLabel('Nivel de actividad')).toHaveValue('moderate');
+    await expect(page.getByText('Calculada: 2759 kcal')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Usar la calculada: Calorías' }).click();
+    await expect(kcalField(page)).toHaveValue('');
+  });
+
+  test('J30.2 — sin peso registrado pide registrarlo en vez de mostrar metas, y se llega desde Perfil y Comidas', async ({ page }) => {
+    await boot(page);
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Metas' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/goals$/);
+    await expect(page.getByText('Registrá tu peso para calcular las metas.')).toBeVisible();
+    await expect(page.getByText(/Calculada:/)).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Registrar mi peso' }).click();
+    await expect(page).toHaveURL(/\/health\/body\/new$/);
+
+    await page.goto('/nutrition');
+    await page.getByRole('link', { name: 'Metas' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/goals$/);
+  });
+});

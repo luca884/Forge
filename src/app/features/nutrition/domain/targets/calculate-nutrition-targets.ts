@@ -26,8 +26,8 @@ const MAX_PROTEIN_PER_KG = 2.2;
 
 /** Edad en años cumplidos a `today`; ambas YYYY-MM-DD ya validadas. */
 function ageOn(birthDate: string, today: string): number {
-  const [by, bm, bd] = birthDate.split('-').map(Number);
-  const [ty, tm, td] = today.split('-').map(Number);
+  const [by, bm, bd] = birthDate.split('-').map(Number) as [number, number, number];
+  const [ty, tm, td] = today.split('-').map(Number) as [number, number, number];
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
 }
 

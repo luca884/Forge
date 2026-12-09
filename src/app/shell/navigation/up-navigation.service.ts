@@ -10,6 +10,7 @@ const PARENTS: readonly [RegExp, string][] = [
   [/^\/activities\/[^/]+$/, '/activities'],
   [/^\/health\/body\/(new|[^/]+\/edit)$/, '/health'],
   [/^\/nutrition\/foods$/, '/nutrition'],
+  [/^\/nutrition\/goals$/, '/nutrition'],
   [/^\/nutrition\/foods\/(new|[^/]+\/edit)$/, '/nutrition/foods'],
   [/^\/nutrition\/meals\/(new|[^/]+\/edit)$/, '/nutrition'],
   [/^\/training\/(session(\/summary)?|history\/[^/]+)$/, '/training'],

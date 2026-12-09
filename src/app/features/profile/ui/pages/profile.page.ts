@@ -255,6 +255,14 @@ function localDateStamp(date: Date): string {
           </button>
           <button
             type="button"
+            class="w-full flex items-center justify-between min-h-12 pl-3.5 pr-3 border-b border-line-soft bg-transparent text-ink text-[15px] font-medium text-left"
+            (click)="router.navigateByUrl('/nutrition/goals')"
+          >
+            Metas
+            <fg-icon name="chevron-right" [size]="16" class="text-ink-2"></fg-icon>
+          </button>
+          <button
+            type="button"
             class="w-full flex items-center justify-between min-h-12 pl-3.5 pr-3 border-b border-line-soft bg-transparent text-ink text-[15px] font-medium text-left disabled:opacity-60"
             [disabled]="exporting()"
             (click)="onExportHistory()"
