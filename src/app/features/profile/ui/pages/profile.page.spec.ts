@@ -540,6 +540,7 @@ describe('ProfilePage', () => {
   mealEntries: [],
       nutritionSettings: [],
       compositionReports: [],
+      savedPlates: [],
     };
     /** A file the user picks; only its text matters. */
     const file = (text: string) => ({ text: () => Promise.resolve(text) }) as unknown as File;

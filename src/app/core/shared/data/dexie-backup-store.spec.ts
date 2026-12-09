@@ -31,8 +31,12 @@ function dataSet(tag: string): BackupData {
     healthDaily: [{ id: '2026-11-03', steps: 8123, distanceMeters: 6100, caloriesKcal: 2210, heartRate: { avg: 72, min: 51, max: 130, samples: 96 }, oxygenSaturation: null, syncedAt: at.getTime() }],
     bodyEntries: [{ id: '2026-11-03', weightKg: 82.4, waistCm: 84.5, hipCm: null, chestCm: null, armCm: null, thighCm: null, calfCm: 38, updatedAt: at.getTime() }],
     foods: [{ id: `food-${tag}`, name: `Arroz ${tag}`, nameKey: `arroz ${tag}`, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, gtin: '7790040000001', servingGrams: 30, servingLabel: '2 galletitas', updatedAt: at.getTime() }],
-    mealEntries: [{ id: `meal-${tag}`, day: '2026-11-03', meal: 'lunch', foodId: `food-${tag}`, foodName: `Arroz ${tag}`, grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: at.getTime() }],
+    mealEntries: [
+      { id: `meal-${tag}`, day: '2026-11-03', meal: 'lunch', foodId: `food-${tag}`, foodName: `Arroz ${tag}`, grams: 150, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, updatedAt: at.getTime() },
+      { id: `meal-plate-${tag}`, day: '2026-11-03', meal: 'dinner', foodId: `food-${tag}`, foodName: `Arroz ${tag}`, grams: 80, kcalPer100g: 130, proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, plate: { groupId: `group-${tag}`, name: `Plato ${tag}` }, updatedAt: at.getTime() + 1 },
+    ],
     nutritionSettings: [{ id: 'me', sex: 'male', birthDate: '1990-05-17', heightCm: 178, activityLevel: 'high', goal: 'lose', losePacePct: 1, proteinPerKg: 2, kcalOverride: 2200, updatedAt: at.getTime() }],
+    savedPlates: [{ id: `plate-${tag}`, name: `Plato ${tag}`, nameKey: `plato ${tag}`, items: [{ foodId: `food-${tag}`, grams: 150 }, { foodId: 'food-second', grams: 80 }], updatedAt: at.getTime() }],
     compositionReports: [{ id: '2025-04-15', adiposeKg: 19, muscleKg: 40.5, boneKg: 8, residualKg: 7.9, skinKg: 3.9, sumSixSkinfoldsMm: 88, updatedAt: at.getTime() }],
   };
 }
@@ -111,7 +115,7 @@ describe('DexieBackupStore', () => {
     expect(await contents()).toEqual(dataSet('old'));
   });
 
-  it('round-trips a v8 backup with exact body values and every other table', async () => {
+  it('round-trips a v9 backup with exact body values and every other table', async () => {
     const other = dataSet('other');
     const data: BackupData = {
       ...other,
@@ -125,7 +129,7 @@ describe('DexieBackupStore', () => {
     await seed(data);
     const exporter = TestBed.inject(ExportBackupUseCase);
     const file = await exporter.execute();
-    expect(JSON.parse(file).version).toBe(8);
+    expect(JSON.parse(file).version).toBe(9);
     await store.replaceAll(dataSet('current'));
 
     await restoreFile(file);
@@ -134,7 +138,7 @@ describe('DexieBackupStore', () => {
     expect(JSON.parse(await exporter.execute()).data).toEqual(JSON.parse(file).data);
   });
 
-  describe.each([4, 5, 6, 7, 8])('backup v%i', (version) => {
+  describe.each([4, 5, 6, 7, 8, 9])('backup v%i', (version) => {
     it.each<[string, BackupRow<'bodyEntries'>]>([
       ['no weight or measurements', emptyBodyEntry],
       ['a calf measurement above 300 cm', { ...emptyBodyEntry, calfCm: 300.01 }],
@@ -150,9 +154,9 @@ describe('DexieBackupStore', () => {
       const replacement = dataSet('replacement');
       const data = { ...replacement, bodyEntries: [...replacement.bodyEntries, invalidRow] };
       const exportedAt = d('2026-11-04T18:00:00Z');
-      const { foods, mealEntries, nutritionSettings, compositionReports: _reports, ...legacy } = data;
+      const { foods, mealEntries, nutritionSettings, compositionReports, savedPlates: _plates, ...legacy } = data;
       const legacyFoods = foods.map(({ gtin: _gtin, servingGrams: _servingGrams, servingLabel: _servingLabel, ...food }) => food);
-      const file = version === 8
+      const file = version === 9
         ? serializeBackup({ exportedAt, data })
         : JSON.stringify({
             format: BACKUP_FORMAT,
@@ -162,7 +166,8 @@ describe('DexieBackupStore', () => {
               version === 4 ? legacy
               : version === 5 ? { ...legacy, foods: legacyFoods, mealEntries }
               : version === 6 ? { ...legacy, foods, mealEntries }
-              : { ...legacy, foods, mealEntries, nutritionSettings },
+              : version === 7 ? { ...legacy, foods, mealEntries, nutritionSettings }
+              : { ...legacy, foods, mealEntries, nutritionSettings, compositionReports },
           });
 
       expect(JSON.parse(file).version).toBe(version);
@@ -177,42 +182,42 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 1 backup and clears the activity and health tables', async () => {
     await seed(dataSet('current'));
-    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { activities: _activities, activityTracks: _activityTracks, healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 1, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, activities: [], activityTracks: [], healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] });
   });
 
   it('restores a version 2 backup, keeping its activities and clearing the health table', async () => {
     await seed(dataSet('current'));
-    const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { healthDaily: _healthDaily, bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 2, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, healthDaily: [], bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] });
   });
 
   it('restores a version 3 backup, keeping its health days and clearing the body table', async () => {
     await seed(dataSet('current'));
-    const { bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { bodyEntries: _bodyEntries, foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 3, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, bodyEntries: [], foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] });
   });
 
   it('restores a version 4 backup, keeping its body entries and clearing the nutrition tables', async () => {
     await seed(dataSet('current'));
-    const { foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { foods: _foods, mealEntries: _mealEntries, nutritionSettings: _settings, compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 4, exportedAt: new Date(), data: legacy });
 
     await store.replaceAll(parseBackup(file).data);
 
-    expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, foods: [], mealEntries: [], nutritionSettings: [], compositionReports: [], savedPlates: [] });
   });
   it('after restoring a version 7 backup, a rename keeps the barcode and the package serving', async () => {
     await seed(dataSet('a'));
@@ -261,12 +266,12 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 6 backup, keeping its foods and clearing the settings', async () => {
     await seed(dataSet('current'));
-    const { nutritionSettings: _settings, compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { nutritionSettings: _settings, compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 6, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, nutritionSettings: [], compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, nutritionSettings: [], compositionReports: [], savedPlates: [] });
   });
 
   it('keeps the settings through export and restore, and a restore without them clears the stored ones', async () => {
@@ -296,12 +301,12 @@ describe('DexieBackupStore', () => {
 
   it('restores a version 7 backup, keeping its settings and clearing the composition reports', async () => {
     await seed(dataSet('current'));
-    const { compositionReports: _reports, ...legacy } = dataSet('legacy');
+    const { compositionReports: _reports, savedPlates: _plates, ...legacy } = dataSet('legacy');
     const file = JSON.stringify({ format: 'forge-backup', version: 7, exportedAt: new Date(), data: legacy });
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, compositionReports: [] });
+    expect(await contents()).toEqual({ ...legacy, compositionReports: [], savedPlates: [] });
   });
 
   it('keeps the composition reports through export and restore', async () => {
@@ -336,6 +341,68 @@ describe('DexieBackupStore', () => {
       message: 'El archivo no es un respaldo de Forge válido.',
     });
     expect(await contents()).toEqual(original);
+  });
+
+  it('restores a version 8 backup, keeping its composition reports and clearing the saved plates', async () => {
+    await seed(dataSet('current'));
+    const { savedPlates: _plates, ...legacy } = dataSet('legacy');
+    const file = JSON.stringify({ format: 'forge-backup', version: 8, exportedAt: new Date(), data: legacy });
+
+    await restoreFile(file);
+
+    expect(await contents()).toEqual({ ...legacy, savedPlates: [] });
+  });
+
+  it('keeps the saved plates and the plate groups through export and restore', async () => {
+    await seed(dataSet('a'));
+    const file = await TestBed.inject(ExportBackupUseCase).execute();
+    expect(JSON.parse(file).data.savedPlates).toEqual(dataSet('a').savedPlates);
+    await store.replaceAll(dataSet('other'));
+
+    await restoreFile(file);
+
+    expect(await db.table('savedPlates').toArray()).toEqual(dataSet('a').savedPlates);
+    expect(await db.table('mealEntries').toArray()).toEqual(dataSet('a').mealEntries);
+  });
+
+  it('restores only the known fields of a saved plate and of a plate group', async () => {
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
+    raw.data.savedPlates[0].extra = 'x';
+    raw.data.savedPlates[0].items[0].note = 'y';
+    raw.data.mealEntries[1].plate.extra = 'z';
+
+    await restoreFile(JSON.stringify(raw));
+
+    expect(await db.table('savedPlates').toArray()).toEqual(dataSet('new').savedPlates);
+    expect(await db.table('mealEntries').toArray()).toEqual(dataSet('new').mealEntries);
+  });
+
+  it.each<[string, (raw: any) => void]>([
+    ['a saved plate with no items', (raw) => (raw.data.savedPlates[0].items = [])],
+    ['a saved plate with the same food twice', (raw) => (raw.data.savedPlates[0].items[1].foodId = raw.data.savedPlates[0].items[0].foodId)],
+    ['a plate group without a name', (raw) => delete raw.data.mealEntries[1].plate.name],
+  ])('rejects %s before any write and keeps the previous data', async (_case, change) => {
+    const original = dataSet('current');
+    await seed(original);
+    const raw = JSON.parse(serializeBackup({ exportedAt: new Date(), data: dataSet('new') }));
+    change(raw);
+
+    await expect(restoreFile(JSON.stringify(raw))).rejects.toMatchObject({
+      name: 'InvalidBackupError',
+      message: 'El archivo no es un respaldo de Forge válido.',
+    });
+    expect(await contents()).toEqual(original);
+  });
+
+  it('a backup with two saved plates sharing a name key fails to restore and keeps the previous data', async () => {
+    await seed(dataSet('old'));
+    const incoming = dataSet('new');
+    const duplicated: BackupData = { ...incoming, savedPlates: [incoming.savedPlates[0]!, { ...incoming.savedPlates[0]!, id: 'plate-other' }] };
+    const parsed = parseBackup(serializeBackup({ exportedAt: new Date(), data: duplicated })).data;
+
+    await expect(store.replaceAll(parsed)).rejects.toThrow();
+
+    expect(await contents()).toEqual(dataSet('old'));
   });
 
   it('restores a version 5 backup, keeping its foods without a barcode or serving', async () => {

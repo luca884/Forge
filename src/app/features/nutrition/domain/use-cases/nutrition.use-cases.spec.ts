@@ -207,6 +207,20 @@ describe('nutrition use cases', () => {
       expect(meals.save).toHaveBeenCalledWith(saved);
     });
 
+    it('keeps the plate group of the entry when it is edited', async () => {
+      const plate = { groupId: 'g1', name: 'Fideos con pollo' };
+      meals.get.mockResolvedValue(meal({ plate }));
+      const saved = await TestBed.inject(UpdateMealEntryUseCase).execute('m1', { day: '2026-11-27', meal: 'dinner', grams: 80 });
+      expect(saved).toEqual(meal({ plate, day: '2026-11-27', meal: 'dinner', grams: 80, updatedAt: NOW }));
+      expect(meals.save).toHaveBeenCalledWith(saved);
+    });
+
+    it('leaves an entry without a plate group without one', async () => {
+      meals.get.mockResolvedValue(meal());
+      const saved = await TestBed.inject(UpdateMealEntryUseCase).execute('m1', { day: '2026-11-28', meal: 'lunch', grams: 60 });
+      expect('plate' in saved).toBe(false);
+    });
+
     it('fails when the entry does not exist and saves nothing', async () => {
       meals.get.mockResolvedValue(null);
       const run = TestBed.inject(UpdateMealEntryUseCase).execute('nope', { day: '2026-11-27', meal: 'dinner', grams: 80 });

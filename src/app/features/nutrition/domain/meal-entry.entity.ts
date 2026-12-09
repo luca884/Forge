@@ -1,5 +1,6 @@
 import { DomainError } from '@core/shared/domain/errors/domain-error';
 import { isDayId } from '@features/health/domain/health-day.entity';
+import { pickPlateGroup, plateGroupValidationError, type PlateGroup } from './plate-group';
 
 /** Momentos del día, en el orden en que se muestran. */
 export const MEALS = ['breakfast', 'lunch', 'teaTime', 'dinner', 'snack'] as const;
@@ -10,6 +11,8 @@ export type Meal = (typeof MEALS)[number];
  * Una comida registrada: qué alimento, cuántos gramos y cuándo. Guarda una copia de los valores
  * cada 100 g del alimento al momento de cargarla, así corregir o borrar el alimento del catálogo
  * no cambia los días pasados. `foodId` apunta al catálogo y puede ya no existir.
+ *
+ * `plate` solo existe en los registros cargados juntos desde un plato guardado; los demás no lo tienen.
  */
 export interface MealEntry {
   readonly id: string;
@@ -23,6 +26,8 @@ export interface MealEntry {
   readonly proteinPer100g: number;
   readonly carbsPer100g: number;
   readonly fatPer100g: number;
+  /** El plato con el que se cargó este registro; ausente si se cargó suelto. */
+  readonly plate?: PlateGroup;
   /** Milisegundos desde epoch de la última vez que se guardó. */
   readonly updatedAt: number;
 }
@@ -76,6 +81,8 @@ export function createMealEntry(input: MealEntry): MealEntry {
     throw new InvalidMealEntryInputError('los valores no pueden ser negativos ni vacíos');
   }
   if (!Number.isFinite(input.updatedAt)) throw new InvalidMealEntryInputError('la fecha de actualización no es válida');
+  const plateProblem = input.plate === undefined ? null : plateGroupValidationError(input.plate);
+  if (plateProblem !== null) throw new InvalidMealEntryInputError(plateProblem);
   return {
     id: input.id,
     day: input.day,
@@ -87,6 +94,7 @@ export function createMealEntry(input: MealEntry): MealEntry {
     proteinPer100g: input.proteinPer100g,
     carbsPer100g: input.carbsPer100g,
     fatPer100g: input.fatPer100g,
+    ...(input.plate === undefined ? {} : { plate: pickPlateGroup({ ...input.plate, name: input.plate.name.trim() }) }),
     updatedAt: input.updatedAt,
   };
 }
