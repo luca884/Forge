@@ -54,6 +54,8 @@ export class QuickAddComponent implements OnInit {
   readonly dayLabel = input.required<string>();
   /** El agua del día mostrado, en ml. */
   readonly waterMl = input.required<number>();
+  /** Dentro de la tarjeta «Comidas» de Salud: el título es un nivel más abajo y no más grande que el de la tarjeta. */
+  readonly embedded = input(false);
   /** Algo se agregó (con su momento) o se deshizo (`null`): la pantalla vuelve a leer el día. */
   readonly changed = output<{ readonly meal: Meal | null }>();
 

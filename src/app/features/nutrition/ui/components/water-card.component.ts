@@ -12,7 +12,11 @@ const DROPS = Array.from({ length: 8 }, (_, index) => index);
   template: `
     <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface p-4">
       <div>
-        <h3 class="t-h3 text-ink">Agua</h3>
+        @if (embedded()) {
+          <h4 class="text-sm font-semibold text-ink">Agua</h4>
+        } @else {
+          <h3 class="t-h3 text-ink">Agua</h3>
+        }
         <p class="text-[13px] leading-[18px] text-ink-2">
           {{ dayLabel() }}: <strong class="text-ink">{{ glasses() }}</strong> · {{ ml() }}
         </p>
@@ -32,6 +36,8 @@ const DROPS = Array.from({ length: 8 }, (_, index) => index);
 export class WaterCardComponent {
   readonly waterMl = input.required<number>();
   readonly dayLabel = input.required<string>();
+  /** Dentro de la tarjeta «Comidas» de Salud: un nivel más abajo y no más grande que el título de su sección. */
+  readonly embedded = input(false);
   /** Se tocó el botón; lleva el botón para devolverle el foco al deshacer. */
   readonly glass = output<HTMLElement>();
 

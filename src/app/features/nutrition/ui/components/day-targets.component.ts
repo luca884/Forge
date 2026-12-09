@@ -32,6 +32,8 @@ export class DayTargetsComponent implements OnInit {
   readonly heading = input.required<string>();
   readonly burned = input.required<string>();
   readonly water = input.required<string>();
+  /** Dentro de la tarjeta «Comidas» de Salud: el título es un nivel más abajo y no más grande que el de la tarjeta. */
+  readonly embedded = input(false);
   protected readonly targets = signal<DailyTargets | 'error' | null>(null);
   protected readonly rows = computed(() => {
     const current = this.targets();

@@ -24,10 +24,12 @@
     @if (data === 'error') {
       <p role="alert" class="text-sm text-danger">No se pudieron cargar las comidas.</p>
     } @else if (data) {
-      <fg-day-targets [consumed]="data.totals" [heading]="consumedHeading()" [burned]="data.burned" [water]="water(data.waterMl)" />
-      <fg-quick-add [day]="day()" [dayLabel]="dayLabel()" [waterMl]="data.waterMl" (changed)="onQuickChange($event)" />
+      <fg-day-targets [consumed]="data.totals" [heading]="consumedHeading()" [burned]="data.burned" [water]="water(data.waterMl)"
+        [embedded]="!pageHeading()" />
+      <fg-quick-add [day]="day()" [dayLabel]="dayLabel()" [waterMl]="data.waterMl" [embedded]="!pageHeading()"
+        (changed)="onQuickChange($event)" />
       <fg-day-meals [groups]="data.groups" [suggested]="suggested()" [highlight]="highlight()" [dayQuery]="dayQuery()"
-        [canSavePlates]="pageHeading()" />
+        [canSavePlates]="pageHeading()" [embedded]="!pageHeading()" />
     }
 
     <div class="grid gap-2">
