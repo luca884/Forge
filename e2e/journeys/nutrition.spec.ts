@@ -689,13 +689,16 @@ test.describe('J32 — Tablero de Comidas', () => {
     const snack = meals(page).getByRole('button', { name: /^Snack/ });
     await expect(snack).toContainText('1 ítem');
     await expect(snack).toContainText('380 kcal');
-    // El teclado abre y cierra el momento con Enter y con Espacio.
+    // El teclado alterna el momento con Enter y con Espacio, sea cual sea su estado inicial (depende de la hora).
     const lunch = meals(page).getByRole('button', { name: /^Almuerzo/ });
+    const started = await lunch.getAttribute('aria-expanded');
+    expect(['true', 'false']).toContain(started);
+    const flipped = started === 'true' ? 'false' : 'true';
     await lunch.focus();
     await lunch.press('Enter');
-    await expect(lunch).toHaveAttribute('aria-expanded', 'true');
+    await expect(lunch).toHaveAttribute('aria-expanded', flipped);
     await lunch.press('Space');
-    await expect(lunch).toHaveAttribute('aria-expanded', 'false');
+    await expect(lunch).toHaveAttribute('aria-expanded', started!);
 
     // Un vaso de agua suma 250 ml al día; deshacer lo último deja lo demás.
     const water = meals(page).getByRole('button', { name: '+ Vaso 250 ml' });
@@ -711,5 +714,19 @@ test.describe('J32 — Tablero de Comidas', () => {
     await expect(meals(page).locator('fg-kcal-card').getByText('Faltan 2.379 kcal')).toBeVisible();
     await expect(meals(page).getByText('Hoy: 0 vasos · 0 ml')).toBeVisible();
     await expect(meals(page).getByRole('button', { name: /^Snack/ })).toContainText('380 kcal');
+
+    // «Agregar a Cena» abre el formulario con Cena y el día mostrado; Volver regresa a Comidas.
+    await expandMoments(page);
+    await meals(page).getByRole('link', { name: 'Agregar a Cena' }).click();
+    await expect(page).toHaveURL('/nutrition/meals/new?meal=dinner');
+    await expect(page.getByLabel('Momento')).toHaveValue('dinner');
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await expect(page).toHaveURL('/nutrition');
+    await meals(page).getByRole('button', { name: 'Día anterior' }).click();
+    await expandMoments(page);
+    await meals(page).getByRole('link', { name: 'Agregar a Almuerzo' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/meals\/new\?day=\d{4}-\d{2}-\d{2}&meal=lunch$/);
+    await expect(page.getByLabel('Momento')).toHaveValue('lunch');
+    await expect(page.getByLabel('Día')).toHaveValue(/\d{4}-\d{2}-\d{2}/);
   });
 });

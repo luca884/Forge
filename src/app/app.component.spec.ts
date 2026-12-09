@@ -196,6 +196,7 @@ describe('AppComponent Android Back', () => {
     ['/nutrition/foods/new', '/nutrition/foods'],
     ['/nutrition/foods/rice/edit', '/nutrition/foods'],
     ['/nutrition/meals/new?day=2026-01-01&meal=lunch', '/nutrition?day=2026-01-01'],
+    ['/nutrition/meals/new?meal=teaTime', '/nutrition'],
     ['/nutrition/meals/lunch/edit', '/nutrition'],
     ['/activities', '/'],
     ['/activities/42', '/activities'],

@@ -69,6 +69,14 @@
               }
               </ul>
             }
+            <div class="grid px-4 pb-4 pt-3">
+              <a routerLink="/nutrition/meals/new" [queryParams]="{ day: dayQuery(), meal: group.meal }"
+                [attr.aria-label]="'Agregar a ' + mealLabel[group.meal]"
+                class="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent-soft px-4 font-semibold text-accent-ink">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                Agregar
+              </a>
+            </div>
           </div>
         </fg-collapse-panel>
       </article>
