@@ -69,6 +69,12 @@ function sampleBackup(): Backup {
   };
 }
 
+/** What a backup older than version 10 reads as: the favorite field did not exist, so it is dropped. */
+function withoutFavorites(data: Backup['data']): Backup['data'] {
+  const drop = (rows: readonly Record<string, unknown>[]) => rows.map(({ favorite: _favorite, ...rest }) => rest) as never;
+  return { ...data, foods: drop(data.foods), savedPlates: drop(data.savedPlates) };
+}
+
 /** A valid serialized backup, edited by `mutate` before going back to text. */
 function tampered(mutate: (raw: Record<string, any>) => void): string {
   const raw = JSON.parse(serializeBackup(sampleBackup()));
@@ -172,7 +178,7 @@ describe('backup codec', () => {
       delete r['data'].nutritionSettings;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...withoutFavorites(backup.data), nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 7 and supplies an empty composition table, keeping its settings', () => {
@@ -181,7 +187,7 @@ describe('backup codec', () => {
       delete r['data'].compositionReports;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, compositionReports: [], savedPlates: [], waterEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...withoutFavorites(backup.data), compositionReports: [], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads version 8 and supplies an empty saved plates table, keeping its composition reports and meals', () => {
@@ -192,7 +198,7 @@ describe('backup codec', () => {
     });
     const backup = sampleBackup();
     const { plate: _plate, ...plain } = backup.data.mealEntries[1]!;
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, mealEntries: [backup.data.mealEntries[0], plain], savedPlates: [], waterEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...withoutFavorites(backup.data), mealEntries: [backup.data.mealEntries[0], plain], savedPlates: [], waterEntries: [] } });
   });
 
   it('reads saved plates, the plate group of a meal entry, and an empty plates table', () => {
@@ -266,7 +272,7 @@ describe('backup codec', () => {
       delete r['data'].waterEntries;
     });
     const backup = sampleBackup();
-    expect(parseBackup(text)).toEqual({ ...backup, data: { ...backup.data, waterEntries: [] } });
+    expect(parseBackup(text)).toEqual({ ...backup, data: { ...withoutFavorites(backup.data), waterEntries: [] } });
   });
 
   it('reads water entries and the favorite flag of foods and plates, and an empty water table', () => {
@@ -287,6 +293,29 @@ describe('backup codec', () => {
     expect(parsed.data.foods[0]?.['favorite']).toBe(false);
     expect(parsed.data.savedPlates[0]?.['favorite']).toBe(false);
     expect('favorite' in parsed.data.savedPlates[1]!).toBe(false);
+  });
+
+  it.each<[string, number, unknown]>([
+    ['a valid flag in a version 9 file', 9, true],
+    ['a text flag in a version 9 file', 9, 'true'],
+    ['a numeric flag in a version 9 file', 9, 1],
+    ['a null flag in a version 9 file', 9, null],
+    ['a text flag in a version 6 file', 6, 'si'],
+  ])('ignores the favorite field of foods and plates before version 10: %s', (_case, version, favorite) => {
+    const parsed = parseBackup(
+      tampered((r) => {
+        r['version'] = version;
+        r['data'].foods[0].favorite = favorite;
+        if (version >= 9) r['data'].savedPlates[0].favorite = favorite;
+        else r['data'].savedPlates = [];
+        delete r['data'].waterEntries;
+        if (version < 7) delete r['data'].compositionReports;
+        if (version < 7) delete r['data'].nutritionSettings;
+      }),
+    );
+    expect('favorite' in parsed.data.foods[0]!).toBe(false);
+    expect(parsed.data.foods[0]).toEqual({ ...sampleBackup().data.foods[0], favorite: undefined });
+    if (version >= 9) expect('favorite' in parsed.data.savedPlates[0]!).toBe(false);
   });
 
   it('keeps only the known fields of each water entry', () => {

@@ -9,11 +9,6 @@ export type SaveFoodInput = Omit<FoodInput, 'id' | 'updatedAt'> & { readonly id?
 /** Lo que el envase agrega al alimento (ver `Food`); se conserva al editar si el pedido no lo dice. */
 type PackagingFields = Pick<Food, 'gtin' | 'servingGrams' | 'servingLabel'>;
 
-/** La marca de favorito solo cambia cuando el pedido la nombra; si no, queda la guardada. */
-function keptFavorite(stored: Food | null, input: SaveFoodInput): Pick<Food, 'favorite'> {
-  return stored === null || 'favorite' in input ? {} : { favorite: stored.favorite };
-}
-
 /**
  * Los campos del envase que el pedido no nombra, tomados de lo que ya estaba guardado. Una clave
  * presente con `undefined` sí los quita: así se borra la porción del envase cuando corresponde.
@@ -37,14 +32,14 @@ export class SaveFoodUseCase {
    *
    * Al editar, lo que el pedido no menciona se toma de lo guardado: el formulario manda solo el
    * nombre y los valores cada 100 g, y reescribir la fila sin el código ni la porción del envase
-   * los borraría sin que nadie lo pida.
+   * los borraría sin que nadie lo pida. El favorito no se toma de acá: si el pedido no lo nombra,
+   * el repositorio conserva el guardado al escribir, y el alimento devuelto puede no traerlo.
    */
   async execute(input: SaveFoodInput): Promise<Food> {
     const stored = input.id === undefined ? null : await this.repo.get(input.id);
     const food = createFood({
       ...input,
       ...keptPackaging(stored, input),
-      ...keptFavorite(stored, input),
       id: input.id ?? generateUUID(),
       updatedAt: Date.now(),
     });

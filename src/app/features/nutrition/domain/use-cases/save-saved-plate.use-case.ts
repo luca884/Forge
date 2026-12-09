@@ -12,11 +12,10 @@ export class SaveSavedPlateUseCase {
 
   /** Valida y guarda el plato. Dos platos no pueden tener el mismo nombre (sin mayúsculas ni tildes). */
   async execute(input: SaveSavedPlateInput): Promise<SavedPlate> {
-    // La marca de favorito solo cambia cuando el pedido la nombra; si no, queda la guardada.
-    const stored = input.id === undefined || 'favorite' in input ? null : await this.repo.get(input.id);
+    // El favorito solo cambia cuando el pedido lo nombra: si no, el repositorio conserva el guardado
+    // al escribir (el plato devuelto puede no traerlo).
     const plate = createSavedPlate({
       ...input,
-      ...(stored === null ? {} : { favorite: stored.favorite }),
       id: input.id ?? generateUUID(),
       updatedAt: Date.now(),
     });

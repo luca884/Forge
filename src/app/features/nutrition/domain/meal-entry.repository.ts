@@ -14,6 +14,8 @@ export abstract class MealEntryRepository {
   abstract saveAll(entries: readonly MealEntry[]): Promise<void>;
   abstract get(id: string): Promise<MealEntry | null>;
   abstract delete(id: string): Promise<void>;
+  /** Borra todas las comidas con esos ids en una transacción; los ids que no existen se ignoran. */
+  abstract deleteAll(ids: readonly string[]): Promise<void>;
   /** Comidas entre `fromDay` y `toDay` (AAAA-MM-DD, incluidos), por día y luego por hora de guardado. */
   abstract listRange(fromDay: string, toDay: string): Promise<MealEntry[]>;
 }

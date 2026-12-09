@@ -42,6 +42,16 @@ function dataSet(tag: string): BackupData {
   };
 }
 
+/** What a backup older than version 10 restores as: it did not define `favorite`, so the field is dropped. */
+function withoutFavorites<T extends { foods?: readonly object[]; savedPlates?: readonly object[] }>(data: T): T {
+  const drop = (rows: readonly object[]) => rows.map(({ favorite: _favorite, ...rest }: { favorite?: unknown }) => rest);
+  return {
+    ...data,
+    ...(data.foods === undefined ? {} : { foods: drop(data.foods) }),
+    ...(data.savedPlates === undefined ? {} : { savedPlates: drop(data.savedPlates) }),
+  };
+}
+
 const emptyBodyEntry = {
   id: '2024-02-29',
   weightKg: null,
@@ -239,8 +249,11 @@ describe('DexieBackupStore', () => {
       fatPer100g: 0.4,
     });
 
+    // El pedido no nombra el favorito: el alimento devuelto no lo trae, pero el repositorio conserva el guardado.
+    const { favorite: restoredFavorite, ...restoredFood } = dataSet('a').foods[0]!;
+    expect(restoredFavorite).toBe(true);
     expect(renamed).toEqual({
-      ...dataSet('a').foods[0]!,
+      ...restoredFood,
       name: 'Arroz integral',
       nameKey: 'arroz integral',
       kcalPer100g: 131,
@@ -249,7 +262,7 @@ describe('DexieBackupStore', () => {
       fatPer100g: 0.4,
       updatedAt: expect.any(Number),
     });
-    expect(await foods.get('food-a')).toEqual(renamed);
+    expect(await foods.get('food-a')).toEqual({ ...renamed, favorite: true });
     // El código del envase sigue encontrando el alimento con su nombre nuevo.
     expect((await foods.findByGtin('7790040000001'))?.name).toBe('Arroz integral');
     // Los días ya registrados conservan su copia: renombrar el alimento no toca las comidas.
@@ -273,7 +286,7 @@ describe('DexieBackupStore', () => {
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] });
+    expect(await contents()).toEqual({ ...withoutFavorites(legacy), nutritionSettings: [], compositionReports: [], savedPlates: [], waterEntries: [] });
   });
 
   it('keeps the settings through export and restore, and a restore without them clears the stored ones', async () => {
@@ -308,7 +321,7 @@ describe('DexieBackupStore', () => {
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, compositionReports: [], savedPlates: [], waterEntries: [] });
+    expect(await contents()).toEqual({ ...withoutFavorites(legacy), compositionReports: [], savedPlates: [], waterEntries: [] });
   });
 
   it('keeps the composition reports through export and restore', async () => {
@@ -352,7 +365,7 @@ describe('DexieBackupStore', () => {
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, savedPlates: [], waterEntries: [] });
+    expect(await contents()).toEqual({ ...withoutFavorites(legacy), savedPlates: [], waterEntries: [] });
   });
 
   it('keeps the saved plates and the plate groups through export and restore', async () => {
@@ -407,7 +420,7 @@ describe('DexieBackupStore', () => {
 
     await restoreFile(file);
 
-    expect(await contents()).toEqual({ ...legacy, waterEntries: [] });
+    expect(await contents()).toEqual({ ...withoutFavorites(legacy), waterEntries: [] });
   });
 
   it('keeps the water entries and the favorite flags through export and restore', async () => {

@@ -37,18 +37,12 @@ describe('favorite use cases', () => {
     });
   });
 
-  describe('saving keeps the flag unless the request names it', () => {
-    it('keeps a favorite food when the form does not send the flag', async () => {
+  describe('saving leaves the flag to the repository unless the request names it', () => {
+    it('does not send the flag of a stored favorite food when the form omits it', async () => {
       foods.get.mockResolvedValue(food({ favorite: true }));
       const saved = await TestBed.inject(SaveFoodUseCase).execute(foodForm);
-      expect(saved.favorite).toBe(true);
-      expect(foods.save).toHaveBeenCalledWith(saved);
-    });
-
-    it('keeps a food that is not a favorite without adding the field', async () => {
-      foods.get.mockResolvedValue(food());
-      const saved = await TestBed.inject(SaveFoodUseCase).execute(foodForm);
       expect('favorite' in saved).toBe(false);
+      expect(foods.save).toHaveBeenCalledWith(saved);
     });
 
     it('sets and clears the flag when the request names it', async () => {
@@ -58,16 +52,12 @@ describe('favorite use cases', () => {
       expect((await TestBed.inject(SaveFoodUseCase).execute({ ...foodForm, favorite: true })).favorite).toBe(true);
     });
 
-    it('keeps a favorite plate when the form does not send the flag', async () => {
+    it('does not send the flag of a stored favorite plate when the form omits it, nor read it', async () => {
       plates.get.mockResolvedValue(plate({ favorite: true }));
       const saved = await TestBed.inject(SaveSavedPlateUseCase).execute(plateForm);
-      expect(saved.favorite).toBe(true);
+      expect('favorite' in saved).toBe(false);
       expect(plates.save).toHaveBeenCalledWith(saved);
-    });
-
-    it('keeps a plate that is not a favorite without adding the field', async () => {
-      plates.get.mockResolvedValue(plate());
-      expect('favorite' in (await TestBed.inject(SaveSavedPlateUseCase).execute(plateForm))).toBe(false);
+      expect(plates.get).not.toHaveBeenCalled();
     });
 
     it('sets and clears the flag of a plate when the request names it', async () => {
