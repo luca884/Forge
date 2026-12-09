@@ -13,6 +13,8 @@ export function formatMealDay(day: string, today: string): string {
     .join(' ');
 }
 
+export const formatQuantity = (value: number): string => quantity.format(value);
+
 export function formatConsumed({ kcal, protein, carbs, fat }: Nutrients): string {
   return `${quantity.format(kcal)} kcal · P ${quantity.format(protein)} g · C ${quantity.format(carbs)} g · G ${quantity.format(fat)} g`;
 }

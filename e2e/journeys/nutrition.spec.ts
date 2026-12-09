@@ -473,7 +473,49 @@ test.describe('J30 — Metas de nutrición', () => {
     await expect(page).toHaveURL(/\/health\/body\/new$/);
 
     await page.goto('/nutrition');
-    await page.getByRole('link', { name: 'Metas' }).click();
+    await page.getByRole('link', { name: 'Metas', exact: true }).click();
     await expect(page).toHaveURL(/\/nutrition\/goals$/);
+  });
+
+  test('J30.3 — con metas configuradas y una comida cargada muestra consumido / meta / falta en Comidas y en Salud', async ({ page }) => {
+    await boot(page);
+    await page.goto('/nutrition');
+    await expect(meals(page).getByText('Configurá tus metas para ver cuánto te falta.')).toBeVisible();
+    await meals(page).getByRole('link', { name: 'Configurar metas' }).click();
+    await expect(page).toHaveURL(/\/nutrition\/goals$/);
+
+    await page.goto('/health/body/new');
+    await page.getByLabel('Peso').fill('80');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL(/\/health$/);
+    await page.goto('/nutrition/goals');
+    await page.getByLabel('Sexo').selectOption('male');
+    await page.getByLabel('Fecha de nacimiento').fill(birthDate);
+    await page.getByLabel('Altura').fill('180');
+    await page.getByLabel('Nivel de actividad').selectOption('moderate');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Metas guardadas.')).toBeVisible();
+
+    await page.goto('/nutrition/meals/new');
+    await startNewFood(page);
+    await page.getByLabel('Nombre').fill('Pollo');
+    await page.getByLabel('Calorías (kcal)').fill('165');
+    await page.getByLabel('Proteína (g)').fill('31');
+    await page.getByLabel('Carbohidratos (g)').fill('0');
+    await page.getByLabel('Grasas (g)').fill('3,6');
+    await page.getByLabel('Gramos').fill('100');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page).toHaveURL('/nutrition');
+
+    for (const url of ['/nutrition', '/health']) {
+      await page.goto(url);
+      const targets = meals(page).locator('fg-day-targets');
+      await expect(targets.getByText('165 de 2.759 kcal')).toBeVisible();
+      await expect(targets.getByText('Faltan 2.594 kcal')).toBeVisible();
+      await expect(targets.getByText('31 de 144 g')).toBeVisible();
+      await expect(targets.getByText('Faltan 113 g')).toBeVisible();
+      await expect(targets.getByText('3,6 de 77 g')).toBeVisible();
+      await expect(targets.getByText('Faltan 73,4 g')).toBeVisible();
+    }
   });
 });

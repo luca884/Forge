@@ -33,6 +33,7 @@
           <dd class="font-mono text-ink">{{ data.burned }}</dd>
         </div>
       </dl>
+      <fg-day-targets [consumed]="data.totals" />
       @for (group of data.groups; track group.meal) {
         <h3 class="mt-3 text-sm font-medium text-ink">{{ mealLabel[group.meal] }}</h3>
         <ul class="divide-y divide-line">
