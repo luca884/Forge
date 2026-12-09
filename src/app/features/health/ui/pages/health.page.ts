@@ -10,6 +10,7 @@ import { GetHealthTrendUseCase } from '../../domain/use-cases/get-health-trend.u
 import { GetHealthDayUseCase } from '../../domain/use-cases/get-health-day.use-case';
 import { SyncHealthUseCase, type SyncHealthResult } from '../../domain/use-cases/sync-health.use-case';
 import { BodySectionComponent } from '../components/body-section.component';
+import { CompositionSectionComponent } from '../components/composition-section.component';
 import { FgTrendChartComponent } from '../components/trend-chart.component';
 import { formatBpm, formatKcal, formatMeters, formatPercent, formatSteps } from '../format/health-format';
 
@@ -51,7 +52,7 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
   selector: 'fg-health-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BodySectionComponent, NutritionSectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
+  imports: [BodySectionComponent, CompositionSectionComponent, NutritionSectionComponent, FgButtonComponent, FgCardComponent, FgPageHeaderComponent, FgTrendChartComponent],
   template: `
     <fg-page-header title="Salud" leadingIcon="chevron-left" (leadingClick)="back()" />
 
@@ -141,6 +142,8 @@ function syncMessage(result: SyncHealthResult, windowDays: number): string {
       }
 
       <fg-body-section [range]="range()" />
+
+      <fg-composition-section />
 
       @if (canSync()) {
         <button type="button" fg-button class="self-start" [disabled]="syncing()" (click)="onSync()">
