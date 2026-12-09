@@ -1,0 +1,41 @@
+<div [formGroup]="form" class="flex flex-col gap-4" [attr.aria-busy]="plates() === null">
+  @if (plates() === null) {
+    <p class="t-body text-ink-2">Cargando...</p>
+  } @else if (plates()?.length === 0) {
+    <p class="t-body text-ink-2">Todavía no tenés platos guardados.</p>
+    <a routerLink="/nutrition/plates/new" class="t-body text-ink-2 underline touch-target">Armar un plato</a>
+  } @else {
+    <label class="grid min-w-0 gap-1">
+      <span class="t-caption text-ink-2">Plato guardado</span>
+      <select formControlName="plateId" aria-label="Plato"
+        class="h-11 min-w-0 px-2 rounded-[10px] bg-surface border border-ink-2 text-ink t-body">
+        <option value="">Elegí un plato</option>
+        @for (saved of plates(); track saved.id) {
+          <option [value]="saved.id">{{ saved.name }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (loadError(); as message) {
+    <p class="t-body-sm text-danger" role="alert">{{ message }}</p>
+  }
+
+  @if (plate()) {
+    <div class="flex gap-2" role="group" aria-label="Cuánto del plato">
+      @for (quick of quickFactors; track quick.value) {
+        <button type="button" fg-button size="sm" [variant]="isFactor(quick.value) ? 'primary' : 'secondary'"
+          [attr.aria-pressed]="isFactor(quick.value)" (click)="setFactor(quick.value)">{{ quick.label }}</button>
+      }
+    </div>
+    <fg-input label="Factor" inputmode="decimal" [tabularNums]="true" formControlName="factor" />
+    <fg-plate-item-fields [rows]="rows()" [grams]="grams" />
+    @if (hasMissingFood()) {
+      <p class="t-body-sm text-danger" role="status">{{ missingWarning }} Editá el plato.</p>
+    }
+    <p class="t-body-sm text-ink-2 tabular-nums" aria-live="polite">Aporta: {{ totals() }}</p>
+  }
+  <button type="button" fg-button variant="primary" size="lg" class="w-full"
+    [disabled]="busy() || hasMissingFood()" (click)="onSave()">
+    Guardar
+  </button>
+</div>

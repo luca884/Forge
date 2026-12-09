@@ -99,4 +99,26 @@ describe('FoodPickerComponent', () => {
     expect(requested).toHaveBeenCalledTimes(1);
     expect(sheet.open).toBe(false);
   });
+
+  it('in adding mode keeps offering to add: no chosen card, no "cargar alimento nuevo", and still emits each pick', () => {
+    const fixture = TestBed.createComponent(FoodPickerComponent);
+    fixture.componentRef.setInput('foods', [food, gnocchi]);
+    fixture.componentRef.setInput('adding', true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const chosen = jest.fn();
+    fixture.componentInstance.chosen.subscribe(chosen);
+    expect(root.querySelector('h2')?.textContent).toBe('Ingredientes');
+    const opener = root.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!;
+    expect(opener.textContent?.trim()).toBe('Agregar alimento');
+    opener.click();
+    fixture.detectChanges();
+    const sheet = root.querySelector('dialog')!;
+    expect([...sheet.querySelectorAll('button')].some((el) => el.textContent?.includes('cargar alimento nuevo'))).toBe(false);
+    sheet.querySelector<HTMLButtonElement>('li button')!.click();
+    fixture.detectChanges();
+    expect(chosen).toHaveBeenCalledWith(food);
+    expect(root.querySelector('[role="status"]')?.textContent).not.toContain('Alimento elegido');
+    expect(opener.textContent?.trim()).toBe('Agregar alimento');
+  });
 });

@@ -1,0 +1,61 @@
+<ng-template #entryRow let-entry>
+  <div class="flex items-center gap-2">
+    @if (selecting()) {
+      <input type="checkbox" class="size-5 shrink-0" [attr.aria-label]="pickLabel(entry)"
+        [checked]="selected().includes(entry.id)" (change)="toggle(entry.id)" />
+    }
+    <a [routerLink]="['/nutrition', 'meals', entry.id, 'edit']" [queryParams]="{ day: dayQuery() }"
+      class="block flex-1 py-3 text-sm text-ink">{{ mealRow(entry) }}</a>
+  </div>
+</ng-template>
+
+@for (group of meals(); track group.meal) {
+  <h3 class="mt-3 text-sm font-medium text-ink">{{ mealLabel[group.meal] }}</h3>
+  <ul class="divide-y divide-line">
+    @for (row of group.rows; track row.id) {
+      @if (row.kind === 'plate') {
+        <li>
+          <section [attr.aria-label]="'Plato ' + row.plate.name" class="py-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-sm font-medium text-ink break-words">{{ row.plate.name }}</h4>&ngsp;
+                <p class="text-xs text-ink-2 tabular-nums">{{ subtotal(row.totals) }}</p>
+              </div>
+              @if (canSavePlates()) {
+                <button type="button" fg-button size="sm" variant="secondary"
+                  [attr.aria-label]="'Guardar «' + row.plate.name + '» como plato'"
+                  (click)="savePlateGroup(row.entries, row.plate.name)">Guardar como plato</button>
+              }
+            </div>
+            <ul class="divide-y divide-line border-l border-line pl-3">
+              @for (entry of row.entries; track entry.id) {
+                <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: entry }" /></li>
+              }
+            </ul>
+          </section>
+        </li>
+      } @else {
+        <li><ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: row.entry }" /></li>
+      }
+    }
+  </ul>
+}
+
+@if (canSavePlates()) {
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <button type="button" fg-button size="sm" variant="secondary" [attr.aria-pressed]="selecting()"
+      (click)="toggleSelecting()">{{ selecting() ? 'Dejar de elegir' : 'Elegir comidas' }}</button>
+    @if (selected().length > 0) {
+      <button type="button" fg-button size="sm" (click)="startSaving(selected(), '')">
+        Guardar como plato ({{ selected().length }})
+      </button>
+    }
+  </div>
+  @if (saving(); as target) {
+    <fg-save-as-plate [entryIds]="target.ids" [initialName]="target.name" (saved)="onSaved($event)"
+      (cancelled)="saving.set(null)" />
+  }
+  @if (notice(); as message) {
+    <p class="mt-2 text-sm text-ink-2" role="status">{{ message }}</p>
+  }
+}

@@ -4,6 +4,7 @@ import { DexieBodyEntryRepository } from '@features/health/data/dexie-body-entry
 import { BodyEntryRepository } from '@features/health/domain/body-entry.repository';
 import { ListBodyEntriesUseCase } from '@features/health/domain/use-cases/list-body-entries.use-case';
 import { DexieMealEntryRepository } from '../data/dexie-meal-entry.repository';
+import { DexieSavedPlateRepository } from '../data/dexie-saved-plate.repository';
 import { DexieNutritionSettingsRepository } from '../data/dexie-nutrition-settings.repository';
 import { HealthLatestWeightSource } from '../data/health-latest-weight.source';
 import { LatestWeightSource } from '../domain/daily-targets-weight.source';
@@ -16,14 +17,21 @@ import { OpenFoodFactsProductLookup } from '../data/open-food-facts.product-look
 import { FoodRepository } from '../domain/food.repository';
 import { MealEntryRepository } from '../domain/meal-entry.repository';
 import { ProductLookupSource } from '../domain/product-lookup';
+import { SavedPlateRepository } from '../domain/saved-plate.repository';
 import { DeleteFoodUseCase } from '../domain/use-cases/delete-food.use-case';
 import { DeleteMealEntryUseCase } from '../domain/use-cases/delete-meal-entry.use-case';
+import { DeleteSavedPlateUseCase } from '../domain/use-cases/delete-saved-plate.use-case';
 import { GetMealEntryUseCase } from '../domain/use-cases/get-meal-entry.use-case';
+import { GetSavedPlateUseCase } from '../domain/use-cases/get-saved-plate.use-case';
 import { ListFoodsUseCase } from '../domain/use-cases/list-foods.use-case';
 import { ListMealEntriesUseCase } from '../domain/use-cases/list-meal-entries.use-case';
+import { ListSavedPlatesUseCase } from '../domain/use-cases/list-saved-plates.use-case';
 import { LogMealUseCase } from '../domain/use-cases/log-meal.use-case';
+import { LogPlateUseCase } from '../domain/use-cases/log-plate.use-case';
 import { LookupFoodByBarcodeUseCase } from '../domain/use-cases/lookup-food-by-barcode.use-case';
 import { SaveFoodUseCase } from '../domain/use-cases/save-food.use-case';
+import { SavePlateFromEntriesUseCase } from '../domain/use-cases/save-plate-from-entries.use-case';
+import { SaveSavedPlateUseCase } from '../domain/use-cases/save-saved-plate.use-case';
 import { UpdateMealEntryUseCase } from '../domain/use-cases/update-meal-entry.use-case';
 
 export const mealEntryReadProviders = [
@@ -63,6 +71,13 @@ export default [
       // Búsqueda del producto por el código del envase: el catálogo local primero y el proveedor después.
       { provide: ProductLookupSource, useClass: OpenFoodFactsProductLookup },
       LookupFoodByBarcodeUseCase,
+      { provide: SavedPlateRepository, useClass: DexieSavedPlateRepository },
+      ListSavedPlatesUseCase,
+      GetSavedPlateUseCase,
+      SaveSavedPlateUseCase,
+      DeleteSavedPlateUseCase,
+      LogPlateUseCase,
+      SavePlateFromEntriesUseCase,
     ],
     children: [
       {
@@ -85,6 +100,18 @@ export default [
       {
         path: 'foods/:id/edit',
         loadComponent: () => import('./pages/food-form.page').then((m) => m.FoodFormPage),
+      },
+      {
+        path: 'plates',
+        loadComponent: () => import('./pages/plates.page').then((m) => m.PlatesPage),
+      },
+      {
+        path: 'plates/new',
+        loadComponent: () => import('./pages/plate-form.page').then((m) => m.PlateFormPage),
+      },
+      {
+        path: 'plates/:id/edit',
+        loadComponent: () => import('./pages/plate-form.page').then((m) => m.PlateFormPage),
       },
       {
         path: 'meals/new',
