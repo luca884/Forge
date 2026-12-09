@@ -45,8 +45,14 @@ export class DayMealsComponent implements OnInit {
   readonly dayQuery = input<string | null>(null);
   /** Guardar como plato necesita el catálogo y los platos: solo lo ofrece la pantalla de Comidas. */
   readonly canSavePlates = input(false);
+  /** Dentro de la tarjeta «Comidas» de Salud: el título es un nivel más abajo y no más grande que el de la tarjeta. */
+  readonly embedded = input(false);
 
   protected readonly mealLabel = MEAL_LABELS;
+  /** El contexto de un ng-template no tiene tipo: este método le da tipo al momento para leer su nombre. */
+  protected mealName(meal: keyof typeof MEAL_LABELS): string {
+    return MEAL_LABELS[meal];
+  }
   protected readonly emptyCopy = EMPTY_COPY;
   protected readonly mealRow = formatMealRow;
   protected readonly subtotal = formatConsumed;

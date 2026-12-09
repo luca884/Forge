@@ -1,6 +1,10 @@
 <section aria-labelledby="quick-add-title" class="grid gap-4">
   <div>
-    <h2 id="quick-add-title" class="t-h2 mb-2 text-ink">Agregar rápido</h2>
+    @if (embedded()) {
+      <h3 id="quick-add-title" class="mb-2 text-sm font-semibold text-ink">Agregar rápido</h3>
+    } @else {
+      <h2 id="quick-add-title" class="t-h2 mb-2 text-ink">Agregar rápido</h2>
+    }
     <div class="flex flex-wrap items-center gap-2">
       <label for="quick-add-meal" class="text-[13px] leading-[18px] text-ink-2">Se suma a</label>
       <select id="quick-add-meal" #momentSelect [formControl]="meal"
@@ -12,17 +16,17 @@
     </div>
   </div>
 
-  <fg-water-card [waterMl]="waterMl()" [dayLabel]="dayLabel()" (glass)="addGlass($event)" />
+  <fg-water-card [waterMl]="waterMl()" [dayLabel]="dayLabel()" [embedded]="embedded()" (glass)="addGlass($event)" />
 
   @if (loadFailed()) {
     <p role="alert" class="text-sm text-danger">No se pudieron cargar los frecuentes y favoritos.</p>
   }
   @let current = tiles();
   @if (current !== null) {
-    <fg-quick-fold foldId="quick-frequent" title="Frecuentes" note=" · Últimas 4 semanas" [tiles]="current.frequent" [open]="true"
+    <fg-quick-fold foldId="quick-frequent" title="Frecuentes" note=" · Últimas 4 semanas" [tiles]="current.frequent" [open]="true" [embedded]="embedded()"
       emptyText="Todavía no hay frecuentes. Aparecen acá lo que más registrás en las últimas 4 semanas."
       (picked)="pick($event)" (favorite)="setFavorite($event)" />
-    <fg-quick-fold foldId="quick-favorites" title="Favoritos" [tiles]="current.favorites"
+    <fg-quick-fold foldId="quick-favorites" title="Favoritos" [tiles]="current.favorites" [embedded]="embedded()"
       emptyText="Todavía no tenés favoritos. Marcá con la estrella un alimento o un plato para tenerlo acá."
       (picked)="pick($event)" (favorite)="setFavorite($event)" />
   }

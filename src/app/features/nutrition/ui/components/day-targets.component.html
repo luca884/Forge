@@ -1,5 +1,9 @@
 <section aria-labelledby="day-consumed-title" [attr.aria-busy]="targets() === null">
-  <h2 id="day-consumed-title" class="t-h2 mb-2 text-ink">{{ heading() }}</h2>
+  @if (embedded()) {
+    <h3 id="day-consumed-title" class="mb-2 text-sm font-semibold text-ink">{{ heading() }}</h3>
+  } @else {
+    <h2 id="day-consumed-title" class="t-h2 mb-2 text-ink">{{ heading() }}</h2>
+  }
   @let current = targets();
   @if (current === 'error') {
     <p role="alert" class="text-sm text-danger">No se pudieron cargar las metas.</p>

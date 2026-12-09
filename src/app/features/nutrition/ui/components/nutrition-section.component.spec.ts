@@ -40,7 +40,7 @@ describe('Comidas', () => {
     expect(el.querySelector('button[aria-label="Volver"]')).toBeNull();
     expect(consumed(el)).toBe('1.250 kcal · P 12,2 g · C 126 g · G 1,4 g');
     expect(metric(el, burned)).toBe('2.210 kcal');
-    expect([...el.querySelectorAll('article h3 button')].map(leafText)).toEqual([
+    expect([...el.querySelectorAll('article h4 button')].map(leafText)).toEqual([
       'Desayuno 1 ítem 100 kcal', 'Almuerzo 1 ítem 195 kcal', 'Merienda Sin comidas 0 kcal', 'Cena Sin comidas 0 kcal', 'Snack 1 ítem 955 kcal',
     ]);
     expect(rows(page)).toEqual(['Yogur · 100 g · 100 kcal', riceRow, 'Granola · 200 g · 955 kcal']);
