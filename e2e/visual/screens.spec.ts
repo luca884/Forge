@@ -256,8 +256,11 @@ const SCREENS: readonly Screen[] = [
     open: async (page) => {
       await seedNutrition(page);
       await openHealthWithData(page);
+      // Los momentos arrancan plegados según la hora: se despliegan todos para que la captura no dependa del reloj.
+      await page.locator('fg-nutrition-section').getByRole('button', { name: 'Expandir todo' }).click();
       await expect(page.getByText('Arroz blanco cocido · 80 g · 104 kcal')).toBeVisible();
-      await scrollSectionBelowHeader(page, '#nutrition-title', 'fg-nutrition-section fg-card');
+      // El tablero ya no envuelve la sección en un fg-card: se alinea la sección misma.
+      await scrollSectionBelowHeader(page, '#nutrition-title', 'fg-nutrition-section');
     },
   },
   {
