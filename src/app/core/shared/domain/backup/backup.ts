@@ -2,6 +2,9 @@ import { NUTRITION_SETTINGS_ID, nutritionSettingsValidationError } from '@featur
 import { isGtin } from '@features/nutrition/domain/food-barcode';
 import { MAX_SERVING_LABEL_LENGTH } from '@features/nutrition/domain/food.entity';
 import { MAX_MEAL_GRAMS } from '@features/nutrition/domain/meal-entry.entity';
+import { pickPlateGroup, plateGroupValidationError, type PlateGroup } from '@features/nutrition/domain/plate-group';
+import { pickSavedPlate, type SavedPlateInput } from '@features/nutrition/domain/saved-plate.entity';
+import { collapseName, savedPlateNameKey, savedPlateValidationError } from '@features/nutrition/domain/saved-plate-validation';
 import { DomainError } from '../errors/domain-error';
 import { bodyEntryValidationError } from './body-entry-validation';
 import { compositionReportValidationError, pickCompositionReport, type CompositionReportFields } from './composition-report-validation';
@@ -14,7 +17,7 @@ import { compositionReportValidationError, pickCompositionReport, type Compositi
  * older versions it replaces.
  */
 export const BACKUP_FORMAT = 'forge-backup';
-export const BACKUP_VERSION = 8;
+export const BACKUP_VERSION = 9;
 const OLDEST_BACKUP_VERSION = 1;
 
 /** Tables in the backup, named as the database names them. */
@@ -35,6 +38,7 @@ export const BACKUP_TABLES = [
   'mealEntries',
   'nutritionSettings',
   'compositionReports',
+  'savedPlates',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -49,6 +53,7 @@ const TABLE_ADDED_IN: Readonly<Partial<Record<BackupTable, number>>> = {
   mealEntries: 5,
   nutritionSettings: 7,
   compositionReports: 8,
+  savedPlates: 9,
 };
 
 /** Cada fila conserva su clave primaria; el códec solo reconstruye campos Date. */
@@ -89,6 +94,7 @@ const DATE_FIELDS: Readonly<Record<BackupTable, DateFields>> = {
   mealEntries: { required: [] },
   nutritionSettings: { required: [] },
   compositionReports: { required: [] },
+  savedPlates: { required: [] },
 };
 
 const INVALID_MESSAGE = 'El archivo no es un respaldo de Forge válido.';
@@ -152,7 +158,10 @@ function reviveRow(row: unknown, table: BackupTable): BackupRow {
     // El spread da una forma anónima, asignable a la fila genérica del respaldo.
     return { ...pickCompositionReport(row as unknown as CompositionReportFields) };
   }
+  // Los platos guardados (versión 9) se validan como al guardarlos y se reconstruyen campo por campo.
+  if (table === 'savedPlates') return { ...pickSavedPlateRow(row) };
   const revived: Record<string, unknown> = { ...row };
+  if (table === 'mealEntries' && row['plate'] !== undefined) revived['plate'] = pickValidPlateGroup(row['plate']);
   const { required, optional = [] } = DATE_FIELDS[table];
   for (const field of required) revived[field] = toDate(row[field]);
   for (const field of optional) {
@@ -173,6 +182,20 @@ function assertFoodPackage(row: Record<string, unknown>): void {
   if (servingGrams !== undefined && !isServingGrams(servingGrams)) throw new InvalidBackupError();
   if (servingLabel === undefined) return;
   if (!isServingLabel(servingLabel) || servingGrams === undefined) throw new InvalidBackupError();
+}
+
+/** El nombre y su clave tienen que venir como los dejó `createSavedPlate`: la clave es la que hace único al plato. */
+function pickSavedPlateRow(row: Record<string, unknown>): ReturnType<typeof pickSavedPlate> {
+  const { name, nameKey } = row;
+  if (savedPlateValidationError(row) !== null || typeof name !== 'string') throw new InvalidBackupError();
+  if (name !== collapseName(name) || nameKey !== savedPlateNameKey(name)) throw new InvalidBackupError();
+  return pickSavedPlate(row as unknown as SavedPlateInput);
+}
+
+/** El grupo de plato de una comida (versión 9), con la misma validación que al registrarla. */
+function pickValidPlateGroup(plate: unknown): PlateGroup {
+  if (plateGroupValidationError(plate) !== null) throw new InvalidBackupError();
+  return pickPlateGroup(plate as PlateGroup);
 }
 
 /** Los ajustes nutricionales (versión 7) son un solo registro, con la misma validación que al cargarlos. */
